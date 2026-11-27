@@ -12,6 +12,13 @@ return new class extends Migration {
      */
     public function up()
     {
+        // SQLite (dipakai test suite, lihat phpunit.xml) tidak mendukung
+        // dropForeign. Migration ini hanya relevan untuk MySQL; pada driver
+        // lain dilewati agar `migrate` tetap bisa jalan saat testing.
+        if (! $this->isMySql()) {
+            return;
+        }
+
         Schema::table('qrcodes', function (Blueprint $table) {
             // Drop foreign key dulu
             $table->dropForeign(['merchant_id']);
@@ -28,6 +35,10 @@ return new class extends Migration {
      */
     public function down()
     {
+        if (! $this->isMySql()) {
+            return;
+        }
+
         Schema::table('qrcodes', function (Blueprint $table) {
             $table->unsignedBigInteger('merchant_id')
                 ->nullable()
@@ -38,5 +49,10 @@ return new class extends Migration {
                 ->on('merchants')
                 ->nullOnDelete();
         });
+    }
+
+    private function isMySql(): bool
+    {
+        return Schema::getConnection()->getDriverName() === 'mysql';
     }
 };

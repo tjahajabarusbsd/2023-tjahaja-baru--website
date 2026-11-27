@@ -7,12 +7,16 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
-     * A basic test example.
+     * Smoke test: halaman utama publik harus bisa dirender.
      *
-     * @return void
+     * Catatan: sebelumnya trait RefreshDatabase hanya di-import, tidak
+     * dipakai di dalam class, sehingga test ini menembak "/" tanpa
+     * database dan selalu berakhir 500.
      */
-    public function testBasicTest()
+    public function test_homepage_returns_successful_response(): void
     {
         $response = $this->get('/');
 
