@@ -4,6 +4,12 @@ namespace App\Services;
 
 class PhoneNumberService
 {
+    /**
+     * Format nomor HP Indonesia yang diterima API. Dipakai bersama oleh
+     * FormRequest dan service agar aturan ini hanya ada di satu tempat.
+     */
+    public const PATTERN = '/^(\+62|62|0)8[1-9][0-9]{7,10}$/';
+
     public static function normalize(string $phone): string
     {
         $phone = preg_replace('/[^0-9]/', '', $phone);
