@@ -17,7 +17,7 @@ class AccountResource extends JsonResource
     /**
      * @param array<string, mixed> $membership hasil LoyaltyService::getTierByPoints()
      */
-    public function __construct(UserPublic $resource, private readonly array $membership)
+    public function __construct(UserPublic $resource, private array $membership)
     {
         parent::__construct($resource);
     }

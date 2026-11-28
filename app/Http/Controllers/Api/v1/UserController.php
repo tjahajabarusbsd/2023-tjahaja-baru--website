@@ -34,8 +34,8 @@ use Illuminate\Support\Facades\Log;
 class UserController extends Controller
 {
     public function __construct(
-        private readonly AccountProfileService $profileService,
-        private readonly PhoneChangeService $phoneChangeService,
+        private AccountProfileService $profileService,
+        private PhoneChangeService $phoneChangeService,
     ) {
     }
 

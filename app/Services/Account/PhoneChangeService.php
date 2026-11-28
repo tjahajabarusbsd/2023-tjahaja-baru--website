@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  */
 final class PhoneChangeService
 {
-    public function __construct(private readonly OtpService $otpService)
+    public function __construct(private OtpService $otpService)
     {
     }
 

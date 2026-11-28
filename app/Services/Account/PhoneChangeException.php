@@ -16,7 +16,7 @@ final class PhoneChangeException extends RuntimeException
 {
     private function __construct(
         string $message,
-        private readonly int $statusCode = 400
+        private int $statusCode = 400
     ) {
         parent::__construct($message);
     }
