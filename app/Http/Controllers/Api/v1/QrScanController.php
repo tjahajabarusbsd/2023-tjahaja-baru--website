@@ -10,6 +10,7 @@ use App\Models\Notification;
 use App\Models\Qrcode;
 use App\Models\QrScanLog;
 use App\Services\Event\EventCheckinService;
+use App\Services\PointService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Exception;
@@ -115,6 +116,9 @@ class QrScanController extends Controller
             'usage_count' => null,
             'max_usage' => null,
             'waktu_scan' => null,
+            'points_awarded' => 0,
+            'points_balance' => app(PointService::class)->balance($user),
+            'points_capped' => false,
         ]);
     }
 
@@ -143,6 +147,34 @@ class QrScanController extends Controller
                 throw new Exception('Anda sudah menggunakan kode ini', 400);
             }
             throw $e;
+        }
+
+        // Poin dari QR merchant (kolom qrcodes.poin). Scan log unik per
+        // user+QR, jadi idempotency cukup memakai id log.
+        $pointResult = [
+            'awarded' => 0,
+            'balance' => app(PointService::class)->balance($user),
+            'capped' => false,
+        ];
+
+        if ((int) ($qrCode->poin ?? 0) > 0) {
+            $merchant = optional($qrCode->promo)->merchant;
+
+            $pointResult = app(PointService::class)->award(
+                $user,
+                (int) $qrCode->poin,
+                PointService::RULE_QR_SCAN,
+                [
+                    'source' => $log,
+                    'merchant_id' => optional($merchant)->id,
+                    'idempotency_key' => 'qr:' . $log->id,
+                    'activity_type' => 'QR Scan',
+                    'title' => 'Scan QR ' . $qrCode->nama_qrcode,
+                    'note' => $merchant
+                        ? 'Scan QR di ' . $merchant->title
+                        : 'Scan QR merchant',
+                ]
+            );
         }
 
         Notification::create([
@@ -180,6 +212,9 @@ class QrScanController extends Controller
             'usage_count' => $nextUsage,
             'max_usage' => $qrCode->max_penggunaan,
             'waktu_scan' => $log->scanned_at->format('d/m/Y H:i'),
+            'points_awarded' => $pointResult['awarded'],
+            'points_balance' => $pointResult['balance'],
+            'points_capped' => $pointResult['capped'],
         ]);
     }
 

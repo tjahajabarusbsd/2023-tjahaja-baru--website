@@ -39,8 +39,9 @@ class UserController extends Controller
         $user = Auth::user();
         $profile = $user->profile;
 
-        $lifetimePoints = (int) ($profile->lifetime_points ?? 0);
-        $membership = LoyaltyService::getTierByPoints($lifetimePoints);
+        // Level memakai Point yang didapat 12 bulan terakhir (PRD §11).
+        $earnedPoints = LoyaltyService::earnedLast12Months($user);
+        $membership = LoyaltyService::getTierByPoints($earnedPoints);
 
         // Pastikan reward tier hanya diberikan sekali
         // $alreadyGranted = \App\Models\RewardClaim::where('user_profile_id', $profile->id)

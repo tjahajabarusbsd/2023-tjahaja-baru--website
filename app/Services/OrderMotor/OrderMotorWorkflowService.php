@@ -25,14 +25,16 @@ class OrderMotorWorkflowService
     $user = $orderAfter->user;
     $model = $orderAfter->model;
 
-    // === 1. STATUS COMPLETED → tambah poin ===
-    if ($new === 'completed') {
-      $this->pointService->awardPoints(
-        order: $orderAfter,
-        user: $user,
-        points: 1000
-      );
-    }
+    // // === 1. STATUS COMPLETED -> tambah poin ===
+    // // Order motor tidak lagi memberi Point (keputusan 30 Nov 2026).
+    // // Service tetap disimpan untuk referensi.
+    // if ($new === 'completed') {
+    //   $this->pointService->awardPoints(
+    //     order: $orderAfter,
+    //     user: $user,
+    //     points: 1000
+    //   );
+    // }
 
     // === 2. KIRIM NOTIFIKASI (DB + FCM) ===
     $this->notificationService->sendStatusNotification(

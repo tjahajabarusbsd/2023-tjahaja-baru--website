@@ -6,7 +6,7 @@ use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Models\Reward;
 use App\Models\RewardClaim;
-use App\Models\ActivityLog;
+use App\Services\PointService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -76,72 +76,90 @@ class RewardController extends Controller
 
     public function store(Request $request, $id)
     {
-        // $request->validate([
-        //     'shipping_address' => 'nullable|string',
-        // ]);
-
-        $reward = Reward::find($id);
         $user = auth()->user();
         $userProfile = $user->profile;
 
-        if (!$reward) {
-            return ApiResponse::error('Reward tidak ditemukan', 404);
-        }
         if (!$userProfile) {
             return ApiResponse::error('User profile tidak ditemukan', 404);
         }
-        if (!$reward->aktif) {
-            return ApiResponse::error('Reward tidak aktif', 400);
-        }
-        if ($reward->masa_berlaku_mulai && now()->lt($reward->masa_berlaku_mulai)) {
-            return ApiResponse::error('Reward belum tersedia', 400);
-        }
-        if ($reward->masa_berlaku_selesai && now()->gt($reward->masa_berlaku_selesai)) {
-            return ApiResponse::error('Reward sudah tidak berlaku', 400);
-        }
-        if ($reward->quantity <= 0) {
-            return ApiResponse::error('Stok reward habis', 400);
-        }
-        if ($userProfile->total_points < $reward->point) {
-            return ApiResponse::error('Poin tidak cukup', 400);
-        }
 
         DB::beginTransaction();
-        try {
-            $userProfile->decrement('total_points', $reward->point);
-            $reward->decrement('quantity');
 
+        try {
+            /** @var Reward|null $reward */
+            $reward = Reward::whereKey($id)->lockForUpdate()->first();
+
+            if (!$reward) {
+                DB::rollBack();
+                return ApiResponse::error('Reward tidak ditemukan', 404);
+            }
+            if (!$reward->aktif) {
+                DB::rollBack();
+                return ApiResponse::error('Reward tidak aktif', 400);
+            }
+            if ($reward->masa_berlaku_mulai && now()->lt($reward->masa_berlaku_mulai)) {
+                DB::rollBack();
+                return ApiResponse::error('Reward belum tersedia', 400);
+            }
+            if ($reward->masa_berlaku_selesai && now()->gt($reward->masa_berlaku_selesai)) {
+                DB::rollBack();
+                return ApiResponse::error('Reward sudah tidak berlaku', 400);
+            }
+            if ($reward->quantity <= 0) {
+                DB::rollBack();
+                return ApiResponse::error('Stok reward habis', 400);
+            }
+
+            $points = (int) $reward->point;
+
+            if ((int) $userProfile->total_points < $points) {
+                DB::rollBack();
+                return ApiResponse::error('Poin tidak cukup', 400);
+            }
+
+            // Voucher selalu punya kode (termasuk reward loyalty) supaya bisa
+            // dipindai kasir, dan berlaku 12 bulan sesuai PRD.
             $claim = RewardClaim::create([
                 'user_profile_id' => $userProfile->id,
                 'reward_id' => $reward->id,
                 'status' => 'aktif',
-                'point_used' => $reward->point,
-                'kode_voucher' => $reward->type === 'public' ? strtoupper(Str::random(10)) : null,
+                'point_used' => $points,
+                'kode_voucher' => strtoupper(Str::random(10)),
                 'shipping_address' => $request->shipping_address,
                 'source' => 'manual',
-                'expires_at' => $reward->type === 'public' ? now()->addDays(7) : null,
+                'expires_at' => now()->addMonths((int) config('points.expiry_months', 12)),
             ]);
 
-            ActivityLog::create([
-                'user_public_id' => $user->id,
-                'source_type' => RewardClaim::class,
-                'source_id' => $claim->id,
-                'type' => 'Hadiah',
-                'title' => 'Klaim hadiah berhasil',
-                'description' => 'Klaim hadiah ' . $reward->title . ' berhasil.',
-                'points' => -$reward->point,
-                'activity_date' => now(),
+            $spend = app(PointService::class)->spend($user, $points, [
+                'source' => $claim,
+                'merchant_id' => $reward->merchant_id,
+                'idempotency_key' => 'redeem:claim:' . $claim->id,
+                'title' => 'Tukar ' . $reward->title,
+                'note' => 'Tukar Point menjadi voucher ' . $reward->title,
             ]);
+
+            $claim->update(['point_transaction_id' => $spend['transaction_id']]);
+            $reward->decrement('quantity');
 
             DB::commit();
 
             return ApiResponse::success('Reward berhasil diklaim', [
                 'id' => (string) $reward->id,
+                'claim_id' => (string) $claim->id,
                 'title' => (string) $reward->title,
+                'kode_voucher' => $claim->kode_voucher,
+                'expires_at' => $claim->expires_at?->toIso8601String(),
+                'points_spent' => $points,
+                'points_balance' => $spend['balance'],
             ]);
-
-        } catch (\Exception $e) {
+        } catch (\RuntimeException $e) {
             DB::rollBack();
+
+            return ApiResponse::error($e->getMessage(), $e->getCode() ?: 400);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            report($e);
+
             return ApiResponse::error('Gagal klaim reward: ' . $e->getMessage(), 500);
         }
     }

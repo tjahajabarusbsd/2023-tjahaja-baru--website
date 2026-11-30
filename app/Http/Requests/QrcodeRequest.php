@@ -57,6 +57,7 @@ class QrcodeRequest extends FormRequest
             'merchant_percentage' => 'nullable|required_if:jenis_kerjasama,cost_sharing|numeric|min:0|max:100',
             'benefit' => 'required',
             'nominal' => 'numeric|min:0',
+            'poin' => 'nullable|integer|min:0',
             'masa_berlaku_mulai' => 'required|date',
             'masa_berlaku_selesai' => 'required|date|after:masa_berlaku_mulai',
             'jam_mulai' => 'nullable|required_with:jam_selesai|date_format:H:i',

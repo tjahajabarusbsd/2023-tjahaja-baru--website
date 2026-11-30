@@ -25,6 +25,9 @@ class RewardClaimController extends Controller
                 'promo' => $claim->reward->title,
                 'status' => $claim->status_label,
                 'expiredAt' => $claim->expires_at,
+                // Kode ini yang dipindai kasir merchant. Hanya dikirim ke
+                // pemilik klaim lewat endpoint terautentikasi.
+                'kodeVoucher' => $claim->kode_voucher,
                 'logoUrl' => $claim->reward->merchant && $claim->reward->merchant->image
                     ? asset($claim->reward->merchant->image)
                     : null,
