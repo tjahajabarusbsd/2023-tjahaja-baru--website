@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\PhoneChangeRequest;
+use App\Models\PointTransaction;
 use App\Models\UserIdentity;
 use App\Models\UserPublic;
 use App\Models\UserPublicProfile;
@@ -119,18 +120,60 @@ class UserControllerTest extends TestCase
             ->assertJsonPath('data.name', 'Budi Santoso')
             ->assertJsonPath('data.no_handphone', '081234567890')
             ->assertJsonPath('data.jenis_kelamin', 'L')
-            ->assertJsonPath('data.membership.tier', 'Basic');
+            // PR #72: tier terendah berganti nama Basic -> Bronze.
+            ->assertJsonPath('data.membership.tier', 'Bronze')
+            ->assertJsonPath('data.membership.slug', 'bronze');
     }
 
-    public function test_get_account_membership_silver_untuk_lifetime_points_tinggi(): void
+    public function test_get_account_membership_dihitung_dari_poin_12_bulan_terakhir(): void
     {
         $user = $this->makeUser();
         $this->makeProfile($user, 10, 1500);
 
+        // PR #72: level dihitung dari PointTransaction 12 bulan terakhir,
+        // bukan dari lifetime_points di profil (yang di sini cuma 1500).
+        // Ambang Silver sekarang 2000 (Bronze 0-1999).
+        PointTransaction::create([
+            'user_public_id' => $user->id,
+            'type' => 'earn',
+            'status' => 'active',
+            'points' => 2500,
+            'rule_key' => 'qr_scan',
+            'idempotency_key' => 'test-silver-1',
+        ]);
+
         $this->actingAs($user, 'user_public')
             ->getJson(self::BASE . '/account/profile')
             ->assertStatus(200)
-            ->assertJsonPath('data.membership.tier', 'Silver');
+            ->assertJsonPath('data.membership.tier', 'Silver')
+            ->assertJsonPath('data.membership.slug', 'silver');
+    }
+
+    public function test_get_account_poin_lebih_dari_12_bulan_tidak_menaikkan_level(): void
+    {
+        $user = $this->makeUser();
+        $this->makeProfile($user, 10, 5000);
+
+        // created_at tidak ada di $fillable, jadi di-set via forceFill agar
+        // transaksi benar-benar berada di luar jendela 12 bulan.
+        $oldTransaction = PointTransaction::create([
+            'user_public_id' => $user->id,
+            'type' => 'earn',
+            'status' => 'active',
+            'points' => 5000,
+            'rule_key' => 'qr_scan',
+            'idempotency_key' => 'test-old-points-1',
+        ]);
+
+        $oldTransaction->forceFill([
+            'created_at' => now()->subMonths(13),
+            'updated_at' => now()->subMonths(13),
+        ])->save();
+
+        $this->actingAs($user, 'user_public')
+            ->getJson(self::BASE . '/account/profile')
+            ->assertStatus(200)
+            ->assertJsonPath('data.membership.tier', 'Bronze');
     }
 
     // ---------------------------------------------------------------
