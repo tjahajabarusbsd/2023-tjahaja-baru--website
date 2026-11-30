@@ -53,6 +53,7 @@ class QrcodeCrudController extends CrudController
             'attribute' => 'name',
         ]);
         $this->crud->addColumn(['name' => 'aktif', 'type' => 'check', 'label' => 'Status Aktif']);
+        $this->crud->addColumn(['name' => 'poin', 'type' => 'number', 'label' => 'Poin']);
         $this->crud->addColumn(['name' => 'masa_berlaku_mulai', 'type' => 'datetime', 'label' => 'Tanggal Mulai']);
         $this->crud->addColumn(['name' => 'masa_berlaku_selesai', 'type' => 'datetime', 'label' => 'Tanggal Selesai']);
         // $this->crud->addColumn(['name' => 'jumlah_penggunaan', 'type' => 'number', 'label' => 'Digunakan']);
@@ -210,6 +211,18 @@ class QrcodeCrudController extends CrudController
             'tab' => 'Informasi'
         ]);
 
+        CRUD::addField([
+            'name' => 'poin',
+            'type' => 'number',
+            'label' => 'Poin untuk Konsumen',
+            'hint' => 'Point yang didapat konsumen saat scan QR ini. Isi 0 atau kosongkan bila QR tidak memberi Point.',
+            'attributes' => [
+                'step' => '1',
+                'min' => 0
+            ],
+            'tab' => 'Informasi'
+        ]);
+
         /*
         |--------------------------------------------------------------------------
         | TAB 2 - Pengaturan Waktu
@@ -339,6 +352,7 @@ class QrcodeCrudController extends CrudController
         CRUD::addColumn(['name' => 'tipe_hadiah', 'type' => 'select_from_array', 'label' => 'Tipe Hadiah', 'options' => [Qrcode::HADIAH_DIRECT => 'Direct Gift', Qrcode::HADIAH_UNDIAN => 'Undian']]);
         CRUD::addColumn(['name' => 'benefit', 'type' => 'text', 'label' => 'Hadiah/Benefit']);
         CRUD::addColumn(['name' => 'nominal', 'type' => 'number', 'label' => 'Nominal Hadiah', 'prefix' => 'Rp']);
+        CRUD::addColumn(['name' => 'poin', 'type' => 'number', 'label' => 'Poin untuk Konsumen']);
         CRUD::addColumn(['name' => 'masa_berlaku_mulai', 'type' => 'datetime', 'label' => 'Tanggal Mulai']);
         CRUD::addColumn(['name' => 'masa_berlaku_selesai', 'type' => 'datetime', 'label' => 'Tanggal Selesai']);
         CRUD::addColumn(['name' => 'jam_mulai', 'type' => 'time', 'label' => 'Jam Mulai']);

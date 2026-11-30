@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\v1\ProductController;
 use App\Http\Controllers\Api\v1\AuthController;
 use App\Http\Controllers\Api\v1\BookingServiceController;
+use App\Http\Controllers\Api\v1\CheckinController;
 use App\Http\Controllers\Api\v1\CreditSimulationController;
 use App\Http\Controllers\Api\v1\DealerController;
 use App\Http\Controllers\Api\v1\EventController;
@@ -122,6 +123,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
         Route::get('/notifications/{id}', [NotificationController::class, 'show']);
         Route::get('/activity', [ActivityController::class, 'index']);
+        Route::get('/checkin', [CheckinController::class, 'status']);
+        Route::post('/checkin', [CheckinController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/vouchers', [VoucherController::class, 'index']);
         Route::get('/voucher/{id}', [RewardClaimController::class, 'show']);
         Route::get('/loyalty-tiers', [LoyaltyTierController::class, 'index']);

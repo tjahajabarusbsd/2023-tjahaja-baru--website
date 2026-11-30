@@ -1,0 +1,278 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ActivityLog;
+use App\Models\PointTransaction;
+use App\Models\UserPublic;
+use App\Models\UserPublicProfile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Satu-satunya pintu untuk mengubah saldo Point.
+ *
+ * Semua mutasi ditulis ke `point_transactions`; kolom
+ * `user_public_profiles.total_points` hanya cache yang diperbarui di
+ * transaksi yang sama. Controller tidak boleh increment/decrement langsung.
+ */
+class PointService
+{
+    public const RULE_CHECKIN = 'daily_checkin';
+    public const RULE_QR_SCAN = 'qr_scan';
+    public const RULE_REDEEM = 'voucher_redeem';
+
+    public function award(UserPublic $user, int $points, string $ruleKey, array $options = []): array
+    {
+        if ($points <= 0) {
+            return $this->result(0, $user, false, false, null);
+        }
+
+        $run = function () use ($user, $points, $ruleKey, $options) {
+            $idempotencyKey = $options['idempotency_key'] ?? null;
+
+            if ($idempotencyKey) {
+                $existing = PointTransaction::where('idempotency_key', $idempotencyKey)->first();
+                if ($existing) {
+                    return $this->result(0, $user, false, true, $existing);
+                }
+            }
+
+            $countTowardCap = (bool) ($options['count_toward_cap'] ?? true);
+            $awarded = $points;
+            $capped = false;
+
+            if ($countTowardCap) {
+                $remaining = max(0, $this->dailyCap() - $this->dailyUsed($user));
+                if ($awarded > $remaining) {
+                    $awarded = $remaining;
+                    $capped = true;
+                }
+            }
+
+            if ($awarded <= 0) {
+                return $this->result(0, $user, true, false, null);
+            }
+
+            $source = $options['source'] ?? null;
+            $status = $options['status'] ?? 'active';
+            $expiresAt = $status === 'active'
+                ? ($options['expires_at'] ?? now()->addMonths((int) config('points.expiry_months', 12)))
+                : null;
+
+            $transaction = null;
+
+            try {
+                $transaction = PointTransaction::create([
+                    'user_public_id' => $user->id,
+                    'type' => 'earn',
+                    'status' => $status,
+                    'points' => $awarded,
+                    'rule_key' => $ruleKey,
+                    'source_type' => $source ? get_class($source) : null,
+                    'source_id' => $source?->getKey(),
+                    'merchant_id' => $options['merchant_id'] ?? null,
+                    'idempotency_key' => $idempotencyKey ?: $this->fallbackKey($ruleKey, $user),
+                    'count_toward_cap' => $countTowardCap,
+                    'expires_at' => $expiresAt,
+                    'note' => $options['note'] ?? null,
+                ]);
+            } catch (\Illuminate\Database\QueryException $e) {
+                // Dua request bersamaan dengan idempotency key yang sama.
+                if ($e->getCode() === '23000' && $idempotencyKey) {
+                    $existing = PointTransaction::where('idempotency_key', $idempotencyKey)->first();
+                    if ($existing) {
+                        return $this->result(0, $user, false, true, $existing);
+                    }
+                }
+
+                throw $e;
+            }
+
+            $this->applyToProfile($user, $awarded);
+
+            ActivityLog::create([
+                'user_public_id' => $user->id,
+                'source_type' => PointTransaction::class,
+                'source_id' => $transaction->id,
+                'type' => $options['activity_type'] ?? $this->activityType($ruleKey),
+                'title' => $options['title'] ?? $this->title($ruleKey),
+                'description' => $options['note'] ?? null,
+                'points' => $awarded,
+                'activity_date' => now(),
+            ]);
+
+            return $this->result($awarded, $user, $capped, false, $transaction);
+        };
+
+        return DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
+    }
+
+    /**
+     * Potong saldo untuk penukaran voucher.
+     *
+     * @throws \RuntimeException bila saldo tidak cukup (code 400).
+     */
+    public function spend(UserPublic $user, int $points, array $options = []): array
+    {
+        if ($points <= 0) {
+            throw new \RuntimeException('Jumlah Point tidak valid', 400);
+        }
+
+        $run = function () use ($user, $points, $options) {
+            $idempotencyKey = $options['idempotency_key'] ?? null;
+
+            if ($idempotencyKey) {
+                $existing = PointTransaction::where('idempotency_key', $idempotencyKey)->first();
+                if ($existing) {
+                    return [
+                        'spent' => 0,
+                        'duplicate' => true,
+                        'transaction_id' => $existing->id,
+                        'balance' => $this->balance($user),
+                    ];
+                }
+            }
+
+            /** @var UserPublicProfile|null $profile */
+            $profile = UserPublicProfile::where('user_public_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$profile) {
+                throw new \RuntimeException('Profil pengguna tidak ditemukan', 404);
+            }
+
+            if ((int) $profile->total_points < $points) {
+                throw new \RuntimeException('Poin tidak cukup', 400);
+            }
+
+            $source = $options['source'] ?? null;
+
+            try {
+                $transaction = PointTransaction::create([
+                    'user_public_id' => $user->id,
+                    'type' => 'redeem',
+                    'status' => 'active',
+                    'points' => -$points,
+                    'rule_key' => $options['rule_key'] ?? self::RULE_REDEEM,
+                    'source_type' => $source ? get_class($source) : null,
+                    'source_id' => $source?->getKey(),
+                    'merchant_id' => $options['merchant_id'] ?? null,
+                    'idempotency_key' => $idempotencyKey ?: $this->fallbackKey(self::RULE_REDEEM, $user),
+                    'count_toward_cap' => false,
+                    'expires_at' => null,
+                    'note' => $options['note'] ?? null,
+                ]);
+            } catch (\Illuminate\Database\QueryException $e) {
+                if ($e->getCode() === '23000' && $idempotencyKey) {
+                    $existing = PointTransaction::where('idempotency_key', $idempotencyKey)->first();
+                    if ($existing) {
+                        return [
+                            'spent' => 0,
+                            'duplicate' => true,
+                            'transaction_id' => $existing->id,
+                            'balance' => $this->balance($user),
+                        ];
+                    }
+                }
+
+                throw $e;
+            }
+
+            $profile->decrement('total_points', $points);
+
+            ActivityLog::create([
+                'user_public_id' => $user->id,
+                'source_type' => PointTransaction::class,
+                'source_id' => $transaction->id,
+                'type' => 'Hadiah',
+                'title' => $options['title'] ?? 'Tukar Point',
+                'description' => $options['note'] ?? null,
+                'points' => -$points,
+                'activity_date' => now(),
+            ]);
+
+            return [
+                'spent' => $points,
+                'duplicate' => false,
+                'transaction_id' => $transaction->id,
+                'balance' => $this->balance($user),
+            ];
+        };
+
+        return DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
+    }
+
+    public function balance(UserPublic $user): int
+    {
+        return (int) UserPublicProfile::where('user_public_id', $user->id)
+            ->value('total_points');
+    }
+
+    public function dailyUsed(UserPublic $user): int
+    {
+        return (int) PointTransaction::where('user_public_id', $user->id)
+            ->where('type', 'earn')
+            ->whereIn('status', ['active', 'pending'])
+            ->where('count_toward_cap', true)
+            ->whereDate('created_at', now()->toDateString())
+            ->sum('points');
+    }
+
+    public function dailyCap(): int
+    {
+        return (int) config('points.daily_activity_cap', 1000);
+    }
+
+    private function applyToProfile(UserPublic $user, int $points): void
+    {
+        /** @var UserPublicProfile|null $profile */
+        $profile = UserPublicProfile::where('user_public_id', $user->id)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$profile) {
+            throw new \RuntimeException('Profil pengguna tidak ditemukan', 404);
+        }
+
+        $profile->increment('total_points', $points);
+        $profile->increment('lifetime_points', $points);
+    }
+
+    private function result(int $awarded, UserPublic $user, bool $capped, bool $duplicate, ?PointTransaction $transaction): array
+    {
+        return [
+            'awarded' => $awarded,
+            'capped' => $capped,
+            'duplicate' => $duplicate,
+            'transaction_id' => $transaction?->id,
+            'balance' => $this->balance($user),
+            'daily_used' => $this->dailyUsed($user),
+            'daily_cap' => $this->dailyCap(),
+        ];
+    }
+
+    private function fallbackKey(string $ruleKey, UserPublic $user): string
+    {
+        return $ruleKey . ':' . $user->id . ':' . Str::uuid();
+    }
+
+    private function activityType(string $ruleKey): string
+    {
+        return match ($ruleKey) {
+            self::RULE_CHECKIN => 'Check-in',
+            self::RULE_QR_SCAN => 'QR Scan',
+            default => 'Point',
+        };
+    }
+
+    private function title(string $ruleKey): string
+    {
+        return match ($ruleKey) {
+            self::RULE_CHECKIN => 'Check-in harian',
+            self::RULE_QR_SCAN => 'Scan QR merchant',
+            default => 'Point masuk',
+        };
+    }
+}

@@ -42,6 +42,7 @@ class VoucherScanLogController extends Controller
                 'status' => match ($log->result_status) {
                     'valid' => 'Valid',
                     'expired' => 'Kadaluarsa',
+                    'invalid_merchant' => 'Merchant tidak sesuai',
                     default => 'Tidak Valid'
                 }
             ];
@@ -62,6 +63,10 @@ class VoucherScanLogController extends Controller
         $merchantUser = auth()->user();
         $merchant = $merchantUser->merchant;
         $kodeVoucher = $request->kode_voucher;
+
+        if (!$merchant) {
+            return ApiResponse::error('Akun ini tidak terhubung ke merchant', 403);
+        }
 
         $voucher = RewardClaim::with(['reward', 'userProfile'])
             ->where('kode_voucher', $kodeVoucher)
@@ -98,9 +103,25 @@ class VoucherScanLogController extends Controller
         }
 
         /**
+         * Case 1b — Voucher milik merchant lain
+         */
+        $rewardMerchantId = optional($voucher->reward)->merchant_id;
+
+        if ($rewardMerchantId && (int) $rewardMerchantId !== (int) $merchant->id) {
+            VoucherScanLog::create([
+                'reward_claim_id' => $voucher->id,
+                'scanned_by_merchant_id' => $merchant->id,
+                'result_status' => 'invalid_merchant',
+                'scan_time' => now(),
+            ]);
+
+            return $responseData($voucher, false, 'Voucher ini bukan untuk merchant ini');
+        }
+
+        /**
          * Case 2 — Voucher kadaluarsa
          */
-        if (now()->gt($voucher->expires_at)) {
+        if ($voucher->expires_at && now()->gt($voucher->expires_at)) {
             VoucherScanLog::create([
                 'reward_claim_id' => $voucher->id,
                 'scanned_by_merchant_id' => $merchant->id,
@@ -127,11 +148,28 @@ class VoucherScanLogController extends Controller
 
         /**
          * Case 4 — Voucher valid
+         *
+         * Update atomik: dua kasir yang memindai bersamaan hanya satu yang
+         * berhasil mengubah status dari 'aktif' menjadi 'terpakai'.
          */
-        $voucher->update([
-            'status' => 'terpakai',
-            'used_at' => now(),
-        ]);
+        $updated = RewardClaim::whereKey($voucher->id)
+            ->where('status', 'aktif')
+            ->update([
+                'status' => 'terpakai',
+                'used_at' => now(),
+                'used_merchant_id' => $merchant->id,
+            ]);
+
+        if (!$updated) {
+            VoucherScanLog::create([
+                'reward_claim_id' => $voucher->id,
+                'scanned_by_merchant_id' => $merchant->id,
+                'result_status' => 'used',
+                'scan_time' => now(),
+            ]);
+
+            return $responseData($voucher->fresh('reward'), false, 'Voucher sudah digunakan');
+        }
 
         VoucherScanLog::create([
             'reward_claim_id' => $voucher->id,
@@ -140,7 +178,7 @@ class VoucherScanLogController extends Controller
             'scan_time' => now(),
         ]);
 
-        return $responseData($voucher, true, 'Voucher valid');
+        return $responseData($voucher->fresh('reward'), true, 'Voucher valid');
     }
 
 

@@ -34,6 +34,7 @@ class Qrcode extends Model
         'tb_percentage',
         'merchant_percentage',
         'nominal',
+        'poin',
         'tipe_hadiah',
         'tipe_qr',
         'redirect_url',
@@ -46,6 +47,7 @@ class Qrcode extends Model
         'max_penggunaan' => 'integer',
         'max_penggunaan_harian' => 'integer',
         'jumlah_penggunaan' => 'integer',
+        'poin' => 'integer',
         'hari_aktif' => 'array',
     ];
 
@@ -58,6 +60,15 @@ class Qrcode extends Model
 
     const TIPE_KODE = 'kode';
     const TIPE_LINK = 'link';
+
+    /**
+     * Kolom `poin` NOT NULL. Form admin boleh kosong; simpan sebagai 0
+     * supaya QR tetap bisa dibuat tanpa memberi Point.
+     */
+    public function setPoinAttribute($value): void
+    {
+        $this->attributes['poin'] = (int) ($value ?? 0);
+    }
 
     // Relasi ke user yang membuat
     public function creator()
