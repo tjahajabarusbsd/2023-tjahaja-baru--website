@@ -133,6 +133,42 @@ class MyMotorController extends Controller
     }
 
     /**
+     * Normalisasi odometer dari API eksternal. Nilai bisa berupa angka,
+     * string angka, atau string dengan pemisah ribuan.
+     */
+    private function _parseMilage($value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_int($value)) {
+            return $value;
+        }
+
+        if (is_float($value)) {
+            return (int) $value;
+        }
+
+        $raw = trim((string) $value);
+
+        // Angka murni tanpa pemisah ribuan.
+        if (preg_match('/^\d+$/', $raw)) {
+            return (int) $raw;
+        }
+
+        // Desimal murni, mis. 8920.5.
+        if (preg_match('/^\d+\.\d{1,2}$/', $raw)) {
+            return (int) (float) $raw;
+        }
+
+        // "8.920", "8,920 km", "8 920" -> 8920.
+        $digits = preg_replace('/[^0-9]/', '', $raw);
+
+        return $digits === '' ? null : (int) $digits;
+    }
+
+    /**
      * Ubah daftar part_id (JSON string) jadi daftar nama part, dengan
      * fallback aman kalau part_id kosong/rusak atau part tidak ditemukan
      * di MasterPart.
@@ -187,6 +223,7 @@ class MyMotorController extends Controller
                         $riwayatServis[] = [
                             'service_id' => $d['id'] ?? '',
                             'tanggal_servis' => $d['event_walkin'] ?? '',
+                            'milage' => $this->_parseMilage($d['milage'] ?? $d['mileage'] ?? null),
                         ];
                     }
                 }
@@ -278,6 +315,7 @@ class MyMotorController extends Controller
             'tempat_servis' => $filtered['nama_dealer'] ?? '',
             'kategori_servis' => $filtered['svc_cat'] ?? '',
             'mekanik' => $filtered['mechanic_name'] ?? '',
+            'milage' => $this->_parseMilage($filtered['milage'] ?? $filtered['mileage'] ?? null),
             'paket_servis' => $paketServis,
             'part_terpakai' => $partTerpakai,
             'total_biaya' => (int) ($filtered['cost_total'] ?? 0),
