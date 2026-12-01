@@ -21,6 +21,8 @@ use App\Models\Notification;
 use App\Http\Requests\BookingServiceRequest;
 use App\Models\Dealer;
 use App\Services\N8n\N8nWebhookClient;
+use App\Services\SkyVisitFeeService;
+use Illuminate\Validation\ValidationException;
 use GuzzleHttp\Cookie\CookieJar;
 
 class BookingServiceController extends Controller
@@ -46,7 +48,10 @@ class BookingServiceController extends Controller
             return [
                 'id' => $booking->id,
                 'booking_id' => $booking->booking_id,
-                'dealer' => optional($booking->dealer)->name_dealer,
+                'dealer' => $booking->type === 'sky'
+                    ? 'SKY · Service Kunjung Yamaha'
+                    : optional($booking->dealer)->name_dealer,
+                'dealer_name' => optional($booking->dealer)->name_dealer,
                 'motor' => optional($booking->motor)->nomor_rangka,
                 'model' => optional($booking->motor)->nama_model,
                 'plat' => optional($booking->motor)->nomor_plat,
@@ -56,6 +61,13 @@ class BookingServiceController extends Controller
                 'permintaan_khusus' => $booking->permintaan_khusus,
                 'status' => $booking->status,
                 'external_status' => $booking->external_status,
+                'type' => $booking->type ?? 'dealer',
+                'visit_fee' => $booking->visit_fee,
+                'distance_km' => $booking->distance_km,
+                'address' => $booking->address,
+                'address_note' => $booking->address_note,
+                'location_lat' => $booking->location_lat,
+                'location_lng' => $booking->location_lng,
                 // Hak batal & alasannya ditentukan backend (BookingCancelPolicy),
                 // app tidak menebak dari string status.
                 'can_cancel' => $policy->canCancel($booking),
@@ -153,6 +165,21 @@ class BookingServiceController extends Controller
         );
     }
 
+    public function estimateSky(Request $request, SkyVisitFeeService $service)
+    {
+        $data = $request->validate([
+            'location_lat' => 'required|numeric|between:-90,90',
+            'location_lng' => 'required|numeric|between:-180,180',
+        ]);
+
+        $estimate = $service->estimate(
+            (float) $data['location_lat'],
+            (float) $data['location_lng'],
+        );
+
+        return ApiResponse::success($estimate['message'], $estimate);
+    }
+
     // ✅ FUNGSI STORE AKTIF - MENYIMPAN KE DB LALU KIRIM KE N8N WEBHOOK
     /**
      * Create a booking through the booking workflow service.
@@ -182,7 +209,19 @@ class BookingServiceController extends Controller
                     'permintaan_khusus' => $booking->permintaan_khusus,
                     'jam' => $booking->jam,
                     'status' => $booking->status,
+                    'type' => $booking->type ?? 'dealer',
+                    'visit_fee' => $booking->visit_fee,
+                    'distance_km' => $booking->distance_km,
+                    'address' => $booking->address,
+                    'address_note' => $booking->address_note,
+                    'location_lat' => $booking->location_lat,
+                    'location_lng' => $booking->location_lng,
                 ]
+            );
+        } catch (ValidationException $e) {
+            return ApiResponse::error(
+                $e->validator->errors()->first(),
+                422
             );
         } catch (ActiveBookingException $e) {
             return ApiResponse::error(

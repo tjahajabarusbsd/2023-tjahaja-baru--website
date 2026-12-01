@@ -25,11 +25,22 @@ class BookingService extends Model
         'service_schedule_id',
         'serialized_product_id',
         'external_status',
+        'type',
+        'visit_fee',
+        'location_lat',
+        'location_lng',
+        'address',
+        'address_note',
+        'distance_km',
     ];
 
     protected $casts = [
         'service_schedule_id' => 'string',
         'serialized_product_id' => 'string',
+        'visit_fee' => 'float',
+        'location_lat' => 'float',
+        'location_lng' => 'float',
+        'distance_km' => 'float',
     ];
 
 

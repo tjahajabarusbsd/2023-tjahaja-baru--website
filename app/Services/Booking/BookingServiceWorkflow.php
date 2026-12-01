@@ -22,7 +22,8 @@ class BookingServiceWorkflow
     Log::info('Booking store request received', [
       'user_id' => $user->id,
       'motor_id' => $data['motor_id'],
-      'dealer_id' => $data['dealer_id'],
+      'dealer_id' => $data['dealer_id'] ?? null,
+      'type' => $data['type'] ?? 'dealer',
       'tanggal' => $data['tanggal'],
       'jam' => $data['jam'],
       'menu_layanan' => $data['menu_layanan'],
@@ -50,6 +51,18 @@ class BookingServiceWorkflow
       'user_id' => $booking->user_id,
       'status' => $booking->status,
     ]);
+
+    if ($booking->type === 'sky') {
+      // SKY bukan booking dealer, jadi tidak diteruskan ke N8n/DPACK.
+      // Antrean kunjungan diproses CS dari data booking_services.
+      Log::info('SKY booking saved - not sent to N8n', [
+        'booking_id' => $booking->id,
+        'user_id' => $user->id,
+        'visit_fee' => $booking->visit_fee,
+      ]);
+
+      return $booking;
+    }
 
     if (!config('services.n8n.enabled')) {
       Log::info('N8n disabled - booking not sent to N8n', [

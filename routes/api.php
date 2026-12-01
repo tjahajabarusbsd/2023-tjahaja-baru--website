@@ -103,6 +103,7 @@ Route::prefix('v1')->group(function () {
         // Booking Servis
         Route::get('/booking-servis/status', [BookingServiceController::class, 'index']);
         Route::post('/booking-servis', [BookingServiceController::class, 'store']);
+        Route::post('/booking-servis/sky-estimate', [BookingServiceController::class, 'estimateSky']);
         Route::post('/booking-servis/batal', [BookingServiceController::class, 'batal']);
 
         // Pengingat Servis (60/30/15 menit sebelum jam booking)
