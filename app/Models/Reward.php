@@ -48,8 +48,8 @@ class Reward extends Model
     }
 
     public const TYPES = [
-        'public' => 'Hadiah Publik',
-        'loyalty' => 'Hadiah Loyalty',
+        'public' => 'Voucher Publik',
+        'loyalty' => 'Voucher Loyalty',
     ];
 
     public const DISCOUNT_TYPES = [

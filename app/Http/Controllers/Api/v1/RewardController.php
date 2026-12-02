@@ -18,25 +18,33 @@ class RewardController extends Controller
     {
         $rewards = Reward::with('merchant')
             ->where('aktif', true)
+            ->where('quantity', '>', 0)
             ->where('masa_berlaku_selesai', '>=', now())
+            ->where(function ($query) {
+                $query->whereNull('masa_berlaku_mulai')
+                    ->orWhere('masa_berlaku_mulai', '<=', now());
+            })
             ->where('type', 'public')
             ->whereHas('merchant', function ($q) {
                 $q->where('aktif', true);
             })
             ->get();
 
-        if ($rewards->isEmpty()) {
-            return ApiResponse::error('Tidak ada reward tersedia', 404);
-        }
-
         $formatted = $rewards->map(function ($reward) {
+            $merchant = $reward->merchant;
+
             return [
                 'id' => (string) $reward->id,
                 'title' => $reward->title,
+                'merchant_name' => $merchant?->title,
                 'image_url' => $reward->image
                     ? asset($reward->image)
-                    : 'https://placehold.co/150.png',
+                    : null,
+                'merchant_image_url' => $merchant && $merchant->image
+                    ? asset($merchant->image)
+                    : null,
                 'points_required' => (int) $reward->point,
+                'quantity' => (int) $reward->quantity,
                 'detail' => $reward->deskripsi,
             ];
         });
@@ -62,10 +70,14 @@ class RewardController extends Controller
         $rewardDetails = [
             'id' => (string) $reward->id,
             'title' => $reward->title,
+            'merchant_name' => $reward->merchant?->title,
             'points_required' => (int) $reward->point,
             'image_url' => $reward->image
                 ? asset($reward->image)
-                : 'https://placehold.co/150.png',
+                : null,
+            'merchant_image_url' => $reward->merchant && $reward->merchant->image
+                ? asset($reward->merchant->image)
+                : null,
             'description' => $reward->deskripsi,
             'terms_conditions' => $reward->terms_conditions,
             'is_redeemable' => true,
