@@ -3,6 +3,9 @@
 /public/storage
 /public/uploads
 /public/packages
+/public/app
+/pwa/node_modules
+/pwa/.env.local
 /storage/*.key
 /vendor
 .env
