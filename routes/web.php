@@ -138,6 +138,16 @@ if (app()->environment('local')) {
 Route::get('/promo/{uri}', [PromoController::class, 'detail'])
     ->name('promo.detail');
 
+// --- THETA PWA ---
+// Frontend dibangun dari folder `pwa/` ke `public/app`.
+Route::get('/app/{any?}', function () {
+    $index = public_path('app/index.html');
+
+    abort_unless(file_exists($index), 404, 'PWA belum dibangun. Jalankan `npm run build` di folder pwa.');
+
+    return response()->file($index);
+})->where('any', '.*')->name('theta.pwa');
+
 // Route::post('/chatbot/ask', [ChatController::class, 'ask'])
 //     ->middleware('throttle:10,1')
 //     ->name('chatbot.ask');

@@ -47,6 +47,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/app-config', [AppConfigController::class, 'index'])->middleware('throttle:60,1');
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:otp-send');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,login');
+    Route::post('/auth/merchant-login', [AuthController::class, 'merchantLogin'])->middleware('throttle:10,1,merchant-login');
     Route::post('/auth/verify-otp-register', [AuthController::class, 'verifyOtpRegister'])->middleware('throttle:10,1,verify-otp-register');
     Route::post('/auth/forgot-password', [PasswordController::class, 'forgotPassword'])->middleware('throttle:otp-send');
     Route::post('/auth/verify-otp-forgot-password', [PasswordController::class, 'verifyOtpForgotPassword'])->middleware('throttle:10,1,verify-otp-forgot-password');
@@ -134,6 +135,7 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware('auth:user_merchant')->group(function () {
+        Route::post('/auth/merchant-logout', [AuthController::class, 'merchantLogout']);
         Route::get('/voucher-scans', [VoucherScanLogController::class, 'index']);
         Route::post('/voucher-scans', [VoucherScanLogController::class, 'store']);
     });

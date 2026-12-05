@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\v1;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\MerchantLoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\VerifyOtpRequest;
 use App\Services\Auth\AuthService;
 use App\Services\PhoneNumberService;
+use App\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -133,6 +135,67 @@ class AuthController extends Controller
             'Login berhasil',
             $this->authService->buildUserPayload($user, false, ['token' => $token])
         );
+    }
+
+    public function merchantLogin(MerchantLoginRequest $request)
+    {
+        $login = trim((string) $request->login);
+        $phone = PhoneNumberService::normalize($login);
+
+        $query = User::where('email', $login);
+
+        if (preg_match('/^(\+62|62|0)8[1-9][0-9]{7,10}$/', $login)) {
+            $query->orWhere('phone_number', $login)
+                ->orWhere('phone_number', $phone);
+        }
+
+        $user = $query->first();
+
+        if (!$user) {
+            return ApiResponse::error('Akun kasir tidak ditemukan', 404);
+        }
+
+        if (!Hash::check($request->password, $user->password)) {
+            return ApiResponse::error('Password tidak cocok', 401);
+        }
+
+        $user->loadMissing('merchant');
+
+        if (!$user->merchant_id || !$user->merchant || !$user->merchant->aktif) {
+            return ApiResponse::error('Akun ini belum terhubung ke merchant aktif', 403);
+        }
+
+        if (!$user->hasAnyRole(['merchant_admin', 'admin'])) {
+            return ApiResponse::error('Akun ini tidak memiliki akses kasir', 403);
+        }
+
+        $token = $user->createToken('theta_pwa_cashier')->plainTextToken;
+
+        return ApiResponse::success('Login kasir berhasil', [
+            'token' => $token,
+            'role' => 'cashier',
+            'id' => (string) $user->id,
+            'name' => (string) $user->name,
+            'phone_number' => (string) $user->phone_number,
+            'merchant' => [
+                'id' => (string) $user->merchant->id,
+                'name' => (string) $user->merchant->title,
+                'image_url' => $user->merchant->image
+                    ? asset($user->merchant->image)
+                    : null,
+            ],
+        ]);
+    }
+
+    public function merchantLogout(Request $request)
+    {
+        $token = $request->user()->currentAccessToken();
+
+        if ($token) {
+            $token->delete();
+        }
+
+        return ApiResponse::success('Logout kasir berhasil');
     }
 
     public function logout(Request $request)

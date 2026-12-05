@@ -33,7 +33,7 @@ class VoucherScanLogController extends Controller
         // Mapping data untuk frontend
         $data = $logs->map(function ($log) {
             return [
-                'title' => $log->rewardClaim->reward->title ?? '-',
+                'title' => optional(optional($log->rewardClaim)->reward)->title ?? '-',
 
                 'date_time' => $log->scan_time
                     ? $log->scan_time->format('d M Y H:i')
