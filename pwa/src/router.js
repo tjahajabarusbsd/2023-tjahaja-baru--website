@@ -14,6 +14,11 @@ import PointView from './views/PointView.vue'
 import NotificationsView from './views/NotificationsView.vue'
 import ProductDetailView from './views/ProductDetailView.vue'
 import ProfileView from './views/ProfileView.vue'
+import RegisterView from './views/RegisterView.vue'
+import OtpView from './views/OtpView.vue'
+import ForgotPasswordView from './views/ForgotPasswordView.vue'
+import ResetPasswordView from './views/ResetPasswordView.vue'
+import AuthSuccessView from './views/AuthSuccessView.vue'
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -21,6 +26,11 @@ const router = createRouter({
     { path: '/', name: 'home', component: ConsumerHome },
     { path: '/consumer', redirect: '/' },
     { path: '/login', name: 'login', component: LoginView },
+    { path: '/login/register', name: 'register', component: RegisterView },
+    { path: '/login/forgot', name: 'forgot-password', component: ForgotPasswordView },
+    { path: '/login/otp', name: 'otp', component: OtpView },
+    { path: '/login/reset-password', name: 'reset-password', component: ResetPasswordView },
+    { path: '/login/success', name: 'auth-success', component: AuthSuccessView },
     { path: '/consumer/scan', name: 'consumer-scan', component: ConsumerScan, meta: { role: 'consumer' } },
     { path: '/consumer/vouchers', name: 'consumer-vouchers', component: VouchersView, meta: { role: 'consumer' } },
     { path: '/consumer/motor', name: 'consumer-motor', component: MotorView, meta: { title: 'Motor', subtitle: 'Katalog resmi dealer & motor bekas terinspeksi' } },

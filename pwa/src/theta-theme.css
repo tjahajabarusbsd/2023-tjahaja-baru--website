@@ -2885,6 +2885,256 @@ a {
   margin-top: 22px;
 }
 
+/* ---------- Auth flows: daftar, OTP, lupa password ---------- */
+
+.theta-auth-page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 96% 8%, rgba(255, 196, 110, 0.32), transparent 28%),
+    linear-gradient(132deg, #8a5a2c 0%, #d47b30 14%, #002e8a 62%, #001b52 100%);
+}
+
+.theta-auth-top {
+  display: flex;
+  width: 100%;
+  max-width: 560px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top)) 20px 10px;
+  color: #fff;
+}
+
+.theta-auth-top button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.theta-auth-top h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.theta-auth-top > span {
+  width: 38px;
+  flex: 0 0 auto;
+}
+
+.theta-auth-subtitle {
+  margin: 0 0 18px;
+  color: #fff;
+  font-size: 14px;
+  text-align: center;
+}
+
+.theta-auth-panel {
+  width: 100%;
+  max-width: 560px;
+  flex: 1;
+  margin: 0 auto;
+  padding: 26px 28px calc(28px + env(safe-area-inset-bottom));
+  border-radius: 15px 15px 0 0;
+  background: #fff;
+}
+
+.theta-auth-form .theta-field:first-child {
+  margin-top: 0;
+}
+
+.theta-auth-lead {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.theta-auth-submit {
+  margin-top: 20px;
+}
+
+.theta-auth-switch {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.theta-auth-switch a {
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.theta-forgot-row {
+  margin-top: 8px;
+  text-align: right;
+}
+
+.theta-forgot-row a {
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.theta-otp-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.theta-otp-intro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.theta-otp-intro strong {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.theta-otp-intro > span {
+  max-width: 34ch;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.theta-otp-row {
+  display: flex;
+  max-width: 300px;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto;
+}
+
+.theta-otp-row input {
+  width: 58px;
+  height: 68px;
+  min-width: 0;
+  border: 1px solid #d8dde5;
+  border-radius: 15px;
+  background: #fff;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+}
+
+.theta-otp-row input:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(0, 46, 138, 0.1);
+}
+
+.theta-otp-info {
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 11px;
+  text-align: center;
+}
+
+.theta-otp-resend {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 14px;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.theta-otp-resend:disabled {
+  cursor: not-allowed;
+  color: var(--faint);
+}
+
+.theta-otp-resend .spin {
+  animation: theta-spin 0.8s linear infinite;
+}
+
+.theta-success-page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 28px;
+  background: #fff;
+  text-align: center;
+}
+
+.theta-success-icon {
+  display: grid;
+  width: 104px;
+  height: 104px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.theta-success-page h1 {
+  margin: 28px 0 12px;
+  color: var(--success);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.theta-success-page p {
+  max-width: 320px;
+  margin: 0 0 28px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.theta-success-page .theta-primary-button {
+  max-width: 320px;
+}
+
+@media (min-width: 500px) {
+  .theta-auth-page {
+    padding-top: 24px;
+  }
+
+  .theta-auth-panel {
+    min-height: 560px;
+    border-radius: 15px;
+  }
+
+  .theta-auth-top {
+    padding-top: 0;
+  }
+}
+
 /* ---------- Responsive ---------- */
 
 @media (min-width: 500px) {
