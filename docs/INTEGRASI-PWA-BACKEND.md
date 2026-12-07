@@ -29,10 +29,39 @@ PWA memakai API yang sama, bukan backend baru.
 |---|---|---|---|---|
 | `/auth/login` | POST | Publik | `LoginView` | Body `phone_number`, `password`; menghasilkan token konsumen. |
 | `/auth/merchant-login` | POST | Publik | `LoginView` | Body `login`, `password`; login email/nomor HP kasir. |
+| `/auth/register` | POST | Publik | `RegisterView` | Body `name`, `phone_number`, `password`, `password_confirmation`; membuat akun pending dan mengirim OTP. |
+| `/auth/verify-otp-register` | POST | Publik | `OtpView` | Body `phone_number`, `otp` 4 digit; mengaktifkan akun. |
+| `/resend-otp-register` | POST | Publik | `OtpView` | Body `phone_number`; kirim ulang OTP registrasi. |
+| `/auth/forgot-password` | POST | Publik | `ForgotPasswordView` | Body `phone_number`; mengirim OTP reset password. |
+| `/auth/verify-otp-forgot-password` | POST | Publik | `OtpView` | Body `phone_number`, `otp`; mengembalikan `reset_token`. |
+| `/auth/reset-password` | POST | Publik | `ResetPasswordView` | Body `phone_number`, `reset_token`, `new_password`, `new_password_confirmation`. |
+| `/resend-otp-forgot-password` | POST | Publik | `OtpView` | Body `phone_number`; kirim ulang OTP reset password. |
 | `/logout` | POST | `user_public` | `AccountView` | Logout konsumen. |
 | `/auth/merchant-logout` | POST | `user_merchant` | `AccountView` | Logout kasir. |
 
 Catatan: nomor HP dinormalisasi backend ke format `62...`. Login tetap bisa memakai `08...` karena backend menormalisasi input.
+
+### 2.1.1 Alur registrasi, OTP, dan lupa password
+
+Registrasi:
+
+1. `RegisterView` mengirim `name`, `phone_number`, `password`, `password_confirmation` ke `/auth/register`.
+2. Backend membuat akun berstatus `pending` dan mengirim OTP WhatsApp.
+3. PWA membuka `OtpView` dengan query `phone` dan `type=register`.
+4. `OtpView` mengirim `phone_number` + `otp` 4 digit ke `/auth/verify-otp-register`.
+5. Setelah berhasil, PWA membuka halaman sukses dan mengarahkan pengguna ke login.
+6. Tombol kirim ulang memakai `/resend-otp-register`.
+
+Lupa password:
+
+1. `ForgotPasswordView` mengirim nomor HP ke `/auth/forgot-password`.
+2. PWA membuka `OtpView` dengan `type=forgot`.
+3. Verifikasi OTP memakai `/auth/verify-otp-forgot-password` dan menerima `reset_token`.
+4. `ResetPasswordView` mengirim `phone_number`, `reset_token`, `new_password`, dan `new_password_confirmation` ke `/auth/reset-password`.
+5. Setelah berhasil, pengguna diarahkan ke halaman sukses lalu login kembali.
+6. Kirim ulang OTP memakai `/resend-otp-forgot-password`.
+
+Penjagaan stack: halaman sukses hanya boleh dibuka sekali setelah OTP berhasil. Tombol back browser dari halaman sukses diarahkan ke login, dan halaman OTP/daftar/reset lama tidak bisa dibuka kembali setelah sukses. Ini meniru `pushAndRemoveUntil` + `PopScope(canPop: false)` pada aplikasi Android.
 
 ### 2.2 Beranda konsumen
 
@@ -56,7 +85,7 @@ Catatan: nomor HP dinormalisasi backend ke format `62...`. Login tetap bisa mema
 | `/notifications/read-all` | POST | `user_public` | `NotificationsView` | Menandai semua notifikasi dibaca. |
 | `/notifications/unread-count` | GET | `user_public` | `ConsumerHome` | Jumlah belum dibaca. |
 
-Kategori yang dikenali backend: `QR Scan`, `Order Motor`, `Booking Service`, `Service Reminder`.
+Kategori yang dikenali backend: `QR Scan`, `Order Motor`, `Booking Service`, `Service Reminder`, `Nomor Rangka`.
 
 Catatan: halaman detail notifikasi (`GET /notifications/{id}`) belum dibuat di PWA.
 
@@ -87,15 +116,37 @@ Belum dibuat di PWA:
 |---|---|---|---|---|
 | `/products` | GET | Publik | `MotorView` | Katalog motor baru; kategori dan produk. |
 | `/products/{id}` | GET | Publik | `ProductDetailView` | Detail varian, fitur, spesifikasi. |
-| `/user-motor` | GET | `user_public` | `ConsumerHome` | Motor milik user dan riwayat servis. |
+| `/user-motor` | GET | `user_public` | `ConsumerHome`, `MyMotorView`, `BookingServiceView` | Motor milik user dan riwayat servis. |
+| `/motor-registration` | POST | `user_public` | `AddMotorView` | Multipart `nomor_rangka`, `phone_number`, `ktp`, `kk`; membuat motor status `pending`. |
+| `/services/{nomorRangka}/{svsId}` | GET | `user_public` | `ServiceDetailView` | Detail satu riwayat servis: invoice, dealer, mekanik, paket, part, total biaya. |
+| `/dealers?feature=service` | GET | Publik | `BookingServiceView` | Dealer yang tersedia untuk booking servis. |
+| `/booking-servis` | POST | `user_public` | `BookingServiceView` | Membuat booking servis di dealer. |
 
 Belum dibuat di PWA:
 
-- registrasi motor (`POST /motor-registration`),
 - order motor (`POST /products/order`, `GET /order-motor`),
-- booking servis/SKY,
+- booking SKY (servis di rumah),
+- status booking dan pembatalan (`GET /booking-servis/status`, `POST /booking-servis/batal`),
 - simulasi kredit,
-- dealer.
+- detail dealer.
+
+Alur tambah motor:
+
+1. Tombol Tambah Motor aktif jika tidak ada motor berstatus `pending`.
+2. Jika ada motor `pending`, tombol dinonaktifkan dan muncul keterangan bahwa motor sedang dalam proses verifikasi.
+3. `AddMotorView` mengirim multipart `nomor_rangka`, `phone_number`, foto KTP, dan foto KK ke `/motor-registration`.
+4. Backend menyimpan motor dengan status `pending`; PWA menampilkan halaman berhasil beserta estimasi verifikasi maksimal 2 hari kerja.
+5. Setelah admin memverifikasi, backend membuat notifikasi kategori `Nomor Rangka`; notifikasi tampil di halaman Notifikasi PWA.
+
+Alur My Motor:
+
+1. `MyMotorView` memuat `/user-motor`.
+2. Motor terverifikasi (`approved`/`verified`) bisa dipilih dan dipakai untuk booking; motor `pending` tetap tampil dengan status menunggu verifikasi.
+3. Riwayat servis dibaca dari `riwayat_servis` pada response `/user-motor`.
+4. Menekan satu riwayat membuka `ServiceDetailView` dan memanggil `/services/{nomorRangka}/{svsId}`.
+5. Tombol Layanan Servis membuka `BookingServiceView` dengan motor terpilih; halaman memuat `/dealers?feature=service` dan mengirim booking ke `/booking-servis`.
+6. Bottom navigation disembunyikan di halaman Motor Saya, Detail Servis, dan Booking Servis.
+7. Booking hanya menerima tanggal 2–7 hari dari hari ini dan jam `08:00`–`12:00` setiap 30 menit. Aturan ini dijaga di form PWA dan divalidasi ulang di `BookingServiceRequest` backend.
 
 ### 2.6 Scan QR
 
@@ -138,7 +189,6 @@ Belum dibuat di PWA:
 | `/promos/banner` | Banner promo. Saat ini section ini juga dinonaktifkan di aplikasi Android. |
 | `/events`, `/events/{id}` | Event dan detail event. Section event diganti Deal Hari Ini di Android. |
 | `/merchants`, `/merchant/{id}` | Merchant dan detail merchant. Section merchant sedang disembunyikan di Android. |
-| `/dealers` | Daftar dealer. |
 | `/credit-simulation/*` | Simulasi kredit. |
 
 ## 3. Pemetaan UI ke API
@@ -147,11 +197,21 @@ Belum dibuat di PWA:
 |---|---|
 | Beranda | `/user`, `/user-motor`, `/checkin`, `/loyalty-tiers`, `/rewards`, `/notifications/unread-count` |
 | Login | `/auth/login`, `/auth/merchant-login` |
+| Daftar | `/auth/register` |
+| Verifikasi OTP registrasi | `/auth/verify-otp-register`, `/resend-otp-register` |
+| Lupa password | `/auth/forgot-password` |
+| Verifikasi OTP lupa password | `/auth/verify-otp-forgot-password`, `/resend-otp-forgot-password` |
+| Password baru | `/auth/reset-password` |
 | Voucher Saya | `/reward-claims` |
 | Point & Level | `/user`, `/loyalty-tiers`, `/activity`, `/rewards`, `/reward/{id}/claim` |
 | Motor | `/products` |
 | Detail Motor | `/products/{id}` |
+| Motor Saya | `/user-motor` |
+| Tambah Motor | `/motor-registration` |
+| Detail Servis | `/services/{nomorRangka}/{svsId}` |
+| Booking Servis | `/booking-servis`, `/dealers?feature=service` |
 | Akun | `/account/profile` |
+| Profil Saya | `/account/profile` |
 | Notifikasi | `/notifications`, `/notifications/{id}/read`, `/notifications/read-all` |
 | Scan konsumen | `/qr/scan` |
 | Panel kasir | `/voucher-scans` |
@@ -169,16 +229,13 @@ Belum dibuat di PWA:
 
 ## 5. Endpoint yang belum diintegrasikan ke UI
 
-- Registrasi dan OTP: `/auth/register`, `/auth/verify-otp-register`, `/resend-otp-register`.
-- Lupa password: `/auth/forgot-password`, `/auth/verify-otp-forgot-password`, `/auth/reset-password`.
 - Edit profil dan upload foto.
 - Ganti password.
 - Ganti nomor HP dan verifikasi OTP.
 - Detail notifikasi.
 - Detail voucher/reward.
-- Booking servis, SKY, pembatalan.
+- Booking SKY, status booking, dan pembatalan booking.
 - Order motor dan pembatalan order.
-- Registrasi motor.
 - Dealer dan event detail.
 - Simulasi kredit.
 - FCM token (`/update-fcm-token`).

@@ -17,6 +17,7 @@ import AccountView from './views/AccountView.vue'
 import ComingSoonView from './views/ComingSoonView.vue'
 import MotorView from './views/MotorView.vue'
 import MyMotorView from './views/MyMotorView.vue'
+import AddMotorView from './views/AddMotorView.vue'
 import ServiceDetailView from './views/ServiceDetailView.vue'
 import BookingServiceView from './views/BookingServiceView.vue'
 import PointView from './views/PointView.vue'
@@ -44,6 +45,7 @@ const router = createRouter({
     { path: '/consumer/vouchers', name: 'consumer-vouchers', component: VouchersView, meta: { role: 'consumer' } },
     { path: '/consumer/motor', name: 'consumer-motor', component: MotorView, meta: { title: 'Motor', subtitle: 'Katalog resmi dealer & motor bekas terinspeksi' } },
     { path: '/consumer/motor-saya', name: 'consumer-my-motor', component: MyMotorView, meta: { role: 'consumer' } },
+    { path: '/consumer/motor-saya/tambah', name: 'consumer-add-motor', component: AddMotorView, meta: { role: 'consumer' } },
     { path: '/consumer/motor-saya/service/:nomorRangka/:serviceId', name: 'consumer-service-detail', component: ServiceDetailView, meta: { role: 'consumer' } },
     { path: '/consumer/booking-service', name: 'consumer-booking-service', component: BookingServiceView, meta: { role: 'consumer' } },
     { path: '/consumer/motor/:id', name: 'consumer-motor-detail', component: ProductDetailView },

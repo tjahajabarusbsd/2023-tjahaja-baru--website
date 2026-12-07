@@ -3079,6 +3079,195 @@ a {
   line-height: 1.5;
 }
 
+.theta-my-motor-add {
+  margin-top: 16px;
+}
+
+.theta-my-motor-add .theta-primary-button {
+  width: 100%;
+}
+
+.theta-my-motor-add-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fdf1df;
+  color: var(--warning);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.theta-my-motor-add-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+/* add motor */
+.theta-add-motor {
+  padding-bottom: 24px;
+}
+
+.theta-add-copy {
+  margin: 18px 0 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.theta-add-copy:first-child {
+  margin-top: 0;
+}
+
+.theta-add-upload-field {
+  margin-top: 20px;
+}
+
+.theta-add-upload-label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.theta-add-upload {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 160px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #d8dde5;
+  border-radius: 12px;
+  background: #f7f8fa;
+  color: var(--muted);
+}
+
+.theta-add-upload img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+.theta-add-upload-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf1f7;
+  color: #8b96a5;
+}
+
+.theta-add-upload strong {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.theta-add-upload small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.theta-add-upload-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+  border: 0;
+  background: transparent;
+  color: #b42318;
+  font-size: 10px;
+}
+
+.theta-add-file-input {
+  display: none;
+}
+
+.theta-add-file-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.theta-add-submit {
+  margin-top: 20px;
+}
+
+.theta-add-success {
+  display: flex;
+  min-height: calc(100vh - 120px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 12px;
+  text-align: center;
+}
+
+.theta-add-success-icon {
+  display: grid;
+  width: 100px;
+  height: 100px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.theta-add-success h1 {
+  max-width: 20ch;
+  margin: 25px 0 12px;
+  color: #4caf50;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.theta-add-success p {
+  max-width: 310px;
+  margin: 0 0 18px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.theta-add-success-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 20px;
+  padding: 8px 20px;
+  border-radius: 9px;
+  background: #f0f4fb;
+}
+
+.theta-add-success-id span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.theta-add-success-id strong {
+  color: var(--navy);
+  font-size: 14px;
+  letter-spacing: 0.8px;
+}
+
+.theta-add-success .theta-primary-button {
+  max-width: 320px;
+}
+
 .theta-service-cta {
   display: flex;
   width: 100%;

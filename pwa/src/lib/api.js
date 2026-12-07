@@ -13,8 +13,9 @@ export class ApiError extends Error {
 
 export async function api(path, { method = 'GET', body, auth = true, query } = {}) {
   const headers = { Accept: 'application/json' }
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
 
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json'
   if (auth && session.token) headers.Authorization = `Bearer ${session.token}`
 
   const queryString = query ? new URLSearchParams(
@@ -31,7 +32,7 @@ export async function api(path, { method = 'GET', body, auth = true, query } = {
       method,
       headers,
       signal: controller.signal,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     })
   } catch (error) {
     if (error?.name === 'AbortError') {

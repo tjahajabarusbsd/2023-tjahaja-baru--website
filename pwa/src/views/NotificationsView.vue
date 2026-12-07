@@ -18,6 +18,7 @@ const categories = [
   { key: 'Order Motor', label: 'Order Motor' },
   { key: 'Booking Service', label: 'Booking Servis' },
   { key: 'Service Reminder', label: 'Pengingat Servis' },
+  { key: 'Nomor Rangka', label: 'Motor' },
 ]
 
 const hasMore = computed(() => meta.value && meta.value.current_page < meta.value.last_page)
@@ -31,6 +32,7 @@ function categoryIcon(category) {
   if (category === 'QR Scan') return 'QR'
   if (category === 'Order Motor') return 'M'
   if (category === 'Booking Service' || category === 'Service Reminder') return 'S'
+  if (category === 'Nomor Rangka') return 'M'
   return 'N'
 }
 
@@ -127,7 +129,7 @@ onMounted(load)
     <div v-else-if="notifications.length === 0" class="theta-empty-card">
       <Bell :size="32" />
       <strong>Belum ada notifikasi</strong>
-      <span>Notifikasi scan QR, order motor, dan booking servis akan muncul di sini.</span>
+      <span>Notifikasi scan QR, motor, order motor, dan booking servis akan muncul di sini.</span>
     </div>
 
     <div v-else class="notification-list">

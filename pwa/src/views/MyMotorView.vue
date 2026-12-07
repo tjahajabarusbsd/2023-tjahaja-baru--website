@@ -6,6 +6,7 @@ import {
   Check,
   ChevronRight,
   Clock3,
+  Plus,
   RefreshCw,
   ShieldCheck,
   Wrench,
@@ -40,6 +41,7 @@ const selectedHistory = computed(() => {
 
 const verifiedCount = computed(() => motors.value.filter(isVerified).length)
 const pendingCount = computed(() => motors.value.filter((motor) => motor.status_verifikasi === 'pending').length)
+const hasPending = computed(() => pendingCount.value > 0)
 const canBook = computed(() => isVerified(selectedMotor.value))
 
 function isVerified(motor) {
@@ -89,6 +91,14 @@ function goBooking() {
     name: 'consumer-booking-service',
     query: { motor: selectedMotor.value.motor_id },
   })
+}
+
+function goAddMotor() {
+  if (hasPending.value) {
+    error.value = 'Motor sedang dalam proses verifikasi. Tambah motor dinonaktifkan sementara.'
+    return
+  }
+  router.push({ name: 'consumer-add-motor' })
 }
 
 async function load() {
@@ -195,6 +205,17 @@ onMounted(load)
           </div>
         </section>
       </template>
+
+      <div class="theta-my-motor-add">
+        <button class="theta-primary-button" type="button" :disabled="hasPending" @click="goAddMotor">
+          <Plus :size="17" />
+          Tambah Motor
+        </button>
+        <p v-if="hasPending" class="theta-my-motor-add-note">
+          <ShieldCheck :size="14" />
+          Motor sedang dalam proses verifikasi. Tambah motor dinonaktifkan sementara.
+        </p>
+      </div>
     </div>
 
     <div v-if="showPicker" class="theta-motor-picker-backdrop" @click.self="showPicker = false">
