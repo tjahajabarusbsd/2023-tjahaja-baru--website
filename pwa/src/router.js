@@ -16,6 +16,9 @@ import CashierHistory from './views/CashierHistory.vue'
 import AccountView from './views/AccountView.vue'
 import ComingSoonView from './views/ComingSoonView.vue'
 import MotorView from './views/MotorView.vue'
+import MyMotorView from './views/MyMotorView.vue'
+import ServiceDetailView from './views/ServiceDetailView.vue'
+import BookingServiceView from './views/BookingServiceView.vue'
 import PointView from './views/PointView.vue'
 import NotificationsView from './views/NotificationsView.vue'
 import ProductDetailView from './views/ProductDetailView.vue'
@@ -40,6 +43,9 @@ const router = createRouter({
     { path: '/consumer/scan', name: 'consumer-scan', component: ConsumerScan, meta: { role: 'consumer' } },
     { path: '/consumer/vouchers', name: 'consumer-vouchers', component: VouchersView, meta: { role: 'consumer' } },
     { path: '/consumer/motor', name: 'consumer-motor', component: MotorView, meta: { title: 'Motor', subtitle: 'Katalog resmi dealer & motor bekas terinspeksi' } },
+    { path: '/consumer/motor-saya', name: 'consumer-my-motor', component: MyMotorView, meta: { role: 'consumer' } },
+    { path: '/consumer/motor-saya/service/:nomorRangka/:serviceId', name: 'consumer-service-detail', component: ServiceDetailView, meta: { role: 'consumer' } },
+    { path: '/consumer/booking-service', name: 'consumer-booking-service', component: BookingServiceView, meta: { role: 'consumer' } },
     { path: '/consumer/motor/:id', name: 'consumer-motor-detail', component: ProductDetailView },
     { path: '/consumer/komunitas', name: 'consumer-komunitas', component: ComingSoonView, meta: { title: 'Komunitas', headline: 'Komunitas THETA segera hadir' } },
     { path: '/consumer/kuliner', name: 'consumer-kuliner', component: ComingSoonView, meta: { title: 'Kuliner', headline: 'Kuliner THETA segera hadir' } },

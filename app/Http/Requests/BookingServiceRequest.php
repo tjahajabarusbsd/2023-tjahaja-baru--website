@@ -2,8 +2,15 @@
 
 namespace App\Http\Requests;
 
+use Carbon\Carbon;
+
 class BookingServiceRequest extends BaseRequest
 {
+    private const TIME_SLOTS = [
+        '08:00', '08:30', '09:00', '09:30', '10:00',
+        '10:30', '11:00', '11:30', '12:00',
+    ];
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -28,7 +35,7 @@ class BookingServiceRequest extends BaseRequest
             'tanggal' => 'required|date',
             'menu_layanan' => 'required|exists:master_menu_layanan,code',
             'permintaan_khusus' => 'nullable|string|max:1000',
-            'jam' => 'required',
+            'jam' => 'required|in:' . implode(',', self::TIME_SLOTS),
 
             // Khusus SKY: mekanik datang ke alamat konsumen.
             'address' => 'nullable|required_if:type,sky|string|max:500',
@@ -45,6 +52,32 @@ class BookingServiceRequest extends BaseRequest
         }
     }
 
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            $tanggal = $this->input('tanggal');
+            if (!$tanggal) {
+                return;
+            }
+
+            try {
+                $selected = Carbon::parse($tanggal)->startOfDay();
+            } catch (\Throwable $e) {
+                return;
+            }
+
+            $minDate = Carbon::today()->addDays(2);
+            $maxDate = Carbon::today()->addDays(7);
+
+            if ($selected->lt($minDate) || $selected->gt($maxDate)) {
+                $validator->errors()->add(
+                    'tanggal',
+                    'Tanggal servis hanya bisa dipilih antara 2 sampai 7 hari dari hari ini.'
+                );
+            }
+        });
+    }
+
     public function messages()
     {
         return [
@@ -59,6 +92,7 @@ class BookingServiceRequest extends BaseRequest
             'tanggal.required' => 'Tanggal wajib diisi.',
             'tanggal.date' => 'Format tanggal tidak valid. Gunakan format YYYY-MM-DD.',
             'jam.required' => 'Jam servis wajib diisi.',
+            'jam.in' => 'Jam servis harus di antara 08:00 sampai 12:00 dengan interval 30 menit.',
 
             'menu_layanan.required' => 'Menu layanan wajib dipilih.',
             'menu_layanan.string' => 'Menu layanan tidak valid.',

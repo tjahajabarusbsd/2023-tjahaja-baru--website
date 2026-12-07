@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import {
   ArrowLeft,
   BadgeCheck,
+  Bike,
   ChevronRight,
   CircleHelp,
   History,
@@ -129,6 +130,11 @@ onMounted(load)
               <RouterLink class="account-menu-item" to="/consumer/vouchers">
                 <span class="account-menu-icon blue"><Ticket :size="20" /></span>
                 <span>Voucher Saya</span>
+                <ChevronRight :size="18" />
+              </RouterLink>
+              <RouterLink class="account-menu-item" to="/consumer/motor-saya">
+                <span class="account-menu-icon blue"><Bike :size="20" /></span>
+                <span>Motor Saya</span>
                 <ChevronRight :size="18" />
               </RouterLink>
               <button class="account-menu-item" type="button" @click="openSoon('Verifikasi identitas', 'Verifikasi identitas segera hadir')">

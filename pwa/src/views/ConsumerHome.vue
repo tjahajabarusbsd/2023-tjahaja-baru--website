@@ -125,7 +125,7 @@ function openPoint() {
 }
 
 function openMotor() {
-  router.push(loggedIn.value ? '/consumer/motor' : { path: '/login', query: { redirect: '/consumer/motor' } })
+  router.push(loggedIn.value ? '/consumer/motor-saya' : { path: '/login', query: { redirect: '/consumer/motor-saya' } })
 }
 
 function openReward() {
