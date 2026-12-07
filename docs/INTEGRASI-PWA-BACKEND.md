@@ -116,6 +116,7 @@ Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lam
 |---|---|---|---|---|
 | `/products` | GET | Publik | `MotorView` | Katalog motor baru; kategori dan produk. |
 | `/products/{id}` | GET | Publik | `ProductDetailView` | Detail varian, fitur, spesifikasi. |
+| `/products/order` | POST | `user_public` | `OrderMotorView` | `variant_id`, `model`, `warna`, `tipe_pembayaran` (`cash`/`kredit`), `setuju_dihubungi`. |
 | `/user-motor` | GET | `user_public` | `ConsumerHome`, `MyMotorView`, `BookingServiceView` | Motor milik user dan riwayat servis. |
 | `/motor-registration` | POST | `user_public` | `AddMotorView` | Multipart `nomor_rangka`, `phone_number`, `ktp`, `kk`; membuat motor status `pending`. |
 | `/services/{nomorRangka}/{svsId}` | GET | `user_public` | `ServiceDetailView` | Detail satu riwayat servis: invoice, dealer, mekanik, paket, part, total biaya. |
@@ -225,6 +226,7 @@ Belum dibuat di PWA:
 | Point & Level | `/user`, `/loyalty-tiers`, `/activity`, `/rewards`, `/reward/{id}/claim` |
 | Motor | `/products` |
 | Detail Motor | `/products/{id}` |
+| Form Pemesanan Motor | `/products/order` |
 | Motor Saya | `/user-motor` |
 | Tambah Motor | `/motor-registration` |
 | Detail Servis | `/services/{nomorRangka}/{svsId}` |

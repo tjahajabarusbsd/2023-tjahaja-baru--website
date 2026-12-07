@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bike, Check, ChevronDown, ChevronUp, Store } from 'lucide-vue-next'
+import { Bike, Check, ChevronDown, ChevronUp, ShoppingBag, Sparkles } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
+import { session } from '../lib/session'
 
 const route = useRoute()
 const router = useRouter()
@@ -11,13 +12,20 @@ const product = ref(null)
 const loading = ref(true)
 const error = ref('')
 const openSpec = ref(0)
+const selectedGroupIndex = ref(0)
+const selectedColorIndex = ref(0)
 
 const variants = computed(() => product.value?.variants || [])
 const features = computed(() => product.value?.features || [])
 const specifications = computed(() => product.value?.specification || [])
-const firstVariant = computed(() => variants.value[0]?.products?.[0] || null)
-const heroImage = computed(() => firstVariant.value?.image || '')
-const price = computed(() => firstVariant.value?.price || '')
+const selectedGroup = computed(() => variants.value[selectedGroupIndex.value] || variants.value[0] || null)
+const colors = computed(() => selectedGroup.value?.products || [])
+const selectedColor = computed(() => colors.value[selectedColorIndex.value] || colors.value[0] || null)
+const heroImage = computed(() => selectedColor.value?.image || '')
+const price = computed(() => selectedColor.value?.price || '')
+const selectedVariantName = computed(() => selectedGroup.value?.variant_name || product.value?.group_name || '')
+const selectedColorName = computed(() => selectedColor.value?.color_name || 'Pilih warna')
+const selectedPrice = computed(() => price.value)
 
 function formatPrice(value) {
   const number = Number(String(value ?? '').replace(/[^\d]/g, ''))
@@ -25,8 +33,38 @@ function formatPrice(value) {
   return `Rp ${number.toLocaleString('id-ID')}`
 }
 
+function selectGroup(index) {
+  if (index === selectedGroupIndex.value) return
+  selectedGroupIndex.value = index
+  selectedColorIndex.value = 0
+}
+
+function selectColor(index) {
+  selectedColorIndex.value = index
+}
+
 function openSoon(title, headline) {
   router.push({ path: '/consumer/soon', query: { title, headline } })
+}
+
+function openOrder() {
+  if (!selectedColor.value) return
+  const orderRoute = {
+    name: 'consumer-motor-order',
+    params: { id: product.value?.group_id || route.params.id },
+    query: {
+      variant_id: String(selectedColor.value.variant_id),
+      model: selectedVariantName.value,
+      color: selectedColorName.value,
+      price: selectedPrice.value,
+      image: heroImage.value || '',
+    },
+  }
+  if (!session.token) {
+    router.push({ name: 'login', query: { redirect: router.resolve(orderRoute).fullPath } })
+    return
+  }
+  router.push(orderRoute)
 }
 
 async function load() {
@@ -35,6 +73,8 @@ async function load() {
   try {
     const response = await api(`/products/${route.params.id}`, { auth: false })
     product.value = response.data || null
+    selectedGroupIndex.value = 0
+    selectedColorIndex.value = 0
   } catch (err) {
     error.value = err?.message || 'Detail motor belum bisa dimuat.'
   } finally {
@@ -57,7 +97,7 @@ onMounted(load)
 
     <template v-else-if="product">
       <div class="product-detail-hero">
-        <img v-if="heroImage" :src="heroImage" :alt="product.group_name" />
+        <img v-if="heroImage" :src="heroImage" :alt="`${product.group_name} ${selectedColorName}`" />
         <Bike v-else :size="54" />
       </div>
 
@@ -65,26 +105,46 @@ onMounted(load)
         <div>
           <small class="theta-label">MOTOR BARU · YAMAHA</small>
           <h2>{{ product.group_name }}</h2>
-          <strong>{{ formatPrice(price) }}</strong>
+          <strong>{{ formatPrice(selectedPrice) }}</strong>
         </div>
         <span class="theta-pill">Katalog</span>
       </div>
 
       <div v-if="variants.length" class="product-variants">
-        <h3>Varian warna</h3>
+        <h3>Pilih tipe motor</h3>
         <div class="product-variant-row">
-          <div v-for="variant in variants" :key="variant.variant_name" class="product-variant">
-            <span class="product-variant-name">{{ variant.variant_name }}</span>
-            <div class="product-color-row">
-              <span
-                v-for="color in variant.products"
-                :key="color.variant_id"
-                class="product-color"
-                :style="{ background: color.color_code || '#E3E6EB' }"
-                :title="`${color.color_name || ''} · ${formatPrice(color.price)}`"
-              ></span>
-            </div>
-          </div>
+          <button
+            v-for="(variant, index) in variants"
+            :key="variant.variant_name || index"
+            type="button"
+            class="product-variant-name"
+            :class="{ selected: selectedGroupIndex === index }"
+            @click="selectGroup(index)"
+          >
+            {{ variant.variant_name }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="colors.length" class="product-colors">
+        <div class="product-colors-head">
+          <h3>Pilih warna</h3>
+          <span>{{ selectedColorName }}</span>
+        </div>
+        <div class="product-color-row">
+          <button
+            v-for="(color, index) in colors"
+            :key="color.variant_id"
+            type="button"
+            class="product-color"
+            :class="{ selected: selectedColorIndex === index }"
+            :style="{ background: color.color_code || '#E3E6EB' }"
+            :aria-label="color.color_name"
+            :title="`${color.color_name || ''} · ${formatPrice(color.price)}`"
+            @click="selectColor(index)"
+          >
+            <span aria-hidden="true"></span>
+          </button>
         </div>
       </div>
 
@@ -117,11 +177,11 @@ onMounted(load)
       </div>
 
       <div class="product-detail-actions">
-        <button class="theta-primary-button" type="button" @click="openSoon('Simulasi Kredit', 'Simulasi kredit segera hadir')">
-          Simulasi Kredit
+        <button class="theta-primary-button" type="button" @click="openOrder">
+          <ShoppingBag :size="16" /> Pesan Sekarang
         </button>
-        <button class="theta-outline-button" type="button" @click="openSoon('Hubungi Dealer', 'Fitur hubungi dealer segera hadir')">
-          <Store :size="16" /> Hubungi Dealer
+        <button class="theta-outline-button" type="button" @click="openSoon('Simulasi Kredit', 'Simulasi kredit segera hadir')">
+          <Sparkles :size="16" /> Simulasi Kredit
         </button>
       </div>
     </template>
