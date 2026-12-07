@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
+import { History } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 
@@ -28,13 +29,14 @@ onMounted(load)
     role="cashier"
     title="Riwayat Scan"
     subtitle="Semua voucher yang dipindai di merchant ini."
+    :show-back="false"
   >
     <p v-if="error" class="alert">{{ error }}</p>
 
     <div class="card">
       <div v-if="loading" class="muted small">Memuat riwayat...</div>
       <div v-else-if="scans.length === 0" class="empty">
-        <div class="empty-icon">≡</div>
+        <div class="empty-icon"><History :size="24" /></div>
         <strong>Belum ada riwayat</strong>
         <p>Setelah kasir memindai voucher, riwayat akan muncul di sini.</p>
       </div>

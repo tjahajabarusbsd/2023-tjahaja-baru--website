@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { QrCode, ScanLine } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 import { session } from '../lib/session'
@@ -38,11 +39,12 @@ onMounted(load)
     role="cashier"
     :title="merchantName"
     subtitle="Panel kasir untuk memeriksa voucher konsumen."
+    :show-back="false"
   >
     <p v-if="error" class="alert">{{ error }}</p>
 
     <div class="hero-card">
-      <span class="hero-label">● Kasir THETA</span>
+      <span class="hero-label"><QrCode :size="13" /> Kasir THETA</span>
       <h2>Scan voucher konsumen</h2>
       <p>Minta konsumen menunjukkan QR voucher, lalu pindai atau masukkan kodenya secara manual.</p>
       <div class="hero-actions">
@@ -72,7 +74,7 @@ onMounted(load)
     <div class="card">
       <div v-if="loading" class="muted small">Memuat riwayat...</div>
       <div v-else-if="scans.length === 0" class="empty">
-        <div class="empty-icon">⌗</div>
+        <div class="empty-icon"><ScanLine :size="24" /></div>
         <strong>Belum ada scan</strong>
         <p>Scan voucher konsumen akan muncul di sini.</p>
       </div>

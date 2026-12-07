@@ -1,0 +1,271 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import {
+  BadgeCheck,
+  ChevronRight,
+  Flame,
+  Gift,
+  History,
+  ReceiptText,
+  Sparkles,
+  X,
+} from 'lucide-vue-next'
+import AppShell from '../components/AppShell.vue'
+import { api } from '../lib/api'
+
+const tab = ref(0)
+const user = ref(null)
+const tierData = ref(null)
+const history = ref([])
+const rewards = ref([])
+const loading = ref(true)
+const historyLoading = ref(true)
+const rewardsLoading = ref(true)
+const error = ref('')
+const selectedReward = ref(null)
+const redeemLoading = ref(false)
+const toast = ref('')
+
+const points = computed(() => Number(user.value?.points || 0))
+const currentTier = computed(() => tierData.value?.current_tier || null)
+const tiers = computed(() => tierData.value?.tiers || [])
+const nextTier = computed(() => {
+  if (!currentTier.value) return null
+  const index = tiers.value.findIndex((tier) => tier.name === currentTier.value.name)
+  return index >= 0 ? tiers.value[index + 1] || null : null
+})
+const progress = computed(() => Math.round(Number(currentTier.value?.progress || 0) * 100))
+
+const tabs = [
+  { label: 'Misi', icon: Flame },
+  { label: 'Riwayat', icon: History },
+  { label: 'Tukar', icon: Gift },
+]
+
+function formatPoints(value) {
+  return Number(value || 0).toLocaleString('id-ID')
+}
+
+function formatDate(value) {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+}
+
+function pointLabel(value) {
+  const number = Number(value || 0)
+  return number > 0 ? `+${formatPoints(number)}` : formatPoints(number)
+}
+
+async function loadUser() {
+  try {
+    const response = await api('/user')
+    user.value = response.data
+  } catch (err) {
+    error.value = err?.message || 'Profil belum bisa dimuat.'
+  }
+}
+
+async function loadTier() {
+  try {
+    const response = await api('/loyalty-tiers')
+    tierData.value = response.data
+  } catch {
+    tierData.value = null
+  }
+}
+
+async function loadHistory() {
+  historyLoading.value = true
+  try {
+    const response = await api('/activity')
+    history.value = Array.isArray(response.data) ? response.data : []
+  } catch {
+    history.value = []
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+async function loadRewards() {
+  rewardsLoading.value = true
+  try {
+    const response = await api('/rewards', { auth: false })
+    rewards.value = Array.isArray(response.data) ? response.data : []
+  } catch {
+    rewards.value = []
+  } finally {
+    rewardsLoading.value = false
+  }
+}
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  await Promise.all([loadUser(), loadTier(), loadHistory(), loadRewards()])
+  loading.value = false
+}
+
+function openRedeem(reward) {
+  if (points.value < Number(reward.points_required || 0)) return
+  selectedReward.value = reward
+}
+
+async function confirmRedeem() {
+  if (!selectedReward.value || redeemLoading.value) return
+  redeemLoading.value = true
+  try {
+    const response = await api(`/reward/${selectedReward.value.id}/claim`, { method: 'POST' })
+    toast.value = response.message || 'Reward berhasil diklaim.'
+    selectedReward.value = null
+    await Promise.all([loadUser(), loadTier(), loadHistory(), loadRewards()])
+    setTimeout(() => {
+      toast.value = ''
+    }, 4000)
+  } catch (err) {
+    toast.value = err?.message || 'Penukaran gagal. Coba lagi.'
+  } finally {
+    redeemLoading.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <AppShell
+    role="consumer"
+    title="Point & Level"
+    subtitle="1 Point = Rp 10 · berlaku 12 bulan"
+    hide-nav
+  >
+    <p v-if="error" class="alert">{{ error }}</p>
+
+    <div class="theta-balance-card">
+      <div class="theta-balance-top">
+        <span>Point kamu</span>
+        <span v-if="currentTier" class="theta-tier-chip">
+          <i aria-hidden="true"></i>{{ currentTier.name.toUpperCase() }}
+        </span>
+      </div>
+      <strong class="theta-balance-value">{{ formatPoints(points) }} <small>Point</small></strong>
+      <span class="theta-balance-rp">≈ Rp {{ formatPoints(points * 10) }}</span>
+      <div v-if="currentTier" class="theta-tier-progress">
+        <div class="theta-tier-progress-head">
+          <span>{{ currentTier.name }}</span>
+          <span v-if="nextTier">{{ nextTier.name }}</span>
+          <span v-else>Level tertinggi</span>
+        </div>
+        <div class="theta-progress-track"><i :style="{ width: `${progress}%` }"></i></div>
+        <small v-if="nextTier">{{ progress }}% menuju {{ nextTier.name }}</small>
+        <small v-else>Semua benefit level sudah terbuka</small>
+      </div>
+    </div>
+
+    <div class="theta-point-tabs" role="tablist" aria-label="Point dan Level">
+      <button
+        v-for="(item, index) in tabs"
+        :key="item.label"
+        :class="{ active: tab === index }"
+        type="button"
+        role="tab"
+        :aria-selected="tab === index"
+        @click="tab = index"
+      >
+        <component :is="item.icon" :size="16" :stroke-width="1.9" />
+        {{ item.label }}
+      </button>
+    </div>
+
+    <template v-if="tab === 0">
+      <div class="theta-info-card">
+        <div class="theta-info-head">
+          <span class="theta-info-icon amber"><Flame :size="18" /></span>
+          <strong>Misi mingguan</strong>
+          <span class="theta-pill">Segera hadir</span>
+        </div>
+        <p>
+          Tiga misi ringan terbit setiap Senin: ulas 2 menu baru, belanja di Theta Mart,
+          atau ajak 1 teman daftar. Progres dihitung otomatis dari aktivitas nyata.
+        </p>
+      </div>
+      <div class="theta-info-card">
+        <small class="theta-label">CHECK-IN HARIAN</small>
+        <p>
+          Check-in harian dan misi belum dibuka. Saldo Point yang ada sekarang berasal
+          dari transaksi dan aktivitas yang sudah tercatat.
+        </p>
+      </div>
+    </template>
+
+    <template v-else-if="tab === 1">
+      <div v-if="historyLoading" class="theta-loading">Memuat riwayat Point...</div>
+      <div v-else-if="history.length === 0" class="theta-empty-card">
+        <ReceiptText :size="30" />
+        <strong>Belum ada riwayat Point</strong>
+        <span>Aktivitas yang menghasilkan atau memakai Point akan tampil di sini.</span>
+      </div>
+      <div v-else class="theta-history-list">
+        <div v-for="item in history" :key="item.id" class="theta-history-item">
+          <span class="theta-history-icon"><History :size="17" /></span>
+          <div>
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.date || '-' }}<template v-if="item.description"> · {{ item.description }}</template></small>
+          </div>
+          <span class="theta-history-points" :class="{ plus: String(item.points).startsWith('+') }">{{ pointLabel(item.points) }}</span>
+        </div>
+      </div>
+    </template>
+
+    <template v-else>
+      <div v-if="rewardsLoading" class="theta-loading">Memuat katalog penukaran...</div>
+      <div v-else-if="rewards.length === 0" class="theta-empty-card">
+        <Gift :size="30" />
+        <strong>Belum ada reward</strong>
+        <span>Katalog penukaran akan muncul di sini.</span>
+      </div>
+      <div v-else class="theta-reward-list">
+        <div v-for="reward in rewards" :key="reward.id" class="theta-reward-card">
+          <div class="theta-reward-image">
+            <img v-if="reward.image_url || reward.merchant_image_url" :src="reward.image_url || reward.merchant_image_url" :alt="reward.title" loading="lazy" />
+            <Gift v-else :size="26" />
+          </div>
+          <div class="theta-reward-copy">
+            <small>{{ reward.merchant_name || 'THETA' }}</small>
+            <strong>{{ reward.title }}</strong>
+            <span>{{ formatPoints(reward.points_required) }} Point</span>
+          </div>
+          <button
+            class="theta-reward-button"
+            type="button"
+            :disabled="points < Number(reward.points_required || 0)"
+            @click="openRedeem(reward)"
+          >
+            {{ points < Number(reward.points_required || 0) ? 'Point kurang' : 'Tukar' }}
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <div v-if="selectedReward" class="theta-modal-backdrop" @click.self="selectedReward = null">
+      <div class="theta-modal">
+        <button class="theta-modal-close" type="button" aria-label="Tutup" @click="selectedReward = null">
+          <X :size="18" />
+        </button>
+        <div class="theta-modal-icon"><Gift :size="26" /></div>
+        <h3>Tukar Point?</h3>
+        <p>{{ selectedReward.title }}</p>
+        <div class="theta-modal-points">{{ formatPoints(selectedReward.points_required) }} Point akan dipotong dari saldo kamu.</div>
+        <div class="theta-modal-actions">
+          <button class="theta-outline-button" type="button" @click="selectedReward = null">Batal</button>
+          <button class="theta-primary-button" type="button" :disabled="redeemLoading" @click="confirmRedeem">
+            {{ redeemLoading ? 'Memproses...' : 'Tukar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="toast" class="theta-toast">{{ toast }}</div>
+  </AppShell>
+</template>

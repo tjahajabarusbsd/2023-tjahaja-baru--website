@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import QrcodeVue from 'qrcode.vue'
+import { ChevronRight, Ticket, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 
@@ -12,27 +13,58 @@ const filter = ref('aktif')
 
 const filters = [
   { key: 'aktif', label: 'Aktif' },
-  { key: 'semua', label: 'Semua' },
   { key: 'terpakai', label: 'Terpakai' },
   { key: 'kadaluarsa', label: 'Kedaluwarsa' },
 ]
 
-const filteredClaims = computed(() => {
-  if (filter.value === 'semua') return claims.value
-  return claims.value.filter((claim) => claim.status === filter.value)
-})
+const activeCount = computed(() => claims.value.filter((claim) => normalize(claim.status) === 'aktif').length)
+const filteredClaims = computed(() => claims.value.filter((claim) => normalize(claim.status) === filter.value))
+
+function normalize(status) {
+  return String(status || '').toLowerCase()
+}
 
 function formatDate(value) {
-  if (!value) return '-'
+  if (!value) return ''
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '-'
-  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+}
+
+function expiryLabel(claim) {
+  const date = formatDate(claim.expiredAt)
+  if (normalize(claim.status) === 'terpakai') return date ? `Dipakai · ${date}` : 'Sudah dipakai'
+  if (normalize(claim.status) === 'kadaluarsa') return date ? `Berakhir ${date}` : 'Kedaluwarsa'
+  return date ? `Berlaku s/d ${date}` : 'Berlaku 12 bulan'
+}
+
+function statusLabel(status) {
+  const value = normalize(status)
+  if (value === 'aktif') return 'Aktif'
+  if (value === 'terpakai') return 'Terpakai'
+  return 'Kedaluwarsa'
 }
 
 function statusClass(status) {
-  if (status === 'aktif') return 'badge-success'
-  if (status === 'terpakai') return 'badge-muted'
-  return 'badge-danger'
+  const value = normalize(status)
+  if (value === 'aktif') return 'is-active'
+  if (value === 'terpakai') return 'is-used'
+  return 'is-expired'
+}
+
+function initials(value) {
+  const words = String(value || 'THETA').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return 'θ'
+  if (words.length === 1) return words[0].slice(0, 1).toUpperCase()
+  return `${words[0][0]}${words[1][0]}`.toUpperCase()
+}
+
+function colorFor(value) {
+  const palette = ['#002E8A', '#3E8E6A', '#C25E0A', '#6A3FB5', '#B3261E', '#2C7A7B']
+  const name = String(value || '')
+  if (!name) return palette[0]
+  const hash = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+  return palette[hash % palette.length]
 }
 
 async function load() {
@@ -55,74 +87,89 @@ onMounted(load)
   <AppShell
     role="consumer"
     title="Voucher Saya"
-    subtitle="Tunjukkan QR voucher ke kasir merchant."
+    :subtitle="activeCount > 0
+      ? `${activeCount} voucher aktif · dipakai otomatis saat Scan QR`
+      : 'Voucher aktif terpakai otomatis saat Scan QR di unit yang sesuai'"
+    hide-nav
   >
     <p v-if="error" class="alert">{{ error }}</p>
 
-    <div class="role-tabs" style="margin-bottom: 14px">
+    <div class="theta-segmented theta-voucher-tabs" role="tablist" aria-label="Status voucher">
       <button
         v-for="item in filters"
         :key="item.key"
-        class="role-tab"
         :class="{ active: filter === item.key }"
         type="button"
+        role="tab"
+        :aria-selected="filter === item.key"
         @click="filter = item.key"
       >
         {{ item.label }}
       </button>
     </div>
 
-    <div v-if="loading" class="card muted small">Memuat voucher...</div>
+    <div v-if="loading" class="theta-loading">Memuat voucher...</div>
 
-    <div v-else-if="filteredClaims.length === 0" class="card empty">
-      <div class="empty-icon">◈</div>
-      <strong>Belum ada voucher</strong>
-      <p>Voucher akan muncul di sini setelah kamu menukar Point.</p>
+    <div v-else-if="filteredClaims.length === 0" class="theta-empty-card">
+      <Ticket :size="32" />
+      <strong>{{ filter === 'aktif' ? 'Belum ada voucher aktif' : 'Tidak ada voucher' }}</strong>
+      <span>
+        {{ filter === 'aktif'
+          ? 'Tukar Point di halaman Point & Level untuk mendapatkan voucher.'
+          : 'Voucher yang sudah dipakai atau kedaluwarsa akan tampil di sini.' }}
+      </span>
     </div>
 
-    <div v-else class="card">
+    <div v-else class="theta-voucher-list">
       <button
         v-for="claim in filteredClaims"
         :key="claim.id"
-        class="voucher-mini"
+        class="theta-voucher-card"
+        :class="{ 'is-muted': normalize(claim.status) !== 'aktif' }"
         type="button"
-        style="width: 100%; border: 0; background: transparent; text-align: left"
-        @click="selected = claim"
+        @click="normalize(claim.status) === 'aktif' ? (selected = claim) : null"
       >
-        <div class="voucher-logo">
-          <img v-if="claim.logoUrl" :src="claim.logoUrl" alt="" />
-          <span v-else>◈</span>
-        </div>
-        <div class="voucher-copy">
-          <strong>{{ claim.promo }}</strong>
-          <span>{{ claim.merchantName || 'Merchant THETA' }} · s.d. {{ formatDate(claim.expiredAt) }}</span>
-        </div>
-        <span class="badge" :class="statusClass(claim.status)">{{ claim.status }}</span>
+        <span class="theta-voucher-ribbon" :style="{ background: colorFor(claim.merchantName) }">
+          {{ initials(claim.merchantName) }}
+        </span>
+        <span class="theta-voucher-body">
+          <strong>{{ claim.promo || 'Voucher' }}</strong>
+          <small>{{ claim.merchantName || 'Unit Theta' }}</small>
+          <span class="theta-voucher-meta">
+            <em class="theta-status-chip" :class="statusClass(claim.status)">{{ statusLabel(claim.status) }}</em>
+            <span>{{ expiryLabel(claim) }}</span>
+          </span>
+        </span>
+        <ChevronRight v-if="normalize(claim.status) === 'aktif'" :size="18" class="theta-voucher-chevron" />
       </button>
     </div>
 
-    <div v-if="selected" class="modal-backdrop" @click.self="selected = null">
-      <div class="modal-card">
-        <h3>{{ selected.promo }}</h3>
-        <p>{{ selected.merchantName || 'Merchant THETA' }}</p>
+    <div v-if="selected" class="theta-modal-backdrop" @click.self="selected = null">
+      <div class="theta-sheet">
+        <span class="theta-sheet-handle"></span>
+        <button class="theta-modal-close" type="button" aria-label="Tutup" @click="selected = null">
+          <X :size="18" />
+        </button>
+        <small class="theta-label">{{ selected.merchantName || 'Unit Theta' }}</small>
+        <h3>{{ selected.promo || 'Voucher' }}</h3>
+        <p>{{ expiryLabel(selected) }}</p>
 
-        <div class="qr-box">
+        <div class="theta-qr-box">
           <QrcodeVue
             v-if="selected.kodeVoucher"
             :value="selected.kodeVoucher"
-            :size="220"
+            :size="150"
             level="M"
           />
-          <span v-else class="small muted">Kode voucher tidak tersedia.</span>
+          <span v-else>Kode voucher belum tersedia. Tunjukkan halaman ini ke kasir.</span>
         </div>
 
-        <div class="code-text">{{ selected.kodeVoucher || '-' }}</div>
-        <p class="small muted" style="margin-top: 8px">
-          Tunjukkan QR ini ke kasir. Voucher hanya bisa dipakai di merchant yang sesuai.
+        <strong v-if="selected.kodeVoucher" class="theta-voucher-code">{{ selected.kodeVoucher }}</strong>
+        <p class="theta-sheet-note">
+          Tunjukkan QR ini ke kasir. Voucher aktif juga terpakai otomatis saat kamu Scan QR
+          di unit yang sesuai.
         </p>
-
-        <div class="spacer"></div>
-        <button class="button button-ghost button-block" type="button" @click="selected = null">Tutup</button>
+        <button class="theta-primary-button" type="button" @click="selected = null">Tutup</button>
       </div>
     </div>
   </AppShell>

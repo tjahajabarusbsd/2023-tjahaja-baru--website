@@ -4,6 +4,7 @@
 /public/uploads
 /public/packages
 /public/app
+/theta-pwa-build.zip
 /pwa/node_modules
 /pwa/.env.local
 /storage/*.key

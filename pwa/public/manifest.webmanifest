@@ -6,7 +6,7 @@
   "scope": "/app/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F4F6FA",
+  "background_color": "#F4F5F7",
   "theme_color": "#002E8A",
   "lang": "id",
   "icons": [
