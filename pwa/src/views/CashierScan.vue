@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
+import { Check, ScanLine, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import QrScannerPanel from '../components/QrScannerPanel.vue'
 import { api } from '../lib/api'
@@ -53,7 +54,10 @@ async function scanAgain() {
 
     <div v-if="result" class="result-card">
       <div class="result-head">
-        <div class="result-icon" :class="{ invalid: !isValid }">{{ isValid ? '✓' : '!' }}</div>
+        <div class="result-icon" :class="{ invalid: !isValid }">
+          <Check v-if="isValid" :size="20" :stroke-width="2.5" />
+          <X v-else :size="20" :stroke-width="2.5" />
+        </div>
         <div>
           <h3>{{ isValid ? 'Voucher valid' : 'Voucher tidak valid' }}</h3>
           <p>{{ resultMessage || (isValid ? 'Voucher berhasil digunakan.' : 'Periksa kembali voucher konsumen.') }}</p>
@@ -69,7 +73,9 @@ async function scanAgain() {
       </ul>
 
       <div class="spacer"></div>
-      <button class="button button-ghost button-block" type="button" @click="scanAgain">Scan Lagi</button>
+      <button class="button button-ghost button-block" type="button" @click="scanAgain">
+        <ScanLine :size="16" /> Scan Lagi
+      </button>
     </div>
 
     <template v-else>

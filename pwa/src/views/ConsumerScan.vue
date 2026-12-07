@@ -1,9 +1,12 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ArrowLeft, Check, ScanLine, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import QrScannerPanel from '../components/QrScannerPanel.vue'
 import { api } from '../lib/api'
 
+const router = useRouter()
 const scanner = ref(null)
 const loading = ref(false)
 const error = ref('')
@@ -14,6 +17,13 @@ const resultTitle = computed(() => {
   if (result.value.type === 'event_checkin') return 'Check-in event berhasil'
   if (result.value.type === 'link') return 'QR berisi tautan'
   return 'Scan berhasil'
+})
+
+const resultDescription = computed(() => {
+  if (!result.value) return ''
+  if (result.value.type === 'event_checkin') return 'Kehadiran kamu sudah tercatat.'
+  if (result.value.type === 'link') return 'Buka tautan di bawah untuk melanjutkan.'
+  return `QR ${result.value.nama_qrcode || 'merchant'} berhasil diproses.`
 })
 
 async function handleScan(code) {
@@ -41,63 +51,65 @@ async function scanAgain() {
   await nextTick()
   scanner.value?.start()
 }
+
+function goBack() {
+  if (window.history.length > 1) router.back()
+  else router.push('/')
+}
 </script>
 
 <template>
-  <AppShell
-    role="consumer"
-    title="Scan QR"
-    subtitle="Pindai QR merchant, QR event, atau kode promo."
-  >
-    <p v-if="loading" class="alert alert-warning">Memproses QR...</p>
-    <p v-if="error" class="alert">{{ error }}</p>
+  <AppShell role="consumer" hide-topbar hide-nav>
+    <div class="theta-scan-page">
+      <header class="theta-scan-topbar">
+        <button type="button" aria-label="Kembali" @click="goBack"><ArrowLeft :size="20" /></button>
+        <strong>Scan QR</strong>
+        <span></span>
+      </header>
 
-    <div v-if="result" class="result-card">
-      <div class="result-head">
-        <div class="result-icon">✓</div>
-        <div>
-          <h3>{{ resultTitle }}</h3>
-          <p>
-            {{ result.type === 'event_checkin'
-              ? 'Kehadiran kamu sudah tercatat.'
-              : result.type === 'link'
-                ? 'Buka tautan di bawah untuk melanjutkan.'
-                : `QR ${result.nama_qrcode || 'merchant'} berhasil diproses.` }}
-          </p>
+      <p v-if="loading" class="theta-scan-status">Memproses QR...</p>
+      <p v-if="error" class="alert theta-scan-alert">{{ error }}</p>
+
+      <div v-if="result" class="theta-scan-result">
+        <div class="theta-result-icon"><Check :size="30" :stroke-width="2.3" /></div>
+        <h2>{{ resultTitle }}</h2>
+        <p>{{ resultDescription }}</p>
+
+        <div class="theta-result-list">
+          <div v-if="result.merchant_name"><span>Merchant</span><strong>{{ result.merchant_name }}</strong></div>
+          <div v-if="result.event_name"><span>Event</span><strong>{{ result.event_name }}</strong></div>
+          <div v-if="result.location"><span>Lokasi</span><strong>{{ result.location }}</strong></div>
+          <div v-if="result.scan_id"><span>ID Scan</span><strong>{{ result.scan_id }}</strong></div>
+          <div v-if="result.usage_count"><span>Pemakaian</span><strong>{{ result.usage_count }} / {{ result.max_usage || '-' }}</strong></div>
+          <div v-if="result.points_awarded"><span>Point didapat</span><strong>+{{ result.points_awarded }}</strong></div>
+          <div v-if="result.points_balance !== undefined && result.points_balance !== null">
+            <span>Saldo Point</span><strong>{{ Number(result.points_balance).toLocaleString('id-ID') }}</strong>
+          </div>
         </div>
+
+        <a
+          v-if="result.type === 'link' && result.redirect_url"
+          class="theta-primary-button"
+          :href="result.redirect_url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Buka Tautan
+        </a>
+        <button class="theta-outline-button" type="button" @click="scanAgain">
+          <ScanLine :size="16" /> Scan Lagi
+        </button>
       </div>
 
-      <ul class="result-list">
-        <li v-if="result.merchant_name"><span>Merchant</span><strong>{{ result.merchant_name }}</strong></li>
-        <li v-if="result.event_name"><span>Event</span><strong>{{ result.event_name }}</strong></li>
-        <li v-if="result.location"><span>Lokasi</span><strong>{{ result.location }}</strong></li>
-        <li v-if="result.scan_id"><span>ID Scan</span><strong>{{ result.scan_id }}</strong></li>
-        <li v-if="result.usage_count"><span>Pemakaian</span><strong>{{ result.usage_count }} / {{ result.max_usage || '-' }}</strong></li>
-        <li v-if="result.points_awarded"><span>Point didapat</span><strong>+{{ result.points_awarded }}</strong></li>
-        <li v-if="result.points_balance !== undefined && result.points_balance !== null">
-          <span>Saldo Point</span><strong>{{ Number(result.points_balance).toLocaleString('id-ID') }}</strong>
-        </li>
-      </ul>
-
-      <div class="spacer"></div>
-      <a
-        v-if="result.type === 'link' && result.redirect_url"
-        class="button button-block"
-        :href="result.redirect_url"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Buka Tautan
-      </a>
-      <button class="button button-ghost button-block" type="button" @click="scanAgain">Scan Lagi</button>
+      <template v-else>
+        <div class="theta-scanner-wrap">
+          <QrScannerPanel ref="scanner" @scan="handleScan" />
+        </div>
+        <p class="theta-scan-hint">
+          Kamera akan berhenti otomatis setelah QR terbaca. Pastikan halaman dibuka lewat HTTPS
+          atau localhost.
+        </p>
+      </template>
     </div>
-
-    <template v-else>
-      <QrScannerPanel ref="scanner" @scan="handleScan" />
-      <div class="spacer"></div>
-      <p class="small muted">
-        Kamera akan berhenti otomatis setelah QR terbaca. Pastikan halaman dibuka lewat HTTPS atau localhost.
-      </p>
-    </template>
   </AppShell>
 </template>

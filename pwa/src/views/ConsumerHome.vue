@@ -1,8 +1,20 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import {
+  Bell,
+  Bike,
+  ChevronRight,
+  Droplets,
+  Gift,
+  Shirt,
+  Sparkles,
+  Ticket,
+  Wallet,
+} from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
+import { formatKm, latestService, motorStatusLabel, visibleMotors } from '../lib/motor'
 import { session } from '../lib/session'
 
 const router = useRouter()
@@ -15,6 +27,7 @@ const tier = ref('')
 const checkin = ref({ checked_in: false, streak: 0, today_points: 0 })
 const checkinLoading = ref(false)
 const checkinMessage = ref('')
+const hasUnread = ref(false)
 const loading = ref(true)
 const error = ref('')
 
@@ -34,29 +47,24 @@ const greeting = computed(() => {
   return 'Selamat malam'
 })
 
-const motor = computed(() => motors.value[motorIndex.value] || null)
-const motorTabs = computed(() =>
-  motors.value.map((item, index) => ({
-    label: `${item.nama_model || 'Motor'} · ${(item.nomor_plat || '').split(' ').slice(1).join(' ')}`,
-    index,
-  })),
-)
+const visibleMotorList = computed(() => visibleMotors(motors.value))
+const motor = computed(() => visibleMotorList.value[motorIndex.value] || null)
+const motorDots = computed(() => visibleMotorList.value.map((_, index) => index))
 const motorService = computed(() => {
-  const history = motor.value?.riwayat_servis
-  if (!Array.isArray(history) || history.length === 0) return 'Belum ada data'
-  const last = history[history.length - 1]
-  return last?.milage ? `${Number(last.milage).toLocaleString('id-ID')} km` : (last?.tanggal_servis || 'Tercatat')
+  const last = latestService(motor.value)
+  if (!last) return 'Belum ada riwayat servis'
+  if (last.milage) return `${formatKm(last.milage)} km`
+  return last.tanggal_servis || 'Tercatat'
 })
-const motorStatus = computed(() => {
-  if (!motor.value) return '-'
-  if (motor.value.status_verifikasi === 'verified') return 'Terverifikasi'
-  if (motor.value.status_verifikasi === 'pending') return 'Menunggu verifikasi'
-  return 'Belum terverifikasi'
-})
-const streakBars = computed(() => Array.from({ length: 7 }, (_, index) => index < Math.min(Number(checkin.value.streak || 0), 7)))
-const checkinTitle = computed(() =>
-  checkin.value.checked_in ? `Streak ${checkin.value.streak || 1} hari` : 'Check-in hari ini',
+const motorStatus = computed(() => motorStatusLabel(motor.value?.status_verifikasi))
+const streakBars = computed(() =>
+  Array.from({ length: 7 }, (_, index) => index < Math.min(Number(checkin.value.streak || 0), 7)),
 )
+const checkinTitle = computed(() => {
+  if (checkin.value.checked_in) return `Streak ${checkin.value.streak || 1} hari`
+  if (checkin.value.streak > 0) return `Lanjutkan streak ${checkin.value.streak} hari`
+  return 'Check-in hari ini'
+})
 const checkinSubtitle = computed(() => {
   if (checkinMessage.value) return checkinMessage.value
   if (checkin.value.checked_in) {
@@ -64,42 +72,64 @@ const checkinSubtitle = computed(() => {
       ? `+${checkin.value.today_points} Point hari ini`
       : 'Sudah tercatat hari ini'
   }
-  return checkin.value.streak > 0
-    ? `Streak ${checkin.value.streak} hari · +5 Point`
-    : 'Check-in harian · +5 Point'
+  return 'Satu check-in per hari · +5 Point'
 })
 
-function formatDate(value) {
-  if (!value) return '-'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '-'
-  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
-}
+const quickActions = [
+  { title: 'Aksesoris', icon: Sparkles, color: '#C25E0A', bg: '#FFF1E2', path: 'aksesoris' },
+  { title: 'Apparel', icon: Shirt, color: '#6A3FB5', bg: '#F1EAFB', path: 'apparel' },
+  { title: 'Dana Tunai', icon: Wallet, color: '#1E7A4C', bg: '#E4F3EB', path: 'dana' },
+  { title: 'Voucher Saya', icon: Ticket, color: '#002E8A', bg: '#EEF2FB', path: 'voucher' },
+]
 
 function rewardColor(reward) {
   const name = (reward?.merchant_name || '').toLowerCase()
-  if (name.includes('kinol')) return '#c98b5a'
-  if (name.includes('mart')) return '#3e8e6a'
-  if (name.includes('hawker')) return '#c2553f'
-  if (name.includes('dealer')) return '#1442c8'
-  if (name.includes('atk')) return '#6a3fb5'
-  return '#c25e0a'
+  if (name.includes('kinol')) return '#C98B5A'
+  if (name.includes('mart')) return '#3E8E6A'
+  if (name.includes('hawker')) return '#C2553F'
+  if (name.includes('dealer')) return '#002E8A'
+  if (name.includes('atk')) return '#6A3FB5'
+  return '#C25E0A'
+}
+
+function initialOf(value) {
+  return (value || 'θ').trim().charAt(0).toUpperCase()
 }
 
 function openSoon(title, headline) {
   router.push({ path: '/consumer/soon', query: { title, headline } })
 }
 
+function openQuick(path) {
+  if (path === 'voucher') {
+    router.push(loggedIn.value ? '/consumer/vouchers' : { path: '/login', query: { redirect: '/consumer/vouchers' } })
+    return
+  }
+  if (path === 'dana') {
+    openSoon('Kredit Dana Tunai', 'Kredit Dana Tunai BPR sedang disiapkan')
+    return
+  }
+  openSoon(path === 'aksesoris' ? 'Aksesoris' : 'Apparel', `${path === 'aksesoris' ? 'Aksesoris' : 'Apparel'} resmi segera hadir`)
+}
+
 function openAccount() {
   router.push(loggedIn.value ? '/account' : '/login')
 }
 
-function openReward(reward) {
-  if (!loggedIn.value) {
-    router.push({ path: '/login', query: { redirect: '/' } })
-    return
-  }
-  openSoon(reward?.title || 'Tukar Point', 'Penukaran Point di PWA akan tersedia bertahap')
+function openNotifications() {
+  router.push(loggedIn.value ? '/account/notifications' : { path: '/login', query: { redirect: '/account/notifications' } })
+}
+
+function openPoint() {
+  router.push(loggedIn.value ? '/account/point' : { path: '/login', query: { redirect: '/account/point' } })
+}
+
+function openMotor() {
+  router.push(loggedIn.value ? '/consumer/motor' : { path: '/login', query: { redirect: '/consumer/motor' } })
+}
+
+function openReward() {
+  router.push(loggedIn.value ? '/account/point' : { path: '/login', query: { redirect: '/account/point' } })
 }
 
 async function doCheckin() {
@@ -141,16 +171,15 @@ async function load() {
   }
 
   if (loggedIn.value) {
-    const [userResult, motorResult, checkinResult, tierResult] = await Promise.allSettled([
+    const [userResult, motorResult, checkinResult, tierResult, unreadResult] = await Promise.allSettled([
       api('/user'),
       api('/user-motor'),
       api('/checkin'),
       api('/loyalty-tiers'),
+      api('/notifications/unread-count'),
     ])
 
-    if (userResult.status === 'fulfilled') {
-      user.value = userResult.value.data
-    }
+    if (userResult.status === 'fulfilled') user.value = userResult.value.data
     if (motorResult.status === 'fulfilled' && Array.isArray(motorResult.value.data)) {
       motors.value = motorResult.value.data
     }
@@ -164,6 +193,9 @@ async function load() {
     if (tierResult.status === 'fulfilled') {
       tier.value = tierResult.value.data?.current_tier?.name || ''
     }
+    if (unreadResult.status === 'fulfilled') {
+      hasUnread.value = Number(unreadResult.value.unread_count || 0) > 0
+    }
   }
 
   loading.value = false
@@ -174,175 +206,155 @@ onMounted(load)
 
 <template>
   <AppShell :role="role" hide-topbar flush>
-    <div class="home-hero">
-      <div class="home-hero-top">
-        <RouterLink class="home-brand" to="/">
-          <span class="brand-mark">θ</span>
+    <section class="theta-home-hero">
+      <div class="theta-home-top">
+        <RouterLink class="theta-home-brand" to="/">
+          <span class="theta-home-mark">θ</span>
           <strong>theta</strong>
         </RouterLink>
-        <button class="home-account" type="button" @click="openAccount">
-          <span class="tier-dot"></span>
-          <span class="account-name">{{ loggedIn ? (tier || 'MEMBER').toUpperCase() : 'Masuk' }}</span>
-          <span class="avatar">{{ loggedIn ? initial : '?' }}</span>
-        </button>
-      </div>
-
-      <div class="home-hero-copy">
-        <p class="greeting">{{ loggedIn ? `${greeting}, ${firstName}` : 'Selamat datang di THETA' }}</p>
-
-        <button v-if="loggedIn" class="home-points-button" type="button" @click="openSoon('Point & Level', 'Halaman Point & Level segera hadir')">
-          <span class="home-points-label">Point kamu · lihat misi, riwayat, tukar ›</span>
-          <span class="home-points-value">
-            {{ loading ? '—' : pointsText }}
-            <small>{{ pointsRp }}</small>
-          </span>
-        </button>
-
-        <div v-else class="home-guest-actions">
-          <RouterLink class="button button-light" to="/login">Masuk / Daftar</RouterLink>
-          <RouterLink class="button" style="background: #22344a" to="/login?role=cashier">Kasir</RouterLink>
+        <div class="theta-home-actions">
+          <button class="theta-round-button" type="button" aria-label="Notifikasi" @click="openNotifications">
+            <Bell :size="20" :stroke-width="2" />
+            <span v-if="hasUnread" class="theta-unread-dot" aria-hidden="true"></span>
+          </button>
+          <button class="theta-avatar-button" type="button" aria-label="Buka akun" @click="openAccount">
+            {{ loggedIn ? initial : '?' }}
+          </button>
         </div>
       </div>
-    </div>
 
-    <div class="quick-actions-card">
-      <div class="quick-grid-four">
-        <button class="quick-tile" type="button" @click="openSoon('Aksesoris', 'Aksesoris resmi segera hadir')">
-          <span class="quick-icon" style="background: #fff1e2; color: #c25e0a">✦</span>
-          <strong>Aksesoris</strong>
-        </button>
-        <button class="quick-tile" type="button" @click="openSoon('Apparel', 'Apparel resmi segera hadir')">
-          <span class="quick-icon" style="background: #f1eafb; color: #6a3fb5">♢</span>
-          <strong>Apparel</strong>
-        </button>
-        <button class="quick-tile" type="button" @click="openSoon('Dana Tunai', 'Kredit Dana Tunai BPR segera hadir')">
-          <span class="quick-icon" style="background: #e4f3eb; color: #1e7a4c">Rp</span>
-          <strong>Dana Tunai</strong>
-        </button>
-        <RouterLink class="quick-tile" to="/consumer/vouchers">
-          <span class="quick-icon" style="background: #e8eefc; color: #1442c8">◈</span>
-          <strong>Voucher Saya</strong>
-        </RouterLink>
+      <div class="theta-home-greeting">
+        <p>{{ loggedIn ? `${greeting}, ${firstName}` : 'Selamat datang di THETA' }}</p>
+        <span v-if="loggedIn && tier" class="theta-tier-chip">
+          <i aria-hidden="true"></i>{{ tier.toUpperCase() }}
+        </span>
       </div>
-    </div>
 
-    <div class="home-body">
+      <button v-if="loggedIn" class="theta-points" type="button" @click="openPoint">
+        <span>Point kamu · lihat riwayat dan tukar</span>
+        <strong>
+          {{ loading ? '—' : pointsText }}
+          <small>Point</small>
+          <em>{{ pointsRp }}</em>
+        </strong>
+      </button>
+      <div v-else class="theta-guest-login">
+        <p>Masuk untuk mengumpulkan Point di semua unit Theta.</p>
+        <RouterLink to="/login">Masuk</RouterLink>
+      </div>
+    </section>
+
+    <div class="theta-home-body">
       <p v-if="error" class="alert">{{ error }}</p>
 
-      <div class="checkin-row">
-        <div class="checkin-copy">
-          <div class="streak-bars" aria-hidden="true">
-            <span v-for="(filled, index) in streakBars" :key="index" :class="{ filled }"></span>
+      <button class="theta-motor-card" :class="{ 'is-empty': !loggedIn || !motor }" type="button" @click="openMotor">
+        <div class="theta-motor-head">
+          <Bike :size="18" :stroke-width="2" />
+          <span>KARTU MOTOR SAYA</span>
+          <ChevronRight :size="20" class="theta-motor-chevron" />
+        </div>
+        <template v-if="loggedIn && motor">
+          <strong class="theta-motor-name">{{ motor.nama_model || 'Motor Saya' }}</strong>
+          <span class="theta-plate">{{ motor.nomor_plat || '-' }}</span>
+          <div class="theta-motor-divider"></div>
+          <div class="theta-motor-reminder">
+            <span class="theta-motor-reminder-icon"><Droplets :size="18" :stroke-width="1.8" /></span>
+            <span>
+              <small>Servis terakhir · {{ motorStatus }}</small>
+              <strong>{{ motorService }}</strong>
+            </span>
           </div>
-          <div>
-            <strong>{{ checkinTitle }}</strong>
-            <small>{{ checkinSubtitle }}</small>
-          </div>
+        </template>
+        <template v-else>
+          <strong class="theta-motor-empty-title">
+            {{ loggedIn ? 'Belum ada motor terdaftar' : 'Masuk untuk melihat motor Anda' }}
+          </strong>
+          <span class="theta-motor-empty-copy">
+            {{ loggedIn ? 'Daftarkan motor Anda untuk melihat kartu ini' : 'Ketuk kartu ini untuk login' }}
+          </span>
+        </template>
+        <span v-if="visibleMotorList.length > 1" class="theta-motor-dots" aria-hidden="true">
+          <i v-for="index in motorDots" :key="index" :class="{ active: index === motorIndex }" @click.stop="motorIndex = index"></i>
+        </span>
+      </button>
+
+      <div class="theta-quick-card">
+        <button
+          v-for="action in quickActions"
+          :key="action.title"
+          class="theta-quick-item"
+          type="button"
+          @click="openQuick(action.path)"
+        >
+          <span class="theta-quick-icon" :style="{ background: action.bg, color: action.color }">
+            <component :is="action.icon" :size="22" :stroke-width="1.9" />
+          </span>
+          <strong>{{ action.title }}</strong>
+        </button>
+      </div>
+
+      <div v-if="loggedIn" class="theta-checkin-card">
+        <div class="theta-streak" :title="`Streak ${checkin.streak} hari`">
+          <span
+            v-for="(filled, index) in streakBars"
+            :key="index"
+            :class="{ filled, today: !checkin.checked_in && index === Math.min(checkin.streak, 6) }"
+          ></span>
+        </div>
+        <div class="theta-checkin-copy">
+          <strong>{{ checkinTitle }}</strong>
+          <small>{{ checkinSubtitle }}</small>
         </div>
         <button
           v-if="!checkin.checked_in"
-          class="checkin-button"
+          class="theta-checkin-button"
           type="button"
           :disabled="checkinLoading"
           @click="doCheckin"
         >
           {{ checkinLoading ? '...' : 'Check-in' }}
         </button>
-        <span v-else class="checkin-button done">Selesai</span>
+        <span v-else class="theta-checkin-button done">Selesai</span>
       </div>
 
-      <div v-if="loggedIn && motor" class="motor-card">
-        <div class="motor-tabs">
-          <button
-            v-for="tab in motorTabs"
-            :key="tab.index"
-            class="motor-tab"
-            :class="{ active: tab.index === motorIndex }"
-            type="button"
-            @click="motorIndex = tab.index"
-          >
-            {{ tab.label }}
-          </button>
-          <button class="motor-add" type="button" aria-label="Tambah motor" @click="openSoon('Motor Saya', 'Tambah motor segera hadir')">+</button>
-        </div>
-        <div class="motor-detail">
-          <p class="lbl">KARTU MOTOR · {{ motor.nomor_plat || '-' }}</p>
-          <h3>{{ motor.nama_model || 'Motor Saya' }}</h3>
-          <p>{{ motor.status_verifikasi === 'verified' ? 'Terverifikasi' : 'Menunggu verifikasi' }}</p>
-        </div>
-        <div class="motor-stats">
-          <div class="motor-stat warm">
-            <span>Servis terakhir</span>
-            <strong>{{ motorService }}</strong>
-          </div>
-          <div class="motor-stat">
-            <span>Status</span>
-            <strong>{{ motorStatus }}</strong>
-          </div>
-          <div class="motor-stat">
-            <span>Nomor rangka</span>
-            <strong>{{ motor.nomor_rangka ? '••••' + String(motor.nomor_rangka).slice(-4) : '-' }}</strong>
-          </div>
-        </div>
-        <div class="motor-cta">
-          <button class="button button-block" type="button" @click="openSoon('Motor Saya', 'Detail motor segera hadir')">
-            Lihat detail motor
-          </button>
-        </div>
-      </div>
-
-      <div v-else class="motor-card motor-empty">
-        <p class="lbl">KARTU MOTOR</p>
-        <strong>{{ loggedIn ? 'Belum ada motor terdaftar' : 'Masuk untuk melihat motor' }}</strong>
-        <p class="small muted" style="margin: 4px 0 12px">
-          {{ loggedIn ? 'Tambahkan motor untuk melihat riwayat servis dan pengingat.' : 'Motor dan riwayat servis tampil setelah masuk.' }}
-        </p>
-        <RouterLink v-if="!loggedIn" class="button button-block" to="/login">Masuk</RouterLink>
-        <button v-else class="button button-block" type="button" @click="openSoon('Motor Saya', 'Tambah motor segera hadir')">
-          Tambah motor
-        </button>
-      </div>
-
-      <button class="dana-banner" type="button" @click="openSoon('Dana Tunai', 'Kredit Dana Tunai BPR segera hadir')">
+      <button class="theta-dana-banner" type="button" @click="openQuick('dana')">
         <span>
           <small>KREDIT DANA TUNAI · PT BPR TJAHAJA BARU</small>
           <strong>Dana tunai s/d Rp 25 juta</strong>
-          <span>Jaminan BPKB motor atau mobil</span>
+          <em>Jaminan BPKB motor atau mobil</em>
         </span>
-        <span class="dana-cta">Hitung</span>
+        <span class="theta-dana-badge">Segera</span>
       </button>
 
-      <div class="home-section">
-        <div class="home-section-head">
+      <section class="theta-deal-section">
+        <div class="theta-section-head">
           <h2>Deal hari ini</h2>
           <span>berganti tiap hari</span>
         </div>
-        <div v-if="rewards.length" class="deal-row">
+        <div v-if="rewards.length" class="theta-deal-row">
           <button
             v-for="reward in rewards.slice(0, 6)"
             :key="reward.id"
-            class="deal-card"
+            class="theta-deal-card"
             type="button"
             @click="openReward(reward)"
           >
-            <div class="deal-cover" :style="{ background: rewardColor(reward) }">
-              <span>{{ reward.merchant_name || 'THETA' }}</span>
+            <div class="theta-deal-cover" :style="{ background: rewardColor(reward) }">
+              <span>{{ initialOf(reward.merchant_name) }}</span>
             </div>
-            <div class="deal-copy">
+            <div class="theta-deal-copy">
+              <small>{{ reward.merchant_name || 'THETA' }}</small>
               <strong>{{ reward.title }}</strong>
-              <small>{{ Number(reward.points_required || 0).toLocaleString('id-ID') }} Point</small>
+              <span><Gift :size="12" /> {{ Number(reward.points_required || 0).toLocaleString('id-ID') }} Point</span>
             </div>
           </button>
         </div>
-        <div v-else class="card empty" style="padding: 20px">
+        <div v-else class="theta-empty-card">
+          <Gift :size="24" />
           <strong>Belum ada deal hari ini</strong>
-          <p>Penawaran dari merchant akan muncul di sini.</p>
+          <span>Penawaran dari merchant akan muncul di sini.</span>
         </div>
-      </div>
+      </section>
     </div>
-
-    <p class="home-footnote">
-      PWA ini memakai API THETA yang sama dengan aplikasi Android. Scan dan klaim voucher membutuhkan koneksi internet.
-    </p>
   </AppShell>
 </template>

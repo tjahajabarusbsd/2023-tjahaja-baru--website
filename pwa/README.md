@@ -2,12 +2,21 @@
 
 Frontend PWA untuk konsumen dan kasir THETA. Memakai API Laravel yang sama dengan aplikasi Flutter.
 
+Dokumen rincian endpoint yang sudah terintegrasi:
+`docs/INTEGRASI-PWA-BACKEND.md`.
+
 ## Stack
 
 - Vue 3 + Vite
+- `lucide-vue-next` untuk ikon UI (pengganti glyph teks)
 - `qr-scanner` untuk kamera dan decode QR
 - `qrcode.vue` untuk menampilkan QR voucher konsumen
 - Service worker + manifest PWA
+
+Tampilan mengikuti aplikasi Android di `D:\Mobile Apps\tbmobileapps-adi\tbmobileapps`:
+warna navy `#002E8A`, amber `#F28C28`, font Poppins, header gradient, kartu motor,
+bottom navigation navy, dan halaman Point & Level. Sumber token ada di
+`lib/theme/theta_theme.dart`; padanannya di `pwa/src/theta-theme.css`.
 
 ## Menjalankan di lokal
 

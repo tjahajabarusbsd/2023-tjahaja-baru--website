@@ -1,104 +1,81 @@
 <script setup>
 import { computed } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { logout } from '../lib/auth'
-import { session } from '../lib/session'
+import { RouterLink, useRoute } from 'vue-router'
+import { Bike, Home, QrCode, ScanLine, Users, Utensils } from 'lucide-vue-next'
+import ThetaPageHeader from './ThetaPageHeader.vue'
 
 const props = defineProps({
   role: { type: String, default: 'guest' },
   title: { type: String, default: '' },
   subtitle: { type: String, default: '' },
   hideTopbar: { type: Boolean, default: false },
+  hideNav: { type: Boolean, default: false },
   flush: { type: Boolean, default: false },
+  showBack: { type: Boolean, default: true },
 })
 
 const route = useRoute()
-const router = useRouter()
-
-const loggedIn = computed(() => Boolean(session.token))
-const roleLabel = computed(() => (props.role === 'cashier' ? 'Kasir' : 'Konsumen'))
-const displayName = computed(() => {
-  const name = session.user?.name?.trim()
-  if (!name) return roleLabel.value
-  return name.split(' ')[0]
-})
 
 const navItems = computed(() =>
   props.role === 'cashier'
     ? [
-        { to: '/cashier', label: 'Kasir', icon: '⌂' },
-        { to: '/cashier/scan', label: 'Scan', icon: '⌗', center: true },
-        { to: '/cashier/history', label: 'Riwayat', icon: '≡' },
+        { to: '/cashier', label: 'Kasir', icon: Home },
+        { to: '/cashier/scan', label: 'Scan', icon: QrCode, center: true },
+        { to: '/cashier/history', label: 'Riwayat', icon: ScanLine },
       ]
     : [
-        { to: '/', label: 'Beranda', icon: '⌂' },
-        { to: '/consumer/motor', label: 'Motor', icon: '◉' },
-        { to: '/consumer/scan', label: 'Scan', icon: '⌗', center: true },
-        { to: '/consumer/vouchers', label: 'Voucher', icon: '◈' },
-        { to: '/account', label: 'Akun', icon: '○' },
+        { to: '/', label: 'Beranda', icon: Home },
+        { to: '/consumer/motor', label: 'Motor', icon: Bike },
+        { to: '/consumer/scan', label: 'Scan', icon: QrCode, center: true },
+        { to: '/consumer/komunitas', label: 'Komunitas', icon: Users },
+        { to: '/consumer/kuliner', label: 'Kuliner', icon: Utensils },
       ],
 )
 
-async function handleAuthAction() {
-  if (!loggedIn.value) {
-    router.push('/login')
-    return
-  }
-
-  await logout()
-  router.replace('/')
+function isActive(item) {
+  if (item.to === '/') return route.path === '/'
+  return route.path === item.to || route.path.startsWith(`${item.to}/`)
 }
 </script>
 
 <template>
-  <div class="app-shell">
-    <header v-if="!hideTopbar" class="topbar topbar-dark">
-      <RouterLink class="brand brand-light" to="/">
-        <span class="brand-mark">θ</span>
-        <span>
-          theta
-          <small>{{ roleLabel }}</small>
-        </span>
-      </RouterLink>
-      <div class="top-actions">
-        <span v-if="loggedIn" class="role-badge role-badge-dark">{{ displayName }}</span>
-        <button v-if="loggedIn" class="icon-button topbar-action" type="button" @click="handleAuthAction">
-          Keluar
-        </button>
-        <button v-else class="button button-small button-accent" type="button" @click="handleAuthAction">
-          Masuk
-        </button>
-      </div>
-    </header>
+  <div class="app-shell" :class="{ 'app-shell-no-nav': hideNav }">
+    <ThetaPageHeader
+      v-if="!hideTopbar"
+      :title="title"
+      :subtitle="subtitle"
+      :show-back="showBack"
+    >
+      <template v-if="$slots.headerTrailing" #trailing>
+        <slot name="headerTrailing" />
+      </template>
+    </ThetaPageHeader>
 
     <main class="app-content" :class="{ 'app-content-flush': flush }">
-      <div v-if="title" class="page-heading">
-        <h1>{{ title }}</h1>
-        <p v-if="subtitle">{{ subtitle }}</p>
-      </div>
       <slot />
     </main>
 
-    <nav class="bottom-nav" aria-label="Navigasi utama">
+    <nav v-if="!hideNav" class="bottom-nav" aria-label="Navigasi utama">
       <div class="bottom-nav-inner">
         <template v-for="item in navItems" :key="item.to">
           <RouterLink
             v-if="item.center"
             :to="item.to"
             class="scan-fab"
-            :class="{ active: route.path === item.to }"
+            :class="{ active: isActive(item) }"
             :aria-label="item.label"
           >
-            <span aria-hidden="true">{{ item.icon }}</span>
+            <component :is="item.icon" :size="25" :stroke-width="2.2" />
           </RouterLink>
           <RouterLink
             v-else
             :to="item.to"
             class="nav-item"
-            :class="{ active: route.path === item.to }"
+            :class="{ active: isActive(item) }"
           >
-            <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
-            {{ item.label }}
+            <span class="nav-icon"><component :is="item.icon" :size="21" :stroke-width="2" /></span>
+            <span>{{ item.label }}</span>
+            <span class="nav-dot" aria-hidden="true"></span>
           </RouterLink>
         </template>
       </div>

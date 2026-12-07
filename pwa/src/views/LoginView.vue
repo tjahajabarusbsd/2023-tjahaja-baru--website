@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ArrowLeft, Eye, EyeOff, LockKeyhole, Phone } from 'lucide-vue-next'
 import { loginCashier, loginConsumer } from '../lib/auth'
 
 const router = useRouter()
@@ -11,6 +12,7 @@ const phone = ref('')
 const password = ref('')
 const loading = ref(false)
 const error = ref('')
+const showPassword = ref(false)
 
 onMounted(() => {
   if (route.query.role === 'cashier') role.value = 'cashier'
@@ -26,7 +28,9 @@ async function submit() {
   error.value = ''
 
   if (!phone.value.trim() || !password.value) {
-    error.value = 'Nomor HP dan password wajib diisi.'
+    error.value = role.value === 'cashier'
+      ? 'Email/nomor HP dan password wajib diisi.'
+      : 'Nomor HP dan password wajib diisi.'
     return
   }
 
@@ -37,7 +41,7 @@ async function submit() {
       await router.replace(route.query.redirect || '/cashier')
     } else {
       await loginConsumer(phone.value.trim(), password.value)
-      await router.replace(route.query.redirect || '/consumer')
+      await router.replace(route.query.redirect || '/')
     }
   } catch (err) {
     error.value = err?.message || 'Login gagal. Silakan coba lagi.'
@@ -48,18 +52,21 @@ async function submit() {
 </script>
 
 <template>
-  <div class="login-page">
-    <div class="login-wrap">
-      <div class="login-brand">
-        <span class="brand-mark">T</span>
-        <h1>Masuk ke THETA</h1>
-        <p>Satu aplikasi untuk konsumen dan kasir.</p>
-      </div>
+  <div class="theta-login-page">
+    <button class="theta-login-back" type="button" aria-label="Kembali" @click="router.back()">
+      <ArrowLeft :size="19" />
+    </button>
 
-      <form class="login-card" @submit.prevent="submit">
-        <div class="role-tabs" role="tablist" aria-label="Pilih jenis akun">
+    <div class="theta-login-wrap">
+      <header class="theta-login-head">
+        <span class="theta-login-mark">θ</span>
+        <h1>Log In</h1>
+        <p>Silakan masuk jika sudah memiliki akun.</p>
+      </header>
+
+      <form class="theta-login-card" @submit.prevent="submit">
+        <div class="theta-role-tabs" role="tablist" aria-label="Pilih jenis akun">
           <button
-            class="role-tab"
             :class="{ active: role === 'consumer' }"
             type="button"
             role="tab"
@@ -69,7 +76,6 @@ async function submit() {
             Konsumen
           </button>
           <button
-            class="role-tab"
             :class="{ active: role === 'cashier' }"
             type="button"
             role="tab"
@@ -80,39 +86,53 @@ async function submit() {
           </button>
         </div>
 
-        <p class="login-note">
+        <p class="theta-login-note">
           {{ role === 'cashier'
-            ? 'Gunakan akun kasir yang sudah terhubung ke merchant dan memiliki role merchant_admin.'
+            ? 'Gunakan akun kasir yang sudah terhubung ke merchant.'
             : 'Gunakan nomor HP dan password akun THETA kamu.' }}
         </p>
 
-        <label class="field">
+        <label class="theta-field">
           <span>{{ role === 'cashier' ? 'Email / Nomor HP kasir' : 'Nomor HP' }}</span>
-          <input
-            v-model="phone"
-            :type="role === 'cashier' ? 'text' : 'tel'"
-            :inputmode="role === 'cashier' ? 'text' : 'tel'"
-            :autocomplete="role === 'cashier' ? 'username' : 'tel'"
-            :placeholder="role === 'cashier' ? 'email atau nomor HP kasir' : '08xxxxxxxxxx'"
-          />
+          <div class="theta-field-row">
+            <Phone :size="18" :stroke-width="1.9" />
+            <input
+              v-model="phone"
+              :type="role === 'cashier' ? 'text' : 'tel'"
+              :inputmode="role === 'cashier' ? 'text' : 'tel'"
+              :autocomplete="role === 'cashier' ? 'username' : 'tel'"
+              :placeholder="role === 'cashier' ? 'email atau nomor HP kasir' : 'Nomor HP aktif'"
+            />
+          </div>
         </label>
 
-        <label class="field">
+        <label class="theta-field">
           <span>Password</span>
-          <input
-            v-model="password"
-            type="password"
-            autocomplete="current-password"
-            placeholder="Masukkan password"
-          />
+          <div class="theta-field-row">
+            <LockKeyhole :size="18" :stroke-width="1.9" />
+            <input
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="current-password"
+              placeholder="Password"
+            />
+            <button class="theta-field-icon" type="button" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'" @click="showPassword = !showPassword">
+              <EyeOff v-if="showPassword" :size="18" />
+              <Eye v-else :size="18" />
+            </button>
+          </div>
         </label>
 
         <p v-if="error" class="alert">{{ error }}</p>
 
-        <div class="spacer"></div>
-        <button class="button button-block" type="submit" :disabled="loading">
-          {{ loading ? 'Memeriksa...' : `Masuk sebagai ${role === 'cashier' ? 'Kasir' : 'Konsumen'}` }}
+        <button class="theta-primary-button" type="submit" :disabled="loading">
+          {{ loading ? 'Memeriksa...' : 'Masuk' }}
         </button>
+
+        <p class="theta-login-register">
+          Belum memiliki akun?
+          <RouterLink :to="{ path: '/consumer/soon', query: { title: 'Daftar', headline: 'Pendaftaran akun segera hadir di PWA' } }">Daftar</RouterLink>
+        </p>
       </form>
     </div>
   </div>
