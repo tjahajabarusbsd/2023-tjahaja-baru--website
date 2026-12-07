@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, auth = true, query } = {}) {
+export async function api(path, { method = 'GET', body, auth = true, query, clearAuthOn401 = true } = {}) {
   const headers = { Accept: 'application/json' }
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
 
@@ -45,7 +45,7 @@ export async function api(path, { method = 'GET', body, auth = true, query } = {
 
   const payload = await response.json().catch(() => null)
 
-  if (response.status === 401) {
+  if (response.status === 401 && clearAuthOn401) {
     clearSession()
   }
 

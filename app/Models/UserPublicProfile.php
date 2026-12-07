@@ -63,8 +63,17 @@ class UserPublicProfile extends Model
 
         // if a base64 was sent, store it in the db
         if (Str::startsWith($value, 'data:image')) {
+            // Intervention Image versi ini tidak selalu bisa membaca data URI
+            // mentah; decode dulu menjadi binary sebelum diproses.
+            $base64Payload = explode(',', $value, 2)[1] ?? '';
+            $binary = base64_decode($base64Payload, true);
+
+            if ($binary === false) {
+                return;
+            }
+
             // 0. Make the image
-            $image = Image::make($value);
+            $image = Image::make($binary);
 
             // 1. Generate a filename with original extension.
             $extension = explode('/', explode(':', substr($value, 0, strpos($value, ';')))[1])[1];

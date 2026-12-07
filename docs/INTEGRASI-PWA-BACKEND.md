@@ -93,22 +93,22 @@ Catatan: halaman detail notifikasi (`GET /notifications/{id}`) belum dibuat di P
 
 | Endpoint | Metode | Auth | Dipakai di | Keterangan |
 |---|---|---|---|---|
-| `/account/profile` | GET | `user_public` | `AccountView` | Nama, nomor HP, foto profil, membership/tier dan Point. |
+| `/account/profile` | GET | `user_public` | `AccountView`, `ProfileView` | Nama, nomor HP, foto profil, membership/tier dan Point. |
 | `/user` | GET | `user_public` | fallback `AccountView` | Dipakai jika endpoint profil gagal. |
+| `/account/profile/edit` | POST | `user_public` | `ProfileView` | Multipart `full_name`, `gender`, `birth_date` (`dd/mm/yyyy`), `photo_filename` opsional. |
+| `/account/profile/ganti-password` | POST | `user_public` | `ChangePasswordView` | `old_password`, `new_password`, `new_password_confirmation`. |
+| `/account/request-ganti-nomor-hp` | POST | `user_public` | `ChangePhoneView` | `new_phone_number`; mengirim OTP ke nomor baru. |
+| `/account/verify-ganti-nomor-hp` | POST | `user_public` | `PhoneOtpView` | `phone_number`, `otp`. |
+| `/account/resend-otp-change-number` | POST | `user_public` | `PhoneOtpView` | `new_phone_number`; kirim ulang OTP. |
 
-Data profil yang sudah tampil:
+Halaman akun PWA sekarang mengikuti struktur aplikasi Android: ringkasan profil, menu `THETA`, `ACCOUNT`, `DUKUNGAN`, `SESI`, tombol muat ulang, dan konfirmasi sebelum keluar. Halaman turunan:
 
-- nama,
-- nomor HP,
-- foto profil jika tersedia,
-- tier membership,
-- saldo Point.
+- Profil Saya: edit nama, tanggal lahir, jenis kelamin, dan foto; nomor HP hanya-baca.
+- Pengaturan: Ganti Password dan Ganti Nomor HP.
+- Ganti Nomor HP: kirim OTP, verifikasi 4 digit, kirim ulang setelah 60 detik.
+- Bantuan: FAQ dan kontak WhatsApp/email.
 
-Belum dibuat di PWA:
-
-- edit profil + upload foto (`POST /account/profile/edit`),
-- ganti password (`POST /account/profile/ganti-password`),
-- ganti nomor HP + OTP.
+Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lama yang salah tidak menghapus sesi login.
 
 ### 2.5 Motor dan katalog
 
@@ -231,7 +231,9 @@ Belum dibuat di PWA:
 | Booking Servis | `/booking-servis`, `/dealers?feature=service` |
 | Status Booking | `/booking-servis/status`, `/booking-servis/batal` |
 | Akun | `/account/profile` |
-| Profil Saya | `/account/profile` |
+| Profil Saya | `/account/profile`, `/account/profile/edit` |
+| Pengaturan / Ganti Password | `/account/profile/ganti-password` |
+| Pengaturan / Ganti Nomor HP | `/account/request-ganti-nomor-hp`, `/account/verify-ganti-nomor-hp`, `/account/resend-otp-change-number` |
 | Notifikasi | `/notifications`, `/notifications/{id}/read`, `/notifications/read-all` |
 | Scan konsumen | `/qr/scan` |
 | Panel kasir | `/voucher-scans` |
@@ -249,9 +251,6 @@ Belum dibuat di PWA:
 
 ## 5. Endpoint yang belum diintegrasikan ke UI
 
-- Edit profil dan upload foto.
-- Ganti password.
-- Ganti nomor HP dan verifikasi OTP.
 - Detail notifikasi.
 - Detail voucher/reward.
 - Order motor dan pembatalan order.

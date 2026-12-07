@@ -25,6 +25,11 @@ import PointView from './views/PointView.vue'
 import NotificationsView from './views/NotificationsView.vue'
 import ProductDetailView from './views/ProductDetailView.vue'
 import ProfileView from './views/ProfileView.vue'
+import SettingsView from './views/SettingsView.vue'
+import ChangePasswordView from './views/ChangePasswordView.vue'
+import ChangePhoneView from './views/ChangePhoneView.vue'
+import PhoneOtpView from './views/PhoneOtpView.vue'
+import HelpView from './views/HelpView.vue'
 import RegisterView from './views/RegisterView.vue'
 import OtpView from './views/OtpView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
@@ -58,6 +63,11 @@ const router = createRouter({
     { path: '/account/point', name: 'account-point', component: PointView, meta: { role: 'consumer' } },
     { path: '/account/notifications', name: 'account-notifications', component: NotificationsView, meta: { role: 'consumer' } },
     { path: '/account/profile', name: 'account-profile', component: ProfileView, meta: { role: 'consumer' } },
+    { path: '/account/settings', name: 'account-settings', component: SettingsView, meta: { role: 'consumer' } },
+    { path: '/account/settings/password', name: 'account-change-password', component: ChangePasswordView, meta: { role: 'consumer' } },
+    { path: '/account/settings/phone', name: 'account-change-phone', component: ChangePhoneView, meta: { role: 'consumer' } },
+    { path: '/account/settings/phone/otp', name: 'account-change-phone-otp', component: PhoneOtpView, meta: { role: 'consumer' } },
+    { path: '/account/help', name: 'account-help', component: HelpView, meta: { role: 'consumer' } },
     { path: '/cashier', name: 'cashier-home', component: CashierHome, meta: { role: 'cashier' } },
     { path: '/cashier/scan', name: 'cashier-scan', component: CashierScan, meta: { role: 'cashier' } },
     { path: '/cashier/history', name: 'cashier-history', component: CashierHistory, meta: { role: 'cashier' } },
