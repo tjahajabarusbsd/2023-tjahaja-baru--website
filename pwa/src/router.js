@@ -1,5 +1,11 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { session } from './lib/session'
+import {
+  AUTH_FLOW_ROUTES,
+  clearAuthFlowDone,
+  isAuthFlowDone,
+  isAuthSuccessPending,
+} from './lib/authFlow'
 import LoginView from './views/LoginView.vue'
 import ConsumerHome from './views/ConsumerHome.vue'
 import ConsumerScan from './views/ConsumerScan.vue'
@@ -52,6 +58,21 @@ const router = createRouter({
 router.beforeEach((to) => {
   const role = session.role
   const loggedIn = Boolean(session.token && role)
+
+  // Halaman sukses hanya boleh dibuka sekali, tepat setelah OTP berhasil.
+  if (to.name === 'auth-success' && !isAuthSuccessPending()) {
+    return { path: '/login', replace: true }
+  }
+
+  // Setelah sukses, halaman OTP/register/reset lama tidak boleh dibuka
+  // lewat tombol back browser. Mulai alur baru lewat link dengan start=1.
+  if (isAuthFlowDone() && AUTH_FLOW_ROUTES.has(to.name)) {
+    if (String(to.query.start || '') === '1') {
+      clearAuthFlowDone()
+    } else {
+      return { path: '/login', replace: true }
+    }
+  }
 
   if (to.meta.role) {
     if (!loggedIn) return { name: 'login', query: { redirect: to.fullPath } }

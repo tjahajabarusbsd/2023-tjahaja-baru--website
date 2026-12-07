@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Clock3, RefreshCw } from 'lucide-vue-next'
 import AuthFlowLayout from '../components/AuthFlowLayout.vue'
 import { api } from '../lib/api'
+import { beginAuthSuccess } from '../lib/authFlow'
 
 const route = useRoute()
 const router = useRouter()
@@ -87,6 +88,7 @@ async function verify() {
         query: { phone: phone.value, token: resetToken },
       })
     } else {
+      beginAuthSuccess()
       await router.replace({ path: '/login/success', query: { type: 'register' } })
     }
   } catch (err) {

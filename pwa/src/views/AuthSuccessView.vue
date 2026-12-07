@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Check } from 'lucide-vue-next'
+import { completeAuthSuccess } from '../lib/authFlow'
 
 const route = useRoute()
 const isPassword = computed(() => route.query.type === 'password')
@@ -11,6 +12,8 @@ const description = computed(() => (
     ? 'Password Anda telah berhasil diganti. Silakan lanjut ke halaman login untuk mulai menggunakan aplikasi.'
     : 'Selamat! Akun Anda telah berhasil terdaftar. Silakan lanjut ke halaman login untuk mulai menggunakan aplikasi.'
 ))
+
+onMounted(completeAuthSuccess)
 </script>
 
 <template>

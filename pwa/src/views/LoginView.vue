@@ -124,7 +124,7 @@ async function submit() {
         </label>
 
         <div class="theta-forgot-row">
-          <RouterLink to="/login/forgot">Lupa password?</RouterLink>
+          <RouterLink :to="{ path: '/login/forgot', query: { start: 1 } }">Lupa password?</RouterLink>
         </div>
 
         <p v-if="error" class="alert">{{ error }}</p>
@@ -135,7 +135,7 @@ async function submit() {
 
         <p class="theta-login-register">
           Belum memiliki akun?
-          <RouterLink to="/login/register">Daftar</RouterLink>
+          <RouterLink :to="{ path: '/login/register', query: { start: 1 } }">Daftar</RouterLink>
         </p>
       </form>
     </div>

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Eye, EyeOff, LockKeyhole } from 'lucide-vue-next'
 import AuthFlowLayout from '../components/AuthFlowLayout.vue'
 import { api } from '../lib/api'
+import { beginAuthSuccess } from '../lib/authFlow'
 
 const route = useRoute()
 const router = useRouter()
@@ -40,6 +41,7 @@ async function submit() {
         new_password_confirmation: confirmation.value,
       },
     })
+    beginAuthSuccess()
     await router.replace({ path: '/login/success', query: { type: 'password' } })
   } catch (err) {
     error.value = err?.message || 'Password gagal diubah. Coba lagi nanti.'
