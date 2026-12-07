@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "leaflet": "^1.9.4",
     "lucide-vue-next": "^0.468.0",
     "qr-scanner": "^1.4.2",
     "qrcode.vue": "^3.6.0",

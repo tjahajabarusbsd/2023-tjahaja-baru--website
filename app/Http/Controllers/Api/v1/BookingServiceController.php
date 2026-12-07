@@ -7,6 +7,7 @@ use App\Services\BookingServiceCreator;
 use App\Services\Booking\ActiveBookingException;
 use App\Services\Booking\BookingCancelPolicy;
 use App\Services\Booking\BookingServiceWorkflow;
+use App\Services\Booking\BookingStatusNotifier;
 use App\Services\Booking\ServiceReminderService;
 use App\Services\BookingStatusSyncService;
 use Carbon\Carbon;
@@ -521,6 +522,26 @@ class BookingServiceController extends Controller
                     'cancel_deadline' => $policy->deadline($booking)?->toIso8601String(),
                 ]
             );
+        }
+
+        // SKY tidak melalui DPACK/N8N. Pembatalan cukup di database lokal
+        // dan notifikasi in-app tetap dibuat.
+        if (($booking->type ?? 'dealer') === 'sky') {
+            $oldStatus = $booking->status;
+            $booking->update(['status' => 'cancelled']);
+
+            app(BookingStatusNotifier::class)->notify(
+                $booking,
+                $oldStatus,
+                'cancelled'
+            );
+
+            return ApiResponse::success('Booking SKY berhasil dibatalkan', [
+                'id' => $booking->id,
+                'booking_id' => $booking->booking_id,
+                'status' => $booking->status,
+                'type' => 'sky',
+            ]);
         }
 
         $result = app(N8nWebhookClient::class)->cancel($booking);

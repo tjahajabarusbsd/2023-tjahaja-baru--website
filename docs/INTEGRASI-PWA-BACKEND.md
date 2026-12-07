@@ -120,9 +120,11 @@ Belum dibuat di PWA:
 | `/motor-registration` | POST | `user_public` | `AddMotorView` | Multipart `nomor_rangka`, `phone_number`, `ktp`, `kk`; membuat motor status `pending`. |
 | `/services/{nomorRangka}/{svsId}` | GET | `user_public` | `ServiceDetailView` | Detail satu riwayat servis: invoice, dealer, mekanik, paket, part, total biaya. |
 | `/dealers?feature=service` | GET | Publik | `BookingServiceView` | Dealer yang tersedia untuk booking servis. |
-| `/booking-servis` | POST | `user_public` | `BookingServiceView` | Membuat booking servis di dealer. |
+| `/dealers?feature=sky` | GET | Publik | `BookingServiceView` | Dealer SKY tunggal: Sentral Yamaha Padang beserta koordinatnya. |
+| `/booking-servis` | POST | `user_public` | `BookingServiceView` | Membuat booking servis di dealer atau SKY. |
+| `/booking-servis/sky-estimate` | POST | `user_public` | `BookingServiceView` | Estimasi jarak dan biaya SKY dalam radius 10 km dari Sentral Yamaha Padang. |
 | `/booking-servis/status` | GET | `user_public` | `BookingStatusView` | Pagination status booking; `can_cancel` dan `cancel_reason` dari backend. |
-| `/booking-servis/batal` | POST | `user_public` | `BookingStatusView` | Body `booking_id`; membatalkan booking lewat aturan `BookingCancelPolicy`. |
+| `/booking-servis/batal` | POST | `user_public` | `BookingStatusView` | Body `booking_id`; dealer memakai DPACK, SKY hanya ubah database lokal. |
 
 Belum dibuat di PWA:
 
@@ -156,6 +158,14 @@ Alur status booking:
 3. Kartu menampilkan kode booking, motor, plat, jadwal, dealer, layanan, permintaan khusus, status, serta `can_cancel`/`cancel_reason`.
 4. Tombol Batalkan Booking membuka konfirmasi lalu mengirim `POST /booking-servis/batal`.
 5. Setelah berhasil, daftar dimuat ulang; jika backend menolak, pesan backend ditampilkan.
+
+Alur SKY:
+
+1. Pilihan tempat servis `SKY` memakai dealer tetap Sentral Yamaha Padang; dropdown dealer biasa tidak ditampilkan.
+2. PWA memuat `/dealers?feature=sky` untuk koordinat dealer.
+3. User memilih titik rumah lewat peta OpenStreetMap/Leaflet. Saat peta dibuka, PWA otomatis meminta lokasi GPS dan memilih titik saat ini bila diizinkan. Titik di luar radius 10 km ditolak; backend juga memvalidasi lewat `/booking-servis/sky-estimate`.
+4. Booking SKY disimpan dengan `type=sky`, `dealer_id` Sentral, koordinat, alamat, patokan, jarak, dan biaya kunjungan.
+5. Booking SKY tidak dikirim ke N8N/DPACK. Pembatalan SKY juga hanya mengubah status database lokal dan membuat notifikasi in-app.
 
 ### 2.6 Scan QR
 
@@ -244,7 +254,6 @@ Belum dibuat di PWA:
 - Ganti nomor HP dan verifikasi OTP.
 - Detail notifikasi.
 - Detail voucher/reward.
-- Booking SKY.
 - Order motor dan pembatalan order.
 - Dealer dan event detail.
 - Simulasi kredit.

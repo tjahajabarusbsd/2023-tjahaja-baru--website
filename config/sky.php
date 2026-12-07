@@ -14,6 +14,10 @@ return [
         'free_km' => (int) env('SKY_VISIT_FREE_KM', 3),
     ],
 
+    // Dealer yang melayani SKY. Hanya Sentral Yamaha Padang.
+    'dealer_name' => env('SKY_DEALER_NAME', 'YAMAHA SENTRAL PADANG'),
+    'dealer_id' => env('SKY_DEALER_ID'),
+
     // Di luar radius ini, SKY tidak tersedia.
-    'max_distance_km' => (int) env('SKY_MAX_DISTANCE_KM', 25),
+    'max_distance_km' => 10,
 ];

@@ -20,61 +20,91 @@ class SkyVisitFeeService
      */
     public function estimate(float $latitude, float $longitude): array
     {
-        $nearest = null;
-        $nearestDistance = null;
+        $dealer = $this->serviceDealer();
+        $maxDistance = (int) config('sky.max_distance_km', 10);
 
-        $dealers = Dealer::query()
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
-            ->get(['id', 'name_dealer', 'latitude', 'longitude']);
-
-        foreach ($dealers as $dealer) {
-            $dealerLat = $this->toDecimal($dealer->latitude);
-            $dealerLng = $this->toDecimal($dealer->longitude);
-
-            if ($dealerLat === null || $dealerLng === null) {
-                continue;
-            }
-
-            $distance = $this->haversine(
-                $latitude,
-                $longitude,
-                $dealerLat,
-                $dealerLng,
-            );
-
-            if ($nearestDistance === null || $distance < $nearestDistance) {
-                $nearest = $dealer;
-                $nearestDistance = $distance;
-            }
+        if (!$dealer) {
+            return [
+                'distance_km' => null,
+                'visit_fee' => 0,
+                'dealer_id' => null,
+                'dealer_name' => config('sky.dealer_name'),
+                'serviceable' => false,
+                'message' => 'Dealer SKY Sentral Yamaha Padang belum tersedia.',
+            ];
         }
 
-        $distanceKm = $nearestDistance === null
-            ? null
-            : round($nearestDistance, 2);
+        $dealerLat = $this->toDecimal($dealer->latitude);
+        $dealerLng = $this->toDecimal($dealer->longitude);
+
+        if ($dealerLat === null || $dealerLng === null) {
+            return [
+                'distance_km' => null,
+                'visit_fee' => 0,
+                'dealer_id' => $dealer->id,
+                'dealer_name' => $dealer->name_dealer,
+                'serviceable' => false,
+                'message' => 'Koordinat dealer SKY belum tersedia.',
+            ];
+        }
+
+        $distanceKm = round(
+            $this->haversine($latitude, $longitude, $dealerLat, $dealerLng),
+            2
+        );
 
         $feeConfig = config('sky.visit_fee');
         $freeKm = (int) ($feeConfig['free_km'] ?? 3);
-        $chargeableKm = $distanceKm === null
-            ? 0
-            : max(0, (int) ceil($distanceKm - $freeKm));
+        $chargeableKm = max(0, (int) ceil($distanceKm - $freeKm));
 
         $visitFee = (int) ($feeConfig['base'] ?? 15000)
             + ($chargeableKm * (int) ($feeConfig['per_km'] ?? 3000));
 
-        $maxDistance = (int) config('sky.max_distance_km', 25);
-        $serviceable = $distanceKm === null || $distanceKm <= $maxDistance;
+        $serviceable = $distanceKm <= $maxDistance;
 
         return [
             'distance_km' => $distanceKm,
             'visit_fee' => $visitFee,
-            'dealer_id' => $nearest?->id,
-            'dealer_name' => $nearest?->name_dealer,
+            'dealer_id' => $dealer->id,
+            'dealer_name' => $dealer->name_dealer,
             'serviceable' => $serviceable,
             'message' => $serviceable
                 ? 'SKY tersedia di lokasi ini.'
-                : "Lokasi berada di luar jangkauan SKY ({$maxDistance} km).",
+                : "Lokasi berada di luar jangkauan SKY ({$maxDistance} km dari Sentral Yamaha Padang).",
         ];
+    }
+
+    /**
+     * SKY hanya dilayani oleh Sentral Yamaha Padang.
+     */
+    private function serviceDealer(): ?Dealer
+    {
+        $query = Dealer::query()
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->where('is_booking_service_available', true);
+
+        $dealerId = config('sky.dealer_id');
+
+        if ($dealerId) {
+            $configured = (clone $query)->where('id', $dealerId)->first();
+
+            if ($configured && str_contains(
+                strtoupper((string) $configured->name_dealer),
+                'SENTRAL'
+            )) {
+                return $configured;
+            }
+        }
+
+        return $query
+            ->where(function ($nameQuery) {
+                $nameQuery
+                    ->where('name_dealer', 'like', '%' . config('sky.dealer_name') . '%')
+                    ->orWhere('name_dealer', 'like', '%SENTRAL%PADANG%');
+            })
+            ->orderBy('id')
+            ->first();
     }
 
     private function toDecimal(?string $value): ?float

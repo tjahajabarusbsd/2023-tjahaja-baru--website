@@ -22,6 +22,40 @@ class DealerController extends Controller
             $query->where('is_booking_service_available', true);
         }
 
+        if ($request->query('feature') === 'sky') {
+            $query->where('is_booking_service_available', true)
+                ->where(function ($nameQuery) {
+                    $nameQuery
+                        ->where('name_dealer', 'like', '%' . config('sky.dealer_name') . '%')
+                        ->orWhere('name_dealer', 'like', '%SENTRAL%PADANG%');
+                });
+
+            if (config('sky.dealer_id')) {
+                $configured = (clone $query)->where('id', config('sky.dealer_id'))->first();
+
+                if ($configured && str_contains(strtoupper((string) $configured->name_dealer), 'SENTRAL')) {
+                    return response()->json([
+                        'status' => 'success',
+                        'data' => [[
+                            'id' => $configured->id,
+                            'name' => $configured->name_dealer,
+                            'latitude' => $configured->latitude,
+                            'longitude' => $configured->longitude,
+                        ]],
+                    ], 200);
+                }
+            }
+
+            $dealer = $query
+                ->select('id', 'name_dealer as name', 'latitude', 'longitude')
+                ->first();
+
+            return response()->json([
+                'status' => 'success',
+                'data' => $dealer ? [$dealer] : [],
+            ], 200);
+        }
+
         // Ambil hanya id dan name untuk efisiensi
         $dealers = $query
             ->select('id', 'name_dealer as name')

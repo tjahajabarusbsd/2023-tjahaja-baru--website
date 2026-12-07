@@ -4309,6 +4309,299 @@ a {
   font-size: 12px;
 }
 
+/* SKY booking */
+.theta-booking-place-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.theta-booking-place-option {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fafbfc;
+  color: var(--muted);
+  text-align: left;
+}
+
+.theta-booking-place-option > svg {
+  flex: 0 0 auto;
+}
+
+.theta-booking-place-option > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.theta-booking-place-option strong {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.theta-booking-place-option small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theta-booking-place-option.active {
+  border-color: var(--navy);
+  background: #f0f4fb;
+  color: var(--navy);
+}
+
+.theta-booking-place-option.active strong {
+  color: var(--navy);
+}
+
+.theta-booking-fixed-dealer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--navy);
+  border-radius: 11px;
+  background: #f0f4fb;
+  color: var(--navy);
+}
+
+.theta-booking-fixed-dealer > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.theta-booking-fixed-dealer strong {
+  overflow: hidden;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theta-booking-fixed-dealer small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.theta-sky-location-button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px dashed #c25e0a;
+  border-radius: 11px;
+  background: #fff8ef;
+  color: #8a4b0b;
+  text-align: left;
+}
+
+.theta-sky-location-button > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.theta-sky-location-button strong {
+  color: #8a4b0b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.theta-sky-location-button small {
+  color: #a16a35;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.theta-sky-location-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.theta-sky-location-summary strong {
+  color: var(--navy);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.theta-sky-location-error {
+  margin: 6px 0 0;
+  color: #b42318;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+/* SKY map picker */
+.sky-map-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px;
+  background: rgba(10, 20, 40, 0.55);
+}
+
+.sky-map-modal {
+  width: min(100%, 560px);
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
+}
+
+.sky-map-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 15px 10px;
+}
+
+.sky-map-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sky-map-head p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.sky-map-head button {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f3f6;
+  color: var(--muted);
+}
+
+.sky-map-canvas-wrap {
+  position: relative;
+}
+
+.sky-map-canvas {
+  width: 100%;
+  height: min(52vh, 380px);
+  background: #eef2f6;
+}
+
+.sky-map-locate {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  color: var(--navy);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.sky-map-locate:disabled {
+  opacity: 0.6;
+}
+
+.sky-map-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 15px 4px;
+}
+
+.sky-map-summary-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  background: #fff3e6;
+  color: #c25e0a;
+}
+
+.sky-map-summary-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sky-map-summary-copy strong {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sky-map-summary-copy span {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.sky-map-error {
+  margin: 7px 15px 0;
+  color: #b42318;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.sky-map-actions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 15px 15px;
+}
+
+.sky-map-actions .theta-primary-button,
+.sky-map-actions .theta-outline-button {
+  flex: 1;
+  min-height: 40px;
+  font-size: 11px;
+}
+
+@media (max-width: 420px) {
+  .sky-map-canvas {
+    height: 46vh;
+  }
+}
+
 /* ---------- Auth flows: daftar, OTP, lupa password ---------- */
 
 .theta-auth-page {
