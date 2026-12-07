@@ -3962,6 +3962,353 @@ a {
   }
 }
 
+/* booking status */
+.theta-booking-tabs {
+  margin-bottom: 18px;
+}
+
+.theta-booking-tabs a {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 8px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+}
+
+.theta-booking-tabs a.active {
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.theta-booking-success-status {
+  max-width: 320px;
+  margin-top: 8px;
+}
+
+.theta-booking-status-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.theta-booking-status-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.theta-booking-status-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.theta-booking-status-head > button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--navy);
+}
+
+.theta-booking-status-head > button:disabled {
+  opacity: 0.55;
+}
+
+.theta-booking-status-info {
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.theta-booking-status-loading {
+  display: flex;
+  min-height: 180px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.theta-booking-status-empty {
+  display: flex;
+  min-height: 230px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 25px;
+  border: 1px dashed #d5dae2;
+  border-radius: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.theta-booking-status-empty > svg {
+  color: #9aa3af;
+}
+
+.theta-booking-status-empty strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.theta-booking-status-empty p {
+  max-width: 30ch;
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.theta-booking-status-empty .theta-outline-button {
+  width: auto;
+  margin-top: 8px;
+}
+
+.theta-booking-status-list {
+  display: grid;
+  gap: 12px;
+}
+
+.theta-booking .spin,
+.theta-booking-status .spin {
+  animation: theta-spin 0.9s linear infinite;
+}
+
+.theta-booking-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #f9f8f8;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+}
+
+.theta-booking-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.theta-booking-card-head strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theta-booking-badge {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border-radius: 6px;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.theta-booking-badge.is-confirmed {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.theta-booking-badge.is-pending {
+  background: #fdf1df;
+  color: var(--warning);
+}
+
+.theta-booking-badge.is-progress {
+  background: #e8f0fe;
+  color: #1d4ed8;
+}
+
+.theta-booking-badge.is-done {
+  background: #eef2f6;
+  color: #475569;
+}
+
+.theta-booking-badge.is-cancelled {
+  background: #fde8e8;
+  color: #b42318;
+}
+
+.theta-booking-card-rows {
+  display: grid;
+  gap: 5px;
+}
+
+.theta-booking-card-rows > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.theta-booking-card-rows span {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.theta-booking-card-rows strong {
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 500;
+  text-align: right;
+}
+
+.theta-booking-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e3e6eb;
+}
+
+.theta-booking-cancel {
+  width: auto;
+  min-height: 36px;
+  border-color: #b42318;
+  color: #b42318;
+  font-size: 11px;
+}
+
+.theta-booking-card-actions > span {
+  flex: 1;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.theta-booking-cancel-reason {
+  margin: 10px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid #e3e6eb;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.theta-booking-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.theta-booking-pagination button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: #f0f4fb;
+  color: var(--navy);
+}
+
+.theta-booking-pagination button:disabled {
+  opacity: 0.4;
+}
+
+.theta-booking-pagination span {
+  color: var(--muted);
+  font-size: 9px;
+  text-align: center;
+}
+
+.theta-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 20, 40, 0.48);
+}
+
+.theta-confirm-card {
+  position: relative;
+  width: min(100%, 360px);
+  padding: 22px 20px 18px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+.theta-confirm-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f3f6;
+  color: var(--muted);
+}
+
+.theta-confirm-card h3 {
+  margin: 0 30px 8px 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.theta-confirm-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.theta-confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.theta-confirm-actions .theta-primary-button,
+.theta-confirm-actions .theta-outline-button {
+  flex: 1;
+  min-height: 40px;
+  font-size: 12px;
+}
+
 /* ---------- Auth flows: daftar, OTP, lupa password ---------- */
 
 .theta-auth-page {

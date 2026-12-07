@@ -20,6 +20,7 @@ import MyMotorView from './views/MyMotorView.vue'
 import AddMotorView from './views/AddMotorView.vue'
 import ServiceDetailView from './views/ServiceDetailView.vue'
 import BookingServiceView from './views/BookingServiceView.vue'
+import BookingStatusView from './views/BookingStatusView.vue'
 import PointView from './views/PointView.vue'
 import NotificationsView from './views/NotificationsView.vue'
 import ProductDetailView from './views/ProductDetailView.vue'
@@ -48,6 +49,7 @@ const router = createRouter({
     { path: '/consumer/motor-saya/tambah', name: 'consumer-add-motor', component: AddMotorView, meta: { role: 'consumer' } },
     { path: '/consumer/motor-saya/service/:nomorRangka/:serviceId', name: 'consumer-service-detail', component: ServiceDetailView, meta: { role: 'consumer' } },
     { path: '/consumer/booking-service', name: 'consumer-booking-service', component: BookingServiceView, meta: { role: 'consumer' } },
+    { path: '/consumer/booking-status', name: 'consumer-booking-status', component: BookingStatusView, meta: { role: 'consumer' } },
     { path: '/consumer/motor/:id', name: 'consumer-motor-detail', component: ProductDetailView },
     { path: '/consumer/komunitas', name: 'consumer-komunitas', component: ComingSoonView, meta: { title: 'Komunitas', headline: 'Komunitas THETA segera hadir' } },
     { path: '/consumer/kuliner', name: 'consumer-kuliner', component: ComingSoonView, meta: { title: 'Kuliner', headline: 'Kuliner THETA segera hadir' } },

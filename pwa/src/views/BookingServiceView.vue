@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Bike, CalendarDays, CheckCircle2, ChevronDown, Clock3, Store, Wrench } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
@@ -163,9 +163,15 @@ onMounted(load)
           <strong>{{ success.booking_id }}</strong>
         </div>
         <button class="theta-primary-button" type="button" @click="backToMotor">Kembali ke Motor Saya</button>
+        <RouterLink class="theta-outline-button theta-booking-success-status" to="/consumer/booking-status">Lihat Status Booking</RouterLink>
       </div>
 
       <template v-else>
+        <div class="theta-segmented theta-booking-tabs" role="tablist" aria-label="Menu layanan servis">
+          <RouterLink to="/consumer/booking-service" role="tab" class="active" aria-selected="true">Booking Baru</RouterLink>
+          <RouterLink to="/consumer/booking-status" role="tab">Status Booking</RouterLink>
+        </div>
+
         <p class="theta-booking-lead">
           Pesan jadwal servis motor dengan mudah dan sesuai waktu luang Anda. Jangan tunggu
           hingga terlambat, motor Anda layak dirawat tepat waktu.

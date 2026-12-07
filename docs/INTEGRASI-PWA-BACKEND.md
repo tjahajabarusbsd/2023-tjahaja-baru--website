@@ -121,12 +121,13 @@ Belum dibuat di PWA:
 | `/services/{nomorRangka}/{svsId}` | GET | `user_public` | `ServiceDetailView` | Detail satu riwayat servis: invoice, dealer, mekanik, paket, part, total biaya. |
 | `/dealers?feature=service` | GET | Publik | `BookingServiceView` | Dealer yang tersedia untuk booking servis. |
 | `/booking-servis` | POST | `user_public` | `BookingServiceView` | Membuat booking servis di dealer. |
+| `/booking-servis/status` | GET | `user_public` | `BookingStatusView` | Pagination status booking; `can_cancel` dan `cancel_reason` dari backend. |
+| `/booking-servis/batal` | POST | `user_public` | `BookingStatusView` | Body `booking_id`; membatalkan booking lewat aturan `BookingCancelPolicy`. |
 
 Belum dibuat di PWA:
 
 - order motor (`POST /products/order`, `GET /order-motor`),
 - booking SKY (servis di rumah),
-- status booking dan pembatalan (`GET /booking-servis/status`, `POST /booking-servis/batal`),
 - simulasi kredit,
 - detail dealer.
 
@@ -145,8 +146,16 @@ Alur My Motor:
 3. Riwayat servis dibaca dari `riwayat_servis` pada response `/user-motor`.
 4. Menekan satu riwayat membuka `ServiceDetailView` dan memanggil `/services/{nomorRangka}/{svsId}`.
 5. Tombol Layanan Servis membuka `BookingServiceView` dengan motor terpilih; halaman memuat `/dealers?feature=service` dan mengirim booking ke `/booking-servis`.
-6. Bottom navigation disembunyikan di halaman Motor Saya, Detail Servis, dan Booking Servis.
+6. Bottom navigation disembunyikan di halaman Motor Saya, Detail Servis, Booking Servis, dan Status Booking.
 7. Booking hanya menerima tanggal 2–7 hari dari hari ini dan jam `08:00`–`12:00` setiap 30 menit. Aturan ini dijaga di form PWA dan divalidasi ulang di `BookingServiceRequest` backend.
+
+Alur status booking:
+
+1. Tab `Status Booking` membuka `BookingStatusView`.
+2. Halaman memuat `GET /booking-servis/status` dengan pagination.
+3. Kartu menampilkan kode booking, motor, plat, jadwal, dealer, layanan, permintaan khusus, status, serta `can_cancel`/`cancel_reason`.
+4. Tombol Batalkan Booking membuka konfirmasi lalu mengirim `POST /booking-servis/batal`.
+5. Setelah berhasil, daftar dimuat ulang; jika backend menolak, pesan backend ditampilkan.
 
 ### 2.6 Scan QR
 
@@ -210,6 +219,7 @@ Belum dibuat di PWA:
 | Tambah Motor | `/motor-registration` |
 | Detail Servis | `/services/{nomorRangka}/{svsId}` |
 | Booking Servis | `/booking-servis`, `/dealers?feature=service` |
+| Status Booking | `/booking-servis/status`, `/booking-servis/batal` |
 | Akun | `/account/profile` |
 | Profil Saya | `/account/profile` |
 | Notifikasi | `/notifications`, `/notifications/{id}/read`, `/notifications/read-all` |
@@ -234,7 +244,7 @@ Belum dibuat di PWA:
 - Ganti nomor HP dan verifikasi OTP.
 - Detail notifikasi.
 - Detail voucher/reward.
-- Booking SKY, status booking, dan pembatalan booking.
+- Booking SKY.
 - Order motor dan pembatalan order.
 - Dealer dan event detail.
 - Simulasi kredit.
