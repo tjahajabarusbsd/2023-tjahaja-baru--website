@@ -6,7 +6,7 @@ import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 
 const DP_STEP = 500000
-const DP_HEADROOM = 1000000
+const DP_MAX_PERCENT = 40
 const DEBOUNCE_MS = 350
 
 const route = useRoute()
@@ -33,11 +33,12 @@ const selectedTenor = computed(() => tenors.value[tenorIndex.value] || null)
 const lastTenorIndex = computed(() => Math.max(tenors.value.length - 1, 0))
 
 // Slider DP selalu kelipatan DP_STEP, dimulai dari DP minimal (dibulatkan ke atas)
-// dan berhenti sebelum OTR karena backend menolak DP >= OTR.
+// dan dibatasi maksimal DP_MAX_PERCENT dari OTR.
 const dpStart = computed(() => Math.ceil(minDp.value / DP_STEP) * DP_STEP)
-const dpEnd = computed(() =>
-  Math.max(Math.floor((otr.value - DP_HEADROOM) / DP_STEP) * DP_STEP, dpStart.value),
-)
+const dpEnd = computed(() => {
+  const maxDp = Math.floor((otr.value * DP_MAX_PERCENT) / 100 / DP_STEP) * DP_STEP
+  return Math.max(maxDp, dpStart.value)
+})
 const dpPercent = computed(() => (otr.value ? Number(((dp.value / otr.value) * 100).toFixed(1)) : 0))
 const principalLeft = computed(() => Math.max(otr.value - dp.value, 0))
 
