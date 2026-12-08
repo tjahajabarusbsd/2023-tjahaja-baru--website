@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowUpDown, Bike, Check, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-vue-next'
+import { ArrowUpDown, Bike, Check, Search, SlidersHorizontal, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 
@@ -145,25 +145,28 @@ onMounted(load)
       <div v-if="loading" class="theta-loading">Memuat katalog motor...</div>
 
       <template v-else-if="filtered.length">
-        <p class="catalog-count">{{ filtered.length }} model tersedia</p>
-        <div class="theta-product-grid">
+        <div class="theta-motor-list">
           <button
             v-for="product in filtered"
             :key="product.id"
-            class="theta-product-card"
+            class="theta-motor-card"
             type="button"
+            :aria-label="`Lihat detail ${product.name}`"
             @click="openProduct(product)"
           >
-            <div class="theta-product-image">
-              <img v-if="product.image" :src="product.image" :alt="product.name" loading="lazy" />
-              <Bike v-else :size="34" />
-            </div>
-            <div class="theta-product-copy">
-              <small>{{ product.category }}</small>
-              <strong>{{ product.name }}</strong>
-              <span>{{ formatPrice(product.price) }}</span>
-            </div>
-            <ChevronRight :size="18" class="theta-product-chevron" />
+            <span class="theta-motor-body">
+              <span class="theta-motor-info">
+                <span class="theta-motor-logo">
+                  <img v-if="product.logo" :src="product.logo" :alt="product.name" loading="lazy" />
+                </span>
+                <span class="theta-motor-otr">OTR Sumatera Barat, mulai dari</span>
+                <strong class="theta-motor-price">{{ formatPrice(product.price) }}</strong>
+              </span>
+              <span class="theta-motor-photo">
+                <img v-if="product.image" :src="product.image" :alt="product.name" loading="lazy" />
+                <Bike v-else :size="46" />
+              </span>
+            </span>
           </button>
         </div>
       </template>
