@@ -109,7 +109,11 @@ function openQuick(path) {
     router.push('/consumer/dana-tunai')
     return
   }
-  openSoon(path === 'aksesoris' ? 'Aksesoris' : 'Apparel', `${path === 'aksesoris' ? 'Aksesoris' : 'Apparel'} resmi segera hadir`)
+  if (path === 'aksesoris') {
+    router.push('/consumer/aksesoris')
+    return
+  }
+  openSoon('Apparel', 'Apparel resmi segera hadir')
 }
 
 function openAccount() {

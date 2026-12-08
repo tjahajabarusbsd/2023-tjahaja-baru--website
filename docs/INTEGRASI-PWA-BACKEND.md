@@ -224,6 +224,21 @@ Migrasi baru: `2026_12_08_100000_create_bpr_credit_applications_table`. Jalankan
 
 Rumus simulasi mengikuti draft: angsuran = `round((amount / tenor + amount * 0.20 / 12) / 100) * 100`, admin = `Rp 150.000 × ceil(tenor / 12)`.
 
+### 2.11 Aksesoris
+
+| Endpoint | Metode | Auth | Dipakai di | Keterangan |
+|---|---|---|---|---|
+| `/accessories` | GET | publik | `AccessoriesView` | Filter `category_id`, `q`, `sort` (`newest`/`price_asc`/`price_desc`/`name`). Respons `items`, `categories` (chip + jumlah item), `total`. |
+| `/accessories/{id}` | GET | publik | `AccessoryDetailView` | Detail: nama, harga, stok, deskripsi, `image` (null → placeholder di PWA), kategori motor. |
+| `/accessories/motor-context` | GET | `user_public` | `AccessoriesView` | Motor milik user + kategori hasil `Category::matchCategoryByModelName()` untuk filter otomatis. |
+| `/accessories/{id}/order` | POST | `user_public` | `AccessoryDetailView` | Body `qty`, `note` (opsional). Validasi `qty` 1..stok. Nomor pesanan `ACC{ym}{0001}`. Stok **tidak** berkurang sampai admin memproses. |
+
+Migrasi baru: `2026_12_08_120000_create_accessories_table`, `2026_12_08_120100_create_accessory_orders_table`. Jalankan `php artisan migrate --force` di server live.
+
+Data dummy: `php artisan db:seed --class=AccessorySeeder` (16 item di 5 kategori motor, termasuk satu item stok habis). `image` dibiarkan null; PWA menampilkan placeholder ikon paket.
+
+Kategori motor user ditentukan dari `nomor_rangkas.nama_model` yang dicocokkan ke keyword di `config/motor_category.php` (mis. `nmax`/`aerox`/`lexi` → Maxi). Motor yang namanya belum ada di mapping tidak memicu filter otomatis — katalog tetap tampil semua.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |
@@ -242,6 +257,9 @@ Rumus simulasi mengikuti draft: angsuran = `round((amount / tenor + amount * 0.2
 | Form Pemesanan Motor | `/products/order` |
 | Simulasi Kredit | `/credit-simulation/tenors`, `/credit-simulation/variants/{id}`, `/credit-simulation/calculate` |
 | Dana Tunai / BPR | `/bpr/applications`, `/bpr/applications/mine` |
+| Aksesoris | `/accessories`, `/accessories/motor-context` |
+| Detail Aksesoris | `/accessories/{id}` |
+| Pesan Aksesoris | `/accessories/{id}/order` |
 | Motor Saya | `/user-motor` |
 | Tambah Motor | `/motor-registration` |
 | Detail Servis | `/services/{nomorRangka}/{svsId}` |
@@ -272,7 +290,6 @@ Rumus simulasi mengikuti draft: angsuran = `round((amount / tenor + amount * 0.2
 - Detail voucher/reward.
 - Order motor dan pembatalan order.
 - Dealer dan event detail.
-- Simulasi kredit.
 - FCM token (`/update-fcm-token`).
 
 Endpoint-endpoint tersebut sudah ada di backend dan sudah dipakai aplikasi Android, tetapi belum dibuatkan layar PWA-nya.
