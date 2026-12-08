@@ -2285,7 +2285,7 @@ a {
     container-type: inline-size;
 }
 
-.theta-motor-card {
+.theta-motor-list > .theta-motor-card {
     display: block;
     width: 100%;
     /* ruang untuk foto yang keluar dari bawah kartu (~12% lebar kartu) */
@@ -2309,11 +2309,11 @@ a {
     transition: transform 0.15s ease;
 }
 
-.theta-motor-card:active .theta-motor-body {
+.theta-motor-list > .theta-motor-card:active .theta-motor-body {
     transform: scale(0.995);
 }
 
-.theta-motor-card:focus-visible .theta-motor-body {
+.theta-motor-list > .theta-motor-card:focus-visible .theta-motor-body {
     outline: 2px solid var(--navy);
     outline-offset: 3px;
 }
