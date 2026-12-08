@@ -25,6 +25,7 @@ import PointView from './views/PointView.vue'
 import NotificationsView from './views/NotificationsView.vue'
 import ProductDetailView from './views/ProductDetailView.vue'
 import OrderMotorView from './views/OrderMotorView.vue'
+import DanaTunaiView from './views/DanaTunaiView.vue'
 import ProfileView from './views/ProfileView.vue'
 import SettingsView from './views/SettingsView.vue'
 import ChangePasswordView from './views/ChangePasswordView.vue'
@@ -58,6 +59,7 @@ const router = createRouter({
     { path: '/consumer/booking-status', name: 'consumer-booking-status', component: BookingStatusView, meta: { role: 'consumer' } },
     { path: '/consumer/motor/:id', name: 'consumer-motor-detail', component: ProductDetailView },
     { path: '/consumer/motor/:id/pesan', name: 'consumer-motor-order', component: OrderMotorView, meta: { role: 'consumer' } },
+    { path: '/consumer/dana-tunai', name: 'consumer-dana-tunai', component: DanaTunaiView },
     { path: '/consumer/komunitas', name: 'consumer-komunitas', component: ComingSoonView, meta: { title: 'Komunitas', headline: 'Komunitas THETA segera hadir' } },
     { path: '/consumer/kuliner', name: 'consumer-kuliner', component: ComingSoonView, meta: { title: 'Kuliner', headline: 'Kuliner THETA segera hadir' } },
     { path: '/consumer/soon', name: 'consumer-soon', component: ComingSoonView },

@@ -211,6 +211,17 @@ Belum dibuat di PWA:
 | `/merchants`, `/merchant/{id}` | Merchant dan detail merchant. Section merchant sedang disembunyikan di Android. |
 | `/credit-simulation/*` | Simulasi kredit. |
 
+### 2.10 Dana Tunai / BPR
+
+| Endpoint | Metode | Auth | Dipakai di | Keterangan |
+|---|---|---|---|---|
+| `/bpr/applications` | POST | `user_public` | `DanaTunaiView` | `amount` (Rp 1–25 juta), `tenor` (3–36 bulan), `collateral_type` (`motor`/`mobil`), `agree`. Nomor pengajuan `KDT{ym}{0001}`. |
+| `/bpr/applications/mine` | GET | `user_public` | `DanaTunaiView` | Riwayat pengajuan milik user beserta status dan angsuran. |
+
+Migrasi baru: `2026_12_08_100000_create_bpr_credit_applications_table`. Jalankan `php artisan migrate --force` di server live sebelum tombol ajukan dipakai.
+
+Rumus simulasi mengikuti draft: angsuran = `round((amount / tenor + amount * 0.20 / 12) / 100) * 100`, admin = `Rp 150.000 × ceil(tenor / 12)`.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |
@@ -227,6 +238,7 @@ Belum dibuat di PWA:
 | Motor | `/products` |
 | Detail Motor | `/products/{id}` |
 | Form Pemesanan Motor | `/products/order` |
+| Dana Tunai / BPR | `/bpr/applications`, `/bpr/applications/mine` |
 | Motor Saya | `/user-motor` |
 | Tambah Motor | `/motor-registration` |
 | Detail Servis | `/services/{nomorRangka}/{svsId}` |

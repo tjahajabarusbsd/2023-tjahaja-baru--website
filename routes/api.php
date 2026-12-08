@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\v1\ProductController;
 use App\Http\Controllers\Api\v1\AuthController;
 use App\Http\Controllers\Api\v1\BookingServiceController;
+use App\Http\Controllers\Api\v1\BprCreditApplicationController;
 use App\Http\Controllers\Api\v1\CheckinController;
 use App\Http\Controllers\Api\v1\CreditSimulationController;
 use App\Http\Controllers\Api\v1\DealerController;
@@ -97,6 +98,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/services/{nomorRangka}/{svsId}', [MyMotorController::class, 'getRiwayatServis']);
         Route::post('/motor-registration', [MyMotorController::class, 'register']);
         Route::post('/products/order', [ProductController::class, 'order']);
+        Route::post('/bpr/applications', [BprCreditApplicationController::class, 'store']);
+        Route::get('/bpr/applications/mine', [BprCreditApplicationController::class, 'mine']);
         Route::get('/order-motor', [OrderMotorController::class, 'index']);
         Route::get('/order-motor/{orderId}', [OrderMotorController::class, 'show']);
         Route::post('/order-motor/{orderId}/cancel', [OrderMotorController::class, 'cancel']);

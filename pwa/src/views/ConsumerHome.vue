@@ -106,7 +106,7 @@ function openQuick(path) {
     return
   }
   if (path === 'dana') {
-    openSoon('Kredit Dana Tunai', 'Kredit Dana Tunai BPR sedang disiapkan')
+    router.push('/consumer/dana-tunai')
     return
   }
   openSoon(path === 'aksesoris' ? 'Aksesoris' : 'Apparel', `${path === 'aksesoris' ? 'Aksesoris' : 'Apparel'} resmi segera hadir`)
@@ -323,7 +323,7 @@ onMounted(load)
           <strong>Dana tunai s/d Rp 25 juta</strong>
           <em>Jaminan BPKB motor atau mobil</em>
         </span>
-        <span class="theta-dana-badge">Segera</span>
+        <span class="theta-dana-badge">Hitung</span>
       </button>
 
       <section class="theta-deal-section">
