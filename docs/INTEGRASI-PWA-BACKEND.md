@@ -117,6 +117,9 @@ Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lam
 | `/products` | GET | Publik | `MotorView` | Katalog motor baru; kategori dan produk. |
 | `/products/{id}` | GET | Publik | `ProductDetailView` | Detail varian, fitur, spesifikasi. |
 | `/products/order` | POST | `user_public` | `OrderMotorView` | `variant_id`, `model`, `warna`, `tipe_pembayaran` (`cash`/`kredit`), `setuju_dihubungi`. |
+| `/credit-simulation/tenors` | GET | Publik | `CreditSimulationView` | Pilihan tenor aktif. |
+| `/credit-simulation/variants/{id}` | GET | Publik | `CreditSimulationView` | OTR, DP minimal, dan nama varian. |
+| `/credit-simulation/calculate` | POST | Publik | `CreditSimulationView` | `variant_id`, `tenor_id`, `dp`; hasil angsuran dan disclaimer. |
 | `/user-motor` | GET | `user_public` | `ConsumerHome`, `MyMotorView`, `BookingServiceView` | Motor milik user dan riwayat servis. |
 | `/motor-registration` | POST | `user_public` | `AddMotorView` | Multipart `nomor_rangka`, `phone_number`, `ktp`, `kk`; membuat motor status `pending`. |
 | `/services/{nomorRangka}/{svsId}` | GET | `user_public` | `ServiceDetailView` | Detail satu riwayat servis: invoice, dealer, mekanik, paket, part, total biaya. |
@@ -209,7 +212,6 @@ Belum dibuat di PWA:
 | `/promos/banner` | Banner promo. Saat ini section ini juga dinonaktifkan di aplikasi Android. |
 | `/events`, `/events/{id}` | Event dan detail event. Section event diganti Deal Hari Ini di Android. |
 | `/merchants`, `/merchant/{id}` | Merchant dan detail merchant. Section merchant sedang disembunyikan di Android. |
-| `/credit-simulation/*` | Simulasi kredit. |
 
 ### 2.10 Dana Tunai / BPR
 
@@ -238,6 +240,7 @@ Rumus simulasi mengikuti draft: angsuran = `round((amount / tenor + amount * 0.2
 | Motor | `/products` |
 | Detail Motor | `/products/{id}` |
 | Form Pemesanan Motor | `/products/order` |
+| Simulasi Kredit | `/credit-simulation/tenors`, `/credit-simulation/variants/{id}`, `/credit-simulation/calculate` |
 | Dana Tunai / BPR | `/bpr/applications`, `/bpr/applications/mine` |
 | Motor Saya | `/user-motor` |
 | Tambah Motor | `/motor-registration` |

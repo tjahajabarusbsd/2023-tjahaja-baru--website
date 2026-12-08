@@ -6163,3 +6163,193 @@ a {
   width: 100%;
   margin-top: 14px;
 }
+
+/* ---------- Simulasi kredit motor ---------- */
+
+.credit-motor-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.credit-motor-card > div:first-child {
+  min-width: 0;
+}
+
+.credit-motor-card small {
+  display: block;
+  color: var(--muted);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.credit-motor-card strong {
+  display: block;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.credit-motor-card span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.credit-motor-price {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.credit-motor-price strong {
+  color: var(--warning);
+  font-size: 14px;
+}
+
+.credit-motor-price small {
+  margin-top: 2px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.credit-form {
+  margin-top: 22px;
+}
+
+.credit-slider-block + .credit-slider-block {
+  margin-top: 24px;
+}
+
+.credit-slider-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.credit-slider-head span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.credit-slider-head strong {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.credit-slider-head strong em {
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.credit-range {
+  width: 100%;
+  height: 26px;
+  margin: 6px 0 0;
+  accent-color: var(--accent);
+}
+
+.credit-range:disabled {
+  opacity: 0.45;
+}
+
+.credit-range-labels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.credit-helper-text {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.credit-calculating {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.credit-result-card {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f5f5f5;
+}
+
+.credit-result-card > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.credit-result-card > strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.credit-result-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 13px;
+}
+
+.credit-result-detail > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.credit-result-detail span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.credit-result-detail b {
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.credit-disclaimer {
+  margin: 11px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.credit-back {
+  width: 100%;
+  margin-top: 18px;
+}

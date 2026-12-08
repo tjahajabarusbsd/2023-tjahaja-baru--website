@@ -43,10 +43,6 @@ function selectColor(index) {
   selectedColorIndex.value = index
 }
 
-function openSoon(title, headline) {
-  router.push({ path: '/consumer/soon', query: { title, headline } })
-}
-
 function openOrder() {
   if (!selectedColor.value) return
   const orderRoute = {
@@ -65,6 +61,20 @@ function openOrder() {
     return
   }
   router.push(orderRoute)
+}
+
+function openCreditSimulation() {
+  if (!selectedColor.value) return
+  router.push({
+    name: 'consumer-motor-credit',
+    params: { id: product.value?.group_id || route.params.id },
+    query: {
+      variant_id: String(selectedColor.value.variant_id),
+      model: selectedVariantName.value,
+      color: selectedColorName.value,
+      price: selectedPrice.value,
+    },
+  })
 }
 
 async function load() {
@@ -180,7 +190,7 @@ onMounted(load)
         <button class="theta-primary-button" type="button" @click="openOrder">
           <ShoppingBag :size="16" /> Pesan Sekarang
         </button>
-        <button class="theta-outline-button" type="button" @click="openSoon('Simulasi Kredit', 'Simulasi kredit segera hadir')">
+        <button class="theta-outline-button" type="button" @click="openCreditSimulation">
           <Sparkles :size="16" /> Simulasi Kredit
         </button>
       </div>
