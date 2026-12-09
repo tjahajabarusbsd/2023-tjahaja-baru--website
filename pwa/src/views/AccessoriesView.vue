@@ -83,10 +83,10 @@ onMounted(async () => {
   <AppShell title="Aksesoris" subtitle="Aksesoris resmi Yamaha" hide-nav>
     <p v-if="error" class="alert">{{ error }}</p>
 
-    <div class="acc-filter" role="tablist" aria-label="Kategori motor">
+    <div class="store-filter" role="tablist" aria-label="Kategori motor">
       <button
         type="button"
-        class="acc-chip"
+        class="store-chip"
         :class="{ active: activeCategory === null }"
         @click="selectCategory(null)"
       >
@@ -96,16 +96,16 @@ onMounted(async () => {
         v-for="category in categories"
         :key="category.id"
         type="button"
-        class="acc-chip"
+        class="store-chip"
         :class="{ active: activeCategory === category.id }"
         @click="selectCategory(category.id)"
       >
         {{ category.name }}
-        <span class="acc-chip-count">{{ category.total }}</span>
+        <span class="store-chip-count">{{ category.total }}</span>
       </button>
     </div>
 
-    <div v-if="showMotorBanner" class="acc-banner">
+    <div v-if="showMotorBanner" class="store-banner">
       <div>
         <small>FILTER OTOMATIS</small>
         <strong>Aksesoris untuk {{ motorContext.default_motor_name }}</strong>
@@ -117,24 +117,24 @@ onMounted(async () => {
     <div v-if="loading" class="theta-loading">Memuat aksesoris...</div>
 
     <template v-else>
-      <section v-if="items.length" class="acc-grid">
+      <section v-if="items.length" class="store-grid">
         <button
           v-for="item in items"
           :key="item.id"
           type="button"
-          class="acc-card"
+          class="store-card"
           @click="openDetail(item)"
         >
-          <span class="acc-thumb">
+          <span class="store-thumb">
             <img v-if="item.image" :src="item.image" :alt="item.name" loading="lazy" />
             <Package v-else :size="26" :stroke-width="1.6" />
           </span>
-          <span class="acc-card-body">
-            <strong class="acc-name">{{ item.name }}</strong>
-            <span class="acc-price">{{ formatRupiah(item.price) }}</span>
-            <span class="acc-meta">
-              <span class="acc-badge">{{ item.category_name || 'Umum' }}</span>
-              <span class="acc-stock" :class="{ empty: !item.in_stock }">
+          <span class="store-card-body">
+            <strong class="store-name">{{ item.name }}</strong>
+            <span class="store-price">{{ formatRupiah(item.price) }}</span>
+            <span class="store-meta">
+              <span class="store-badge">{{ item.category_name || 'Umum' }}</span>
+              <span class="store-stock" :class="{ empty: !item.in_stock }">
                 {{ item.in_stock ? `Stok ${item.stock}` : 'Stok habis' }}
               </span>
             </span>
@@ -142,7 +142,7 @@ onMounted(async () => {
         </button>
       </section>
 
-      <div v-else class="theta-empty-card acc-empty">
+      <div v-else class="theta-empty-card store-empty">
         <Package :size="30" />
         <strong>Belum ada aksesoris</strong>
         <span>Kategori ini belum memiliki aksesoris. Coba pilih kategori lain.</span>

@@ -96,10 +96,6 @@ function initialOf(value) {
   return (value || 'θ').trim().charAt(0).toUpperCase()
 }
 
-function openSoon(title, headline) {
-  router.push({ path: '/consumer/soon', query: { title, headline } })
-}
-
 function openQuick(path) {
   if (path === 'voucher') {
     router.push(loggedIn.value ? '/consumer/vouchers' : { path: '/login', query: { redirect: '/consumer/vouchers' } })
@@ -113,7 +109,9 @@ function openQuick(path) {
     router.push('/consumer/aksesoris')
     return
   }
-  openSoon('Apparel', 'Apparel resmi segera hadir')
+  if (path === 'apparel') {
+    router.push('/consumer/apparel')
+  }
 }
 
 function openAccount() {

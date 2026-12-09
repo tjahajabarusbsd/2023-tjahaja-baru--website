@@ -239,6 +239,38 @@ Data dummy: `php artisan db:seed --class=AccessorySeeder` (16 item di 5 kategori
 
 Kategori motor user ditentukan dari `nomor_rangkas.nama_model` yang dicocokkan ke keyword di `config/motor_category.php` (mis. `nmax`/`aerox`/`lexi` → Maxi). Motor yang namanya belum ada di mapping tidak memicu filter otomatis — katalog tetap tampil semua.
 
+### 2.12 Apparel
+
+| Endpoint | Metode | Auth | Dipakai di | Keterangan |
+|---|---|---|---|---|
+| `/apparels` | GET | publik | `ApparelsView` | Filter `apparel_category_id`, `q`, `sort`. Respons `items`, `categories` (Pakaian/Pelindung/Jas Hujan/…), `total`. Tidak terhubung ke motor user. |
+| `/apparels/{id}` | GET | publik | `ApparelDetailView` | Detail apparel: nama, harga, stok, deskripsi, kategori apparel. |
+| `/apparels/{id}/order` | POST | `user_public` | `ApparelDetailView` | Body `qty`, `note` (opsional). Validasi `qty` 1..stok. Nomor pesanan `APR{ym}{0001}`. Stok tidak berkurang sampai admin memproses. |
+
+Migrasi baru: `2026_12_08_130000_create_apparel_categories_table`, `2026_12_08_130100_create_apparels_table`, `2026_12_08_130200_create_apparel_orders_table`.
+
+Data dummy: `php artisan db:seed --class=ApparelSeeder` (16 item di 4 kategori apparel, termasuk satu item stok habis).
+
+### 2.13 CRUD admin (Backpack)
+
+Menu **Toko** di panel admin: `admin/accessory`, `admin/apparel`, `admin/apparel-category` (permission `can_manage_menu_website`). Gambar disimpan ke `uploads/accessories/thumbnail` dan `uploads/apparel/thumbnail`; kalau dikosongkan, PWA memakai placeholder ikon.
+
+### 2.14 Motor bekas (mokas)
+
+| Endpoint | Metode | Auth | Keterangan |
+|---|---|---|---|
+| `/mokas` | GET | publik (throttle 60/menit) | Daftar motor bekas dari database penjualan. Tanpa parameter/query string. |
+
+Aturan pengambilan data sama dengan riwayat servis: URL dari `config('services.mokas_list.url')` (`GET_URL_MOKAS_LIST`), token `md5(date('Y_m_d') . secret)` di header `X-XSRF-TOKEN`, `timeout(10)`, dan `withoutVerifying()`.
+
+Respons memakai field yang ramah dibaca klien (bukan nama kolom database penjualan), dan `total` dinormalisasi jadi integer — upstream mengirim `total` sebagai array, mis. `[15]`. Kalau sumber gagal/timeout/bentuknya tidak sesuai, endpoint membalas **503** "Tidak dapat mengambil data motor bekas saat ini", bukan daftar kosong.
+
+Field tiap baris: `id`, `nama` (gabungan merek + model), `merek`, `model`, `warna`, `tahun`, `status`, `tanggal_masuk` (format `d F Y`), `umur_unit`.
+
+Kolom yang sengaja **tidak** dibuka ke publik: `a_nomor_rangka`, `a_nomor_mesin`, `a_no_plat`, `a_no_bpkb`, `a_tgl_pajak`. Whitelist ada di `MokasController::KOLOM_PUBLIK`; kolom baru di upstream tidak otomatis ikut keluar.
+
+Pengamanan yang berlaku: cache 300 detik menyimpan **payload yang sudah disaring** (bukan data mentah), lock `mokas_list_fetch` supaya saat cache kedaluwarsa hanya satu request memanggil API penjualan, `connectTimeout(3)` + `timeout(5)`, TLS verification aktif, dan maksimal 100 baris per respons.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |
@@ -260,6 +292,9 @@ Kategori motor user ditentukan dari `nomor_rangkas.nama_model` yang dicocokkan k
 | Aksesoris | `/accessories`, `/accessories/motor-context` |
 | Detail Aksesoris | `/accessories/{id}` |
 | Pesan Aksesoris | `/accessories/{id}/order` |
+| Apparel | `/apparels` |
+| Detail Apparel | `/apparels/{id}` |
+| Pesan Apparel | `/apparels/{id}/order` |
 | Motor Saya | `/user-motor` |
 | Tambah Motor | `/motor-registration` |
 | Detail Servis | `/services/{nomorRangka}/{svsId}` |
@@ -290,6 +325,7 @@ Kategori motor user ditentukan dari `nomor_rangkas.nama_model` yang dicocokkan k
 - Detail voucher/reward.
 - Order motor dan pembatalan order.
 - Dealer dan event detail.
+- Motor bekas (`/mokas`).
 - FCM token (`/update-fcm-token`).
 
 Endpoint-endpoint tersebut sudah ada di backend dan sudah dipakai aplikasi Android, tetapi belum dibuatkan layar PWA-nya.

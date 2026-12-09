@@ -104,58 +104,58 @@ onMounted(load)
     <div v-if="loading" class="theta-loading">Memuat aksesoris...</div>
 
     <template v-else-if="item">
-      <div class="acc-hero">
+      <div class="store-hero">
         <img v-if="item.image" :src="item.image" :alt="item.name" />
         <Package v-else :size="52" :stroke-width="1.3" />
-        <span class="acc-hero-badge">{{ item.category_name || 'Umum' }}</span>
+        <span class="store-hero-badge">{{ item.category_name || 'Umum' }}</span>
       </div>
 
-      <section class="acc-detail">
-        <h1 class="acc-detail-title">{{ item.name }}</h1>
-        <strong class="acc-detail-price">{{ formatRupiah(item.price) }}</strong>
+      <section class="store-detail">
+        <h1 class="store-detail-title">{{ item.name }}</h1>
+        <strong class="store-detail-price">{{ formatRupiah(item.price) }}</strong>
 
-        <div class="acc-detail-facts">
+        <div class="store-detail-facts">
           <div>
             <span>Kategori motor</span>
             <b>{{ item.category_name || 'Umum' }}</b>
           </div>
           <div>
             <span>Stok</span>
-            <b :class="{ 'acc-out': !item.in_stock }">
+            <b :class="{ 'store-out': !item.in_stock }">
               {{ item.in_stock ? `${item.stock} pcs` : 'Stok habis' }}
             </b>
           </div>
         </div>
 
-        <div class="acc-detail-desc">
+        <div class="store-detail-desc">
           <h2>Deskripsi</h2>
           <p>{{ item.description || 'Belum ada deskripsi untuk aksesoris ini.' }}</p>
         </div>
 
-        <button class="theta-primary-button acc-cta" type="button" :disabled="!item.in_stock" @click="openSheet">
+        <button class="theta-primary-button store-cta" type="button" :disabled="!item.in_stock" @click="openSheet">
           <ShoppingBag :size="17" />
           {{ item.in_stock ? 'Pesan Sekarang' : 'Stok Habis' }}
         </button>
-        <p class="acc-note">
+        <p class="store-note">
           Produk dan harga contoh. Harga resmi dan stok dikonfirmasi sales sebelum pembayaran.
           Pembelian dapat Point 1%.
         </p>
       </section>
     </template>
 
-    <div v-if="showSheet" class="theta-confirm-backdrop acc-sheet-backdrop" @click.self="closeSheet">
-      <div class="acc-sheet" role="dialog" aria-modal="true" aria-label="Pesan aksesoris">
-        <div class="acc-sheet-head">
+    <div v-if="showSheet" class="theta-confirm-backdrop store-sheet-backdrop" @click.self="closeSheet">
+      <div class="store-sheet" role="dialog" aria-modal="true" aria-label="Pesan aksesoris">
+        <div class="store-sheet-head">
           <div>
-            <p class="acc-eyebrow">PESANAN AKSESORIS</p>
+            <p class="store-eyebrow">PESANAN AKSESORIS</p>
             <h2>{{ item?.name }}</h2>
           </div>
           <button type="button" aria-label="Tutup" @click="closeSheet"><X :size="18" /></button>
         </div>
 
-        <div class="acc-qty-row">
+        <div class="store-qty-row">
           <span>Jumlah</span>
-          <div class="acc-qty">
+          <div class="store-qty">
             <button type="button" aria-label="Kurangi" :disabled="qty <= 1" @click="changeQty(-1)">
               <Minus :size="15" />
             </button>
@@ -165,29 +165,29 @@ onMounted(load)
             </button>
           </div>
         </div>
-        <p class="acc-qty-hint">Stok tersedia {{ stock }} pcs · maksimal {{ stock }} per pesanan.</p>
+        <p class="store-qty-hint">Stok tersedia {{ stock }} pcs · maksimal {{ stock }} per pesanan.</p>
 
-        <label class="acc-note-field">
+        <label class="store-note-field">
           <span>Catatan (opsional)</span>
           <textarea v-model="note" rows="3" maxlength="500" placeholder="Contoh: ambil di dealer SKY Padang" />
         </label>
 
-        <div class="acc-summary">
+        <div class="store-summary">
           <div><span>Harga satuan</span><strong>{{ formatRupiah(item?.price) }}</strong></div>
           <div><span>Jumlah</span><strong>{{ qty }} pcs</strong></div>
-          <div class="acc-summary-total"><span>Total</span><strong>{{ formatRupiah(totalPrice) }}</strong></div>
+          <div class="store-summary-total"><span>Total</span><strong>{{ formatRupiah(totalPrice) }}</strong></div>
         </div>
 
         <p v-if="orderError" class="alert">{{ orderError }}</p>
 
-        <button class="theta-primary-button acc-submit" type="button" :disabled="submitting" @click="submitOrder">
+        <button class="theta-primary-button store-submit" type="button" :disabled="submitting" @click="submitOrder">
           {{ submitting ? 'Mengirim Pesanan...' : 'Kirim Pesanan' }}
         </button>
       </div>
     </div>
 
     <div v-if="success" class="theta-confirm-backdrop">
-      <div class="theta-confirm-card acc-success-card" role="dialog" aria-modal="true" aria-label="Pesanan terkirim">
+      <div class="theta-confirm-card store-success-card" role="dialog" aria-modal="true" aria-label="Pesanan terkirim">
         <span class="profile-success-icon"><CheckCircle2 :size="40" /></span>
         <h3>Pesanan terkirim</h3>
         <p>

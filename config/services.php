@@ -62,4 +62,9 @@ return [
         'sales_status_url' => env('GET_URL_SALES_STATUS'),
     ],
 
+    'mokas_list' => [
+        'secret' => env('RIWAYAT_SERVICE_SECRET'),
+        'url' => env('GET_URL_MOKAS_LIST'),
+    ],
+
 ];

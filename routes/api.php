@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\v1\OrderMotorController;
 use App\Http\Controllers\Api\v1\ActivityController;
 use App\Http\Controllers\Api\v1\AccessoryController;
+use App\Http\Controllers\Api\v1\ApparelController;
 use App\Http\Controllers\Api\v1\AppConfigController;
 use App\Http\Controllers\Api\v1\PasswordController;
 use App\Http\Controllers\Api\v1\PromoController;
@@ -14,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\v1\ProductController;
 use App\Http\Controllers\Api\v1\AuthController;
+use App\Http\Controllers\Api\v1\MokasController;
 use App\Http\Controllers\Api\v1\BookingServiceController;
 use App\Http\Controllers\Api\v1\BprCreditApplicationController;
 use App\Http\Controllers\Api\v1\CheckinController;
@@ -70,9 +72,16 @@ Route::prefix('v1')->group(function () {
         Route::get('/dealers', [DealerController::class, 'index']);
         Route::get('/promos/banner', [PromoController::class, 'index']);
 
+        // Motor bekas (mokas) dari database penjualan -- URL tanpa parameter
+        Route::get('/mokas', [MokasController::class, 'index']);
+
         // Aksesoris (katalog publik)
         Route::get('/accessories', [AccessoryController::class, 'index']);
         Route::get('/accessories/{id}', [AccessoryController::class, 'show'])->whereNumber('id');
+
+        // Apparel (katalog publik, tidak terkait motor user)
+        Route::get('/apparels', [ApparelController::class, 'index']);
+        Route::get('/apparels/{id}', [ApparelController::class, 'show'])->whereNumber('id');
 
         // Simulasi Kredit (publik, tidak perlu login)
         Route::prefix('credit-simulation')->group(function () {
@@ -112,6 +121,9 @@ Route::prefix('v1')->group(function () {
         // Aksesoris (milik user)
         Route::get('/accessories/motor-context', [AccessoryController::class, 'motorContext']);
         Route::post('/accessories/{id}/order', [AccessoryController::class, 'order'])->whereNumber('id');
+
+        // Apparel (milik user)
+        Route::post('/apparels/{id}/order', [ApparelController::class, 'order'])->whereNumber('id');
 
         // Booking Servis
         Route::get('/booking-servis/status', [BookingServiceController::class, 'index']);

@@ -31,6 +31,9 @@ Route::group([
         Route::crud('group-product-spec', 'GroupProductSpecCrudController');
         Route::crud('consultation', 'ConsultationCrudController');
         Route::crud('credit-tenor', 'CreditTenorCrudController');
+        Route::crud('accessory', 'AccessoryCrudController');
+        Route::crud('apparel', 'ApparelCrudController');
+        Route::crud('apparel-category', 'ApparelCategoryCrudController');
     });
 
     Route::group([
