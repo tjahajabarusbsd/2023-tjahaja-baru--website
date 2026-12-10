@@ -32,6 +32,7 @@ import AccessoryDetailView from './views/AccessoryDetailView.vue'
 import ApparelsView from './views/ApparelsView.vue'
 import ApparelDetailView from './views/ApparelDetailView.vue'
 import MokasDetailView from './views/MokasDetailView.vue'
+import PasangIklanMokasView from './views/PasangIklanMokasView.vue'
 import ProfileView from './views/ProfileView.vue'
 import SettingsView from './views/SettingsView.vue'
 import ChangePasswordView from './views/ChangePasswordView.vue'
@@ -71,6 +72,7 @@ const router = createRouter({
     { path: '/consumer/aksesoris/:id', name: 'consumer-accessory-detail', component: AccessoryDetailView },
     { path: '/consumer/apparel', name: 'consumer-apparel', component: ApparelsView },
     { path: '/consumer/apparel/:id', name: 'consumer-apparel-detail', component: ApparelDetailView },
+    { path: '/consumer/motor-bekas/pasang-iklan', name: 'consumer-mokas-ad', component: PasangIklanMokasView, meta: { role: 'consumer' } },
     { path: '/consumer/motor-bekas/:id', name: 'consumer-mokas-detail', component: MokasDetailView },
     { path: '/consumer/komunitas', name: 'consumer-komunitas', component: ComingSoonView, meta: { title: 'Komunitas', headline: 'Komunitas THETA segera hadir' } },
     { path: '/consumer/kuliner', name: 'consumer-kuliner', component: ComingSoonView, meta: { title: 'Kuliner', headline: 'Kuliner THETA segera hadir' } },

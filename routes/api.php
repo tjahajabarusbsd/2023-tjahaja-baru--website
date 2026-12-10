@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\v1\ProductController;
 use App\Http\Controllers\Api\v1\AuthController;
 use App\Http\Controllers\Api\v1\MokasController;
+use App\Http\Controllers\Api\v1\MokasAdController;
 use App\Http\Controllers\Api\v1\BookingServiceController;
 use App\Http\Controllers\Api\v1\BprCreditApplicationController;
 use App\Http\Controllers\Api\v1\CheckinController;
@@ -125,6 +126,10 @@ Route::prefix('v1')->group(function () {
 
         // Apparel (milik user)
         Route::post('/apparels/{id}/order', [ApparelController::class, 'order'])->whereNumber('id');
+
+        // Iklan motor bekas dari pengguna (form "Pasang iklan")
+        Route::get('/mokas-ads/mine', [MokasAdController::class, 'mine']);
+        Route::post('/mokas-ads', [MokasAdController::class, 'store']);
 
         // Booking Servis
         Route::get('/booking-servis/status', [BookingServiceController::class, 'index']);

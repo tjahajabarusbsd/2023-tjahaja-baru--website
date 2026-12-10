@@ -6670,6 +6670,352 @@ a {
   margin-top: 18px;
 }
 
+/* Banner "Jual motormu di THETA" (tab Motor Bekas) */
+.mokas-promo {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: #eeeafa;
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mokas-promo:active {
+  transform: scale(0.995);
+}
+
+.mokas-promo-copy {
+  min-width: 0;
+}
+
+.mokas-promo-copy strong {
+  display: block;
+  color: #2e2260;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.mokas-promo-copy > span {
+  display: block;
+  margin-top: 3px;
+  color: #4b3e78;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.mokas-promo-cta {
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: #3b2a68;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ===== Form "Pasang iklan motor bekas" ===== */
+.iklan-disclaimer {
+  margin-top: 2px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: #fdf3e1;
+  color: #6b4b18;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.iklan-section {
+  margin: 18px 0 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.iklan-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.iklan-photo-slot {
+  position: relative;
+  display: flex;
+  height: 74px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  overflow: hidden;
+  border: 1.5px dashed #c3cfe4;
+  border-radius: 12px;
+  background: #f8fafd;
+  color: #1b4b9b;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.iklan-photo-slot.is-filled {
+  border-style: solid;
+  border-color: #dbe2ee;
+  background: #0b1220;
+}
+
+.iklan-photo-slot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.iklan-photo-hapus {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 16, 30, 0.6);
+  color: #fff;
+  cursor: pointer;
+}
+
+.iklan-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 12px;
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.iklan-check input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  accent-color: var(--navy);
+}
+
+.iklan-check-poin b {
+  color: #1b4b9b;
+}
+
+.iklan-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.iklan-input-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.iklan-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #f4f6f9;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.iklan-input:focus {
+  border-color: var(--navy);
+  background: #fff;
+}
+
+.iklan-input::placeholder {
+  color: #9aa4b2;
+}
+
+.iklan-hint {
+  margin: 8px 0 0;
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.iklan-doc-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.iklan-doc-option {
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid #dce2ec;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.iklan-doc-option.is-active {
+  border-color: #1b4b9b;
+  background: #f6f9ff;
+  color: #1b4b9b;
+  box-shadow: inset 0 0 0 1px #1b4b9b;
+}
+
+.iklan-statements {
+  display: flex;
+  flex-direction: column;
+}
+
+.iklan-submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--navy);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.iklan-submit:disabled {
+  background: #c9cfd9;
+  color: #fff;
+  cursor: not-allowed;
+}
+
+.iklan-sukses {
+  margin-top: 6px;
+  padding: 18px 16px;
+  border-radius: 14px;
+  background: #eef7ef;
+  color: #1e5b2c;
+  text-align: center;
+}
+
+.iklan-sukses strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.iklan-sukses p {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.iklan-sukses-poin {
+  color: #1b4b9b;
+}
+
+.iklan-sukses .iklan-submit {
+  margin-top: 14px;
+}
+
+.iklan-daftar {
+  margin-top: 24px;
+}
+
+.iklan-kosong {
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f6f8fb;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.iklan-daftar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.iklan-daftar-item {
+  padding: 12px 13px;
+  border: 1px solid #e6eaf1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.iklan-daftar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.iklan-daftar-head strong {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.iklan-status {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.iklan-status.is-pending {
+  background: #fdf3e1;
+  color: #8a5a10;
+}
+
+.iklan-status.is-sukses {
+  background: #e8f5e9;
+  color: #1e5b2c;
+}
+
+.iklan-status.is-gagal {
+  background: #fdecec;
+  color: #a12a2a;
+}
+
+.iklan-daftar-meta {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.iklan-daftar-catatan {
+  margin: 7px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fdf3e1;
+  color: #6b4b18;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
 /* Filter motor bekas: brand (chip) + tahun (slider) */
 .mokas-filter {
   margin-top: 16px;

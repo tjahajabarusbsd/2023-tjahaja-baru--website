@@ -145,6 +145,11 @@ function formatKm(value) {
   return `${number.toLocaleString('id-ID')} km`
 }
 
+// Form "Pasang iklan motor bekas" (butuh login).
+function openPasangIklan() {
+  router.push({ name: 'consumer-mokas-ad' })
+}
+
 watch(segment, (value) => {
   const nextQuery = { ...route.query }
 
@@ -286,6 +291,14 @@ onMounted(() => {
 
     <template v-else>
       <p v-if="mokasError" class="alert">{{ mokasError }}</p>
+
+      <button type="button" class="mokas-promo" @click="openPasangIklan">
+        <span class="mokas-promo-copy">
+          <strong>Jual motormu di THETA</strong>
+          <span>Pasang iklan langsung, bisa minta taksiran dealer</span>
+        </span>
+        <span class="mokas-promo-cta">Pasang Iklan</span>
+      </button>
 
       <div v-if="mokasBrands.length" class="store-filter mokas-filter" role="tablist" aria-label="Filter brand">
         <button

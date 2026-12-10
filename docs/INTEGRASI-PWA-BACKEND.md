@@ -277,6 +277,25 @@ Kolom yang sengaja **tidak** dibuka ke publik: `a_nomor_rangka`, `a_nomor_mesin`
 
 Pengamanan yang berlaku: cache 300 detik menyimpan **payload yang sudah disaring** (bukan data mentah), lock `mokas_list_fetch` supaya saat cache kedaluwarsa hanya satu request memanggil API penjualan, TLS verification aktif, dan maksimal 100 baris per respons.
 
+### 2.15 Iklan motor bekas dari pengguna
+
+Banner "Jual motormu di THETA" di tab **Motor Bekas** membuka form `Pasang iklan motor bekas` (butuh login).
+
+| Endpoint | Metode | Auth | Keterangan |
+|---|---|---|---|
+| `/mokas-ads` | POST | `auth:user_public` | Kirim iklan (`multipart/form-data`). Wajib minimal 3 foto dari 6 slot (`foto[depan]`, `foto[samping_kiri]`, `foto[samping_kanan]`, `foto[belakang]`, `foto[odometer]`, `foto[mesin]`), tiap foto gambar maks. 5 MB. Semua pernyataan penjual wajib `1`. Mengembalikan `ad_no` (format `IKL{ym}{0001}`) dan `status: pending`. |
+| `/mokas-ads/mine` | GET | `auth:user_public` | 20 iklan terakhir milik user (status, catatan admin, `poin_diberikan`, URL foto). |
+
+Field wajib: `merek_tipe`, `tahun`, `km`, `harga` (min Rp 100.000), `lokasi`; opsional `pajak_stnk` (tanggal). Preferensi: `bpkb_nama_sendiri`, `minta_taksiran`, `blur_plat`.
+
+Tabel `mokas_ads` (migrasi `2026_12_10_100000`): data motor, `foto` (JSON slot → path `uploads/mokas-ads/{user_id}/...`), empat kolom `setuju_*`, `status` (`pending`/`gagal`/`sukses`), `catatan_admin`, serta `poin_diberikan` + `poin_diberikan_at`.
+
+**Reward Point:** saat admin mengubah status menjadi `sukses` **dan** iklan `minta_taksiran = true`, `MokasAdPointService` memberi **1.000 Point** lewat `PointService` (rule `mokas_ad_verified`, `count_toward_cap = false`, kunci idempotensi `mokas_ad:{id}`) plus notifikasi. Status bolak-balik tidak menggandakan poin karena `poin_diberikan` dan kunci idempotensi. Iklan tanpa taksiran tetap bisa `sukses` tetapi tanpa Point.
+
+Admin: menu **Toko → Iklan Motor Bekas** (`admin/mokas-ad`) — daftar dengan filter status dan "minta taksiran", halaman **Lihat** menampilkan semua data + grid foto (klik untuk ukuran penuh), halaman **Ubah** menampilkan seluruh data kiriman pengguna (termasuk nama & no HP penjual, pernyataan, dan preview foto) sebagai teks read-only — hanya status dan catatan admin yang bisa diubah. Hapus iklan juga menghapus file fotonya.
+
+`blur_plat` saat ini hanya **disimpan sebagai preferensi**; pengaburan plat nomor belum diproses otomatis di server.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |
@@ -303,6 +322,7 @@ Pengamanan yang berlaku: cache 300 detik menyimpan **payload yang sudah disaring
 | Pesan Apparel | `/apparels/{id}/order` |
 | Motor Bekas (tab di halaman Motor) | `/mokas` |
 | Detail Motor Bekas | `/mokas/{id}` |
+| Pasang Iklan Motor Bekas | `/mokas-ads`, `/mokas-ads/mine` |
 | Motor Saya | `/user-motor` |
 | Tambah Motor | `/motor-registration` |
 | Detail Servis | `/services/{nomorRangka}/{svsId}` |

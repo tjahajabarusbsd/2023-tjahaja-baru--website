@@ -40,6 +40,8 @@
                     Kategori Apparel</a></li>
             <li class='nav-item'><a class='nav-link' href='{{ backpack_url('mokas-listing') }}'><i class=''></i>
                     Motor Bekas</a></li>
+            <li class='nav-item'><a class='nav-link' href='{{ backpack_url('mokas-ad') }}'><i class=''></i>
+                    Iklan Motor Bekas</a></li>
         </ul>
     </li>
     <li class='nav-item'><a class='nav-link' href='{{ backpack_url('banner') }}'><i class='nav-icon las la-images'></i>Home
