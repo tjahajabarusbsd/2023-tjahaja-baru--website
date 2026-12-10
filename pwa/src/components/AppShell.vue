@@ -1,8 +1,9 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Bike, Home, QrCode, ScanLine, Users, Utensils } from 'lucide-vue-next'
+import { Home, QrCode, ScanLine, Users, Utensils } from 'lucide-vue-next'
 import ThetaPageHeader from './ThetaPageHeader.vue'
+import MotorIcon from './MotorIcon.vue'
 
 const props = defineProps({
   role: { type: String, default: 'guest' },
@@ -25,7 +26,7 @@ const navItems = computed(() =>
       ]
     : [
         { to: '/', label: 'Beranda', icon: Home },
-        { to: '/consumer/motor', label: 'Motor', icon: Bike },
+        { to: '/consumer/motor', label: 'Motor', icon: MotorIcon },
         { to: '/consumer/scan', label: 'Scan', icon: QrCode, center: true },
         { to: '/consumer/komunitas', label: 'Komunitas', icon: Users },
         { to: '/consumer/kuliner', label: 'Kuliner', icon: Utensils },

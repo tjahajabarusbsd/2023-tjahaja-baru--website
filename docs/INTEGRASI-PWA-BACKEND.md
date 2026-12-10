@@ -296,6 +296,23 @@ Admin: menu **Toko → Iklan Motor Bekas** (`admin/mokas-ad`) — daftar dengan 
 
 `blur_plat` saat ini hanya **disimpan sebagai preferensi**; pengaburan plat nomor belum diproses otomatis di server.
 
+### 2.16 Detail motor untuk kartu "Motor Saya"
+
+Kartu motor di Beranda PWA memakai **milage servis terakhir** dari API riwayat servis sebagai odometer. Pengingat ganti oli = milage terakhir + **3.000 km** (konstanta `OIL_INTERVAL_KM` di `pwa/src/lib/motor.js`).
+
+Data pelengkap disimpan di `nomor_rangkas` (migrasi `2026_12_10_120000`, kolom `km_terakhir`/`interval_oli_km` dihapus lagi oleh `2026_12_10_130000`):
+- `warna` (string), `tahun` (smallint), `pajak_stnk` (date) — opsional, diisi admin di **Nomor Rangka → Ubah**.
+- `servis_gratis_kuota` (default 4), `servis_gratis_terpakai` (default 0) — tile KSG tampil "—" selama `terpakai` masih 0.
+
+`GET /user-motor` mengembalikan `warna`, `tahun`, `pajak_stnk`, `servis_gratis_kuota`, `servis_gratis_terpakai`, plus `riwayat_servis` (dipakai untuk milage).
+
+Tampilan kartu:
+- Meta: `warna · tahun · {milage} km` (bagian yang kosong tidak ditampilkan).
+- Dua tile sejajar: **Ganti oli** = `milage servis terakhir + 3.000` ditampilkan sebagai total (mis. 12.964 → "15.964 km"); "—" bila belum ada riwayat servis. **Pajak STNK** = tanggal `pajak_stnk`, "—" sampai admin mengisi.
+- Tile KSG dihapus dari kartu; kolom `servis_gratis_kuota` / `servis_gratis_terpakai` masih ada di database untuk kebutuhan lain.
+
+Pemilihan motor memakai chip nomor plat yang bisa digeser (swipe, chip aktif otomatis di-scroll ke dalam area) + tombol `+` (dipin di kanan) untuk ke halaman tambah motor. Chevron kanan atas tetap membuka halaman **Motor Saya**. Ilustrasi motor dihapus; kartu hanya teks. Ikon motor memakai `MotorIcon.vue` (path Tabler Icons "motorbike", MIT) di tab Motor dan header kartu.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |

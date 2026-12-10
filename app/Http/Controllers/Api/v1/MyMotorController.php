@@ -235,6 +235,11 @@ class MyMotorController extends Controller
                 'nomor_plat' => (string) $item->nomor_plat,
                 'nomor_rangka' => (string) $item->nomor_rangka,
                 'status_verifikasi' => $item->status_verifikasi,
+                'warna' => $item->warna,
+                'tahun' => $item->tahun,
+                'pajak_stnk' => $item->pajak_stnk?->toDateString(),
+                'servis_gratis_kuota' => $item->servis_gratis_kuota,
+                'servis_gratis_terpakai' => $item->servis_gratis_terpakai,
                 'riwayat_servis' => $riwayatServis,
             ];
         });

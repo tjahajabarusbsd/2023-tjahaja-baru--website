@@ -52,3 +52,60 @@ export function oilCountdown(motor, today = new Date()) {
   if (days === 0) return 'Hari ini'
   return `Lewat ${Math.abs(days)} hari`
 }
+
+/** Baris ringkas: warna · tahun · KM (milage servis terakhir). */
+export function motorMeta(motor) {
+  const parts = []
+  if (motor?.warna) parts.push(String(motor.warna))
+  if (motor?.tahun) parts.push(String(motor.tahun))
+  const km = motorOdometer(motor)
+  if (km !== null) parts.push(`${formatKm(km)} km`)
+  return parts.join(' · ')
+}
+
+/** Odometer = milage servis terakhir dari API riwayat servis. */
+export function motorOdometer(motor) {
+  const km = Number(latestService(motor)?.milage)
+  return Number.isFinite(km) && km > 0 ? km : null
+}
+
+/** Pengingat ganti oli: milage servis terakhir + 3.000 km. */
+export const OIL_INTERVAL_KM = 3000
+
+export function oilTargetKm(motor) {
+  const km = motorOdometer(motor)
+  return km === null ? null : km + OIL_INTERVAL_KM
+}
+
+export function oilText(motor) {
+  const target = oilTargetKm(motor)
+  return target === null ? '—' : `${formatKm(target)} km`
+}
+
+export function pajakText(motor) {
+  const raw = motor?.pajak_stnk
+  if (!raw) return '—'
+
+  const date = new Date(`${String(raw).slice(0, 10)}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return '—'
+
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+export function servisGratisText(motor) {
+  const kuota = Number(motor?.servis_gratis_kuota)
+  const terpakai = Number(motor?.servis_gratis_terpakai)
+
+  if (!Number.isFinite(kuota) || kuota <= 0) return '—'
+  if (!Number.isFinite(terpakai) || terpakai <= 0) return '—'
+
+  return `ke-${terpakai} dari ${kuota}`
+}
+
+export function shortMotorName(motor) {
+  const name = String(motor?.nama_model || '')
+    .replace(/^ALL NEW\s+/i, '')
+    .trim()
+
+  return name || 'motor'
+}

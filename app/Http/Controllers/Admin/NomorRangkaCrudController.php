@@ -117,6 +117,29 @@ class NomorRangkaCrudController extends CrudController
             'value' => '<p style="margin-bottom:0"><strong>KK: </strong><br/><img src="' . asset($this->crud->getCurrentEntry()->kk) . '">',
         ]);
 
+        CRUD::field('warna')
+            ->type('text')
+            ->label('Warna motor')
+            ->attributes(['placeholder' => 'mis. Ceramic Grey'])
+            ->hint('Dipakai di kartu Motor Saya bila diisi.');
+        CRUD::field('tahun')
+            ->type('number')
+            ->label('Tahun motor')
+            ->attributes(['min' => 1950, 'max' => 2100]);
+        CRUD::field('pajak_stnk')
+            ->type('date')
+            ->label('Pajak STNK berlaku sampai');
+        CRUD::field('servis_gratis_kuota')
+            ->type('number')
+            ->label('Kuota servis gratis (KSG)')
+            ->default(4)
+            ->attributes(['min' => 0, 'max' => 20]);
+        CRUD::field('servis_gratis_terpakai')
+            ->type('number')
+            ->label('Servis gratis sudah terpakai')
+            ->default(0)
+            ->attributes(['min' => 0, 'max' => 20]);
+
         CRUD::field('status_verifikasi')->type('enum')->options([
             'pending' => 'Pending',
             'verified' => 'Verified',

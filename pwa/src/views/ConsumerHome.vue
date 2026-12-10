@@ -1,20 +1,29 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   Bell,
-  Bike,
+  CalendarDays,
   ChevronRight,
   Droplets,
   Gift,
+  Plus,
   Shirt,
   Sparkles,
   Ticket,
   Wallet,
 } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
+import MotorIcon from '../components/MotorIcon.vue'
 import { api } from '../lib/api'
-import { formatKm, latestService, motorStatusLabel, visibleMotors } from '../lib/motor'
+import {
+  motorMeta,
+  motorStatusLabel,
+  oilText,
+  pajakText,
+  shortMotorName,
+  visibleMotors,
+} from '../lib/motor'
 import { session } from '../lib/session'
 
 const router = useRouter()
@@ -49,14 +58,11 @@ const greeting = computed(() => {
 
 const visibleMotorList = computed(() => visibleMotors(motors.value))
 const motor = computed(() => visibleMotorList.value[motorIndex.value] || null)
-const motorDots = computed(() => visibleMotorList.value.map((_, index) => index))
-const motorService = computed(() => {
-  const last = latestService(motor.value)
-  if (!last) return 'Belum ada riwayat servis'
-  if (last.milage) return `${formatKm(last.milage)} km`
-  return last.tanggal_servis || 'Tercatat'
-})
 const motorStatus = computed(() => motorStatusLabel(motor.value?.status_verifikasi))
+const motorMetaText = computed(() => motorMeta(motor.value))
+const oliLabel = computed(() => oilText(motor.value))
+const pajakLabel = computed(() => pajakText(motor.value))
+const bookingLabel = computed(() => `Booking servis ${shortMotorName(motor.value)}`)
 const streakBars = computed(() =>
   Array.from({ length: 7 }, (_, index) => index < Math.min(Number(checkin.value.streak || 0), 7)),
 )
@@ -128,6 +134,40 @@ function openPoint() {
 
 function openMotor() {
   router.push(loggedIn.value ? '/consumer/motor-saya' : { path: '/login', query: { redirect: '/consumer/motor-saya' } })
+}
+
+function pilihMotor(index) {
+  motorIndex.value = index
+
+  nextTick(() => {
+    const row = document.querySelector('.hm-plates')
+    const chip = row?.querySelectorAll('.hm-plate')[index]
+    if (!row || !chip) return
+
+    row.scrollTo({ left: Math.max(0, chip.offsetLeft - 8), behavior: 'smooth' })
+  })
+}
+
+function openBooking() {
+  if (!motor.value) return
+
+  if (!['approved', 'verified'].includes(motor.value.status_verifikasi)) {
+    openMotor()
+    return
+  }
+
+  router.push({
+    name: 'consumer-booking-service',
+    query: { motor: motor.value.motor_id },
+  })
+}
+
+function openAddMotor() {
+  router.push(
+    loggedIn.value
+      ? { name: 'consumer-add-motor' }
+      : { path: '/login', query: { redirect: '/consumer/motor-saya/tambah' } },
+  )
 }
 
 function openReward() {
@@ -249,36 +289,69 @@ onMounted(load)
     <div class="theta-home-body">
       <p v-if="error" class="alert">{{ error }}</p>
 
-      <button class="theta-motor-card" :class="{ 'is-empty': !loggedIn || !motor }" type="button" @click="openMotor">
-        <div class="theta-motor-head">
-          <Bike :size="18" :stroke-width="2" />
-          <span>KARTU MOTOR SAYA</span>
-          <ChevronRight :size="20" class="theta-motor-chevron" />
-        </div>
+      <section class="hm-card" :class="{ 'is-empty': !loggedIn || !motor }" aria-label="Kartu motor saya">
+        <header class="hm-head">
+          <span class="hm-head-icon"><MotorIcon :size="15" :stroke-width="2.2" /></span>
+          <span class="hm-head-title">Kartu motor saya</span>
+          <button class="hm-chevron" type="button" aria-label="Buka halaman Motor Saya" @click="openMotor">
+            <ChevronRight :size="20" />
+          </button>
+        </header>
+
         <template v-if="loggedIn && motor">
-          <strong class="theta-motor-name">{{ motor.nama_model || 'Motor Saya' }}</strong>
-          <span class="theta-plate">{{ motor.nomor_plat || '-' }}</span>
-          <div class="theta-motor-divider"></div>
-          <div class="theta-motor-reminder">
-            <span class="theta-motor-reminder-icon"><Droplets :size="18" :stroke-width="1.8" /></span>
-            <span>
-              <small>Servis terakhir · {{ motorStatus }}</small>
-              <strong>{{ motorService }}</strong>
-            </span>
+          <div class="hm-hero">
+            <div class="hm-hero-copy">
+              <strong class="hm-name">{{ motor.nama_model || 'Motor Saya' }}</strong>
+              <span class="hm-meta">{{ motorMetaText || motorStatus }}</span>
+            </div>
           </div>
+
+          <div class="hm-plates-row">
+            <div class="hm-plates" role="tablist" aria-label="Pilih motor">
+              <button
+                v-for="(item, index) in visibleMotorList"
+                :key="item.motor_id"
+                class="hm-plate"
+                :class="{ 'is-active': index === motorIndex }"
+                type="button"
+                role="tab"
+                :aria-selected="index === motorIndex"
+                @click="pilihMotor(index)"
+              >
+                {{ item.nomor_plat || item.nama_model }}
+              </button>
+            </div>
+            <button class="hm-plate hm-plate-add" type="button" aria-label="Tambah motor" @click="openAddMotor">
+              <Plus :size="14" :stroke-width="2.4" />
+            </button>
+          </div>
+
+          <div class="hm-tiles">
+            <div class="hm-tile">
+              <span class="hm-tile-icon"><Droplets :size="14" :stroke-width="1.9" /></span>
+              <small>Ganti oli</small>
+              <strong>{{ oliLabel }}</strong>
+            </div>
+            <div class="hm-tile">
+              <span class="hm-tile-icon"><CalendarDays :size="14" :stroke-width="1.9" /></span>
+              <small>Pajak STNK</small>
+              <strong>{{ pajakLabel }}</strong>
+            </div>
+          </div>
+
+          <button class="hm-book" type="button" @click="openBooking">{{ bookingLabel }}</button>
         </template>
+
         <template v-else>
-          <strong class="theta-motor-empty-title">
+          <strong class="hm-empty-title">
             {{ loggedIn ? 'Belum ada motor terdaftar' : 'Masuk untuk melihat motor Anda' }}
           </strong>
-          <span class="theta-motor-empty-copy">
-            {{ loggedIn ? 'Daftarkan motor Anda untuk melihat kartu ini' : 'Ketuk kartu ini untuk login' }}
+          <span class="hm-empty-copy">
+            {{ loggedIn ? 'Daftarkan motor Anda untuk melihat kartu ini.' : 'Ketuk chevron untuk login.' }}
           </span>
+          <button class="hm-book" type="button" @click="openAddMotor">Tambah motor</button>
         </template>
-        <span v-if="visibleMotorList.length > 1" class="theta-motor-dots" aria-hidden="true">
-          <i v-for="index in motorDots" :key="index" :class="{ active: index === motorIndex }" @click.stop="motorIndex = index"></i>
-        </span>
-      </button>
+      </section>
 
       <div class="theta-quick-card">
         <button

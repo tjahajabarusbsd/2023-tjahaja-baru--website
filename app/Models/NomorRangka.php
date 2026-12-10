@@ -19,8 +19,20 @@ class NomorRangka extends Model
         'ktp',
         'kk',
         'nama_model',
+        'warna',
+        'tahun',
+        'pajak_stnk',
+        'servis_gratis_kuota',
+        'servis_gratis_terpakai',
         'nomor_plat',
         'status_verifikasi'
+    ];
+
+    protected $casts = [
+        'tahun' => 'integer',
+        'pajak_stnk' => 'date',
+        'servis_gratis_kuota' => 'integer',
+        'servis_gratis_terpakai' => 'integer',
     ];
 
     // public function user()
