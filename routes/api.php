@@ -74,6 +74,7 @@ Route::prefix('v1')->group(function () {
 
         // Motor bekas (mokas) dari database penjualan -- URL tanpa parameter
         Route::get('/mokas', [MokasController::class, 'index']);
+        Route::get('/mokas/{id}', [MokasController::class, 'show'])->whereNumber('id');
 
         // Aksesoris (katalog publik)
         Route::get('/accessories', [AccessoryController::class, 'index']);

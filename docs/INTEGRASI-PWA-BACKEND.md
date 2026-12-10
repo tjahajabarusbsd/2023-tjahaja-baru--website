@@ -259,17 +259,23 @@ Menu **Toko** di panel admin: `admin/accessory`, `admin/apparel`, `admin/apparel
 
 | Endpoint | Metode | Auth | Keterangan |
 |---|---|---|---|
-| `/mokas` | GET | publik (throttle 60/menit) | Daftar motor bekas dari database penjualan. Tanpa parameter/query string. |
+| `/mokas` | GET | publik (throttle 60/menit) | Daftar motor bekas. Parameter opsional `merek` (mis. `HONDA`) dan `tahun_min` (mis. `2020`). Respons juga memuat facet `brands` (nama + jumlah unit), `tahun` (`min`/`maks`), dan `filter` yang aktif. |
+| `/mokas/{id}` | GET | publik (throttle 60/menit) | Detail satu unit (`id` = `a_nomor`). 404 kalau unit tidak ada / disembunyikan. |
 
-Aturan pengambilan data sama dengan riwayat servis: URL dari `config('services.mokas_list.url')` (`GET_URL_MOKAS_LIST`), token `md5(date('Y_m_d') . secret)` di header `X-XSRF-TOKEN`, `timeout(10)`, dan `withoutVerifying()`.
+Aturan pengambilan data sama dengan riwayat servis: URL dari `config('services.mokas_list.url')` (`GET_URL_MOKAS_LIST`), token `md5(now('Asia/Jakarta')->format('Y_m_d') . secret)` di header `X-XSRF-TOKEN`, `connectTimeout(3)` + `timeout(5)`.
 
-Respons memakai field yang ramah dibaca klien (bukan nama kolom database penjualan), dan `total` dinormalisasi jadi integer — upstream mengirim `total` sebagai array, mis. `[15]`. Kalau sumber gagal/timeout/bentuknya tidak sesuai, endpoint membalas **503** "Tidak dapat mengambil data motor bekas saat ini", bukan daftar kosong.
+**Harga jual tidak dikirim API penjualan**, jadi disimpan di database sendiri:
+- Tabel `mokas_listings` (migrasi `2026_12_09_160000`, `2026_12_09_170000` untuk `brand`, `2026_12_09_180000` untuk `tersedia`, `2026_12_09_190000` untuk `km`/`gambar`): `external_id` (unik, = `a_nomor`), `brand`, `nama` (model), `tahun`, `km`, `gambar`, `harga`, `harga_dp`, `kondisi`, `deskripsi`, `is_published`, `tersedia`. Gambar disimpan di `uploads/mokas/thumbnail` (upload lewat admin, dikosongkan = ikon motor di PWA).
+- `php artisan mokas:sync` menarik daftar unit terbaru, membuat baris untuk unit baru, dan menandai `tersedia = false` untuk unit yang sudah tidak muncul di sumber (terjual/ditarik). Harga/kondisi yang sudah diisi tidak ditimpa.
+- Perintah itu dijadwalkan **tiap jam** (`app/Console/Kernel.php`), jadi unit baru otomatis siap diisi harga. Di server, cron `php artisan schedule:run` per menit harus aktif.
+- Admin: menu **Toko → Motor Bekas** (`admin/mokas-listing`) untuk mengisi harga/DP/kondisi/deskripsi, menyembunyikan unit, dan memfilter "Unit tidak ada di sumber". Setiap perubahan otomatis menghapus cache `/mokas`.
+- Unit tanpa harga tetap tampil dengan `harga: null`, `harga_tersedia: false` → PWA menampilkan "Hubungi dealer".
 
-Field tiap baris: `id`, `nama` (gabungan merek + model), `merek`, `model`, `warna`, `tahun`, `status`, `tanggal_masuk` (format `d F Y`), `umur_unit`.
+Field tiap baris: `id`, `merek` (brand, mis. HONDA), `nama` (model, mis. BEAT SPORTY CBS), `model`, `warna`, `tahun`, `status`, `tanggal_masuk` (`d F Y`), `umur_unit`, `km`, `gambar` (URL, null kalau belum diunggah), `harga`, `harga_tersedia`, `harga_dp`, `kondisi`, `deskripsi`.
 
-Kolom yang sengaja **tidak** dibuka ke publik: `a_nomor_rangka`, `a_nomor_mesin`, `a_no_plat`, `a_no_bpkb`, `a_tgl_pajak`. Whitelist ada di `MokasController::KOLOM_PUBLIK`; kolom baru di upstream tidak otomatis ikut keluar.
+Kolom yang sengaja **tidak** dibuka ke publik: `a_nomor_rangka`, `a_nomor_mesin`, `a_no_plat`, `a_no_bpkb`, `a_tgl_pajak`. Whitelist ada di `MokasService::KOLOM_UPSTREAM`; kolom baru di upstream tidak otomatis ikut keluar.
 
-Pengamanan yang berlaku: cache 300 detik menyimpan **payload yang sudah disaring** (bukan data mentah), lock `mokas_list_fetch` supaya saat cache kedaluwarsa hanya satu request memanggil API penjualan, `connectTimeout(3)` + `timeout(5)`, TLS verification aktif, dan maksimal 100 baris per respons.
+Pengamanan yang berlaku: cache 300 detik menyimpan **payload yang sudah disaring** (bukan data mentah), lock `mokas_list_fetch` supaya saat cache kedaluwarsa hanya satu request memanggil API penjualan, TLS verification aktif, dan maksimal 100 baris per respons.
 
 ## 3. Pemetaan UI ke API
 
@@ -295,6 +301,8 @@ Pengamanan yang berlaku: cache 300 detik menyimpan **payload yang sudah disaring
 | Apparel | `/apparels` |
 | Detail Apparel | `/apparels/{id}` |
 | Pesan Apparel | `/apparels/{id}/order` |
+| Motor Bekas (tab di halaman Motor) | `/mokas` |
+| Detail Motor Bekas | `/mokas/{id}` |
 | Motor Saya | `/user-motor` |
 | Tambah Motor | `/motor-registration` |
 | Detail Servis | `/services/{nomorRangka}/{svsId}` |
@@ -325,7 +333,6 @@ Pengamanan yang berlaku: cache 300 detik menyimpan **payload yang sudah disaring
 - Detail voucher/reward.
 - Order motor dan pembatalan order.
 - Dealer dan event detail.
-- Motor bekas (`/mokas`).
 - FCM token (`/update-fcm-token`).
 
 Endpoint-endpoint tersebut sudah ada di backend dan sudah dipakai aplikasi Android, tetapi belum dibuatkan layar PWA-nya.

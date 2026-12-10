@@ -36,6 +36,13 @@ class Kernel extends ConsoleKernel
             ->everyFiveMinutes()
             ->withoutOverlapping()
             ->onOneServer();
+
+        // Sinkron unit motor bekas dari API penjualan: unit baru dibuatkan baris
+        // harga, unit yang hilang dari sumber ditandai tidak tersedia.
+        $schedule->command('mokas:sync')
+            ->hourly()
+            ->withoutOverlapping()
+            ->onOneServer();
     }
 
     /**

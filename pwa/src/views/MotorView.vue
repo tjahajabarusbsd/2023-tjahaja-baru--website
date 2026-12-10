@@ -1,12 +1,15 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ArrowUpDown, Bike, Check, Search, SlidersHorizontal, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 
 const router = useRouter()
-const segment = ref(0)
+const route = useRoute()
+// Tab disimpan di query (?tab=bekas) supaya saat kembali dari detail
+// motor bekas, tab yang sama tetap aktif.
+const segment = ref(route.query.tab === 'bekas' ? 1 : 0)
 const query = ref('')
 const categories = ref([])
 const loading = ref(true)
@@ -75,6 +78,98 @@ function openProduct(product) {
   router.push({ name: 'consumer-motor-detail', params: { id: product.id } })
 }
 
+/* ---------- Motor bekas (mokas) ---------- */
+
+const mokas = ref([])
+const mokasBrands = ref([])
+const mokasTahun = ref({ min: null, maks: null })
+const mokasBrand = ref(null)
+const mokasTahunMin = ref(null)
+const mokasLoading = ref(false)
+const mokasFetching = ref(false)
+const mokasError = ref('')
+const mokasLoaded = ref(false)
+
+let mokasTimer = null
+let mokasSkipWatch = false
+
+async function fetchMokas({ initial = false } = {}) {
+  if (initial) mokasLoading.value = true
+  else mokasFetching.value = true
+
+  mokasError.value = ''
+
+  try {
+    const response = await api('/mokas', {
+      auth: false,
+      query: {
+        merek: mokasBrand.value || undefined,
+        tahun_min: mokasTahunMin.value || undefined,
+      },
+    })
+
+    const data = response.data || {}
+    mokas.value = Array.isArray(data.rows) ? data.rows : []
+    mokasBrands.value = Array.isArray(data.brands) ? data.brands : []
+
+    if (data.tahun) {
+      mokasTahun.value = { min: data.tahun.min, maks: data.tahun.maks }
+    }
+
+    if (initial) {
+      mokasTahunMin.value = data.tahun?.min ?? null
+      mokasLoaded.value = true
+      // Pengisian awal slider tidak perlu memicu request kedua.
+      mokasSkipWatch = true
+    }
+  } catch (err) {
+    mokasError.value = err?.message || 'Data motor bekas belum bisa dimuat.'
+  } finally {
+    mokasLoading.value = false
+    mokasFetching.value = false
+  }
+}
+
+function loadMokas() {
+  if (mokasLoaded.value || mokasLoading.value) return
+  fetchMokas({ initial: true })
+}
+
+function openMokas(unit) {
+  router.push({ name: 'consumer-mokas-detail', params: { id: String(unit.id) } })
+}
+
+function formatKm(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number) || number <= 0) return null
+  return `${number.toLocaleString('id-ID')} km`
+}
+
+watch(segment, (value) => {
+  const nextQuery = { ...route.query }
+
+  if (value === 1) nextQuery.tab = 'bekas'
+  else delete nextQuery.tab
+
+  router.replace({ query: nextQuery })
+
+  if (value === 1) loadMokas()
+})
+
+// Filter brand/tahun: hasil berubah otomatis, dengan indikator "mengambil data".
+watch([mokasBrand, mokasTahunMin], () => {
+  if (mokasSkipWatch) {
+    mokasSkipWatch = false
+    return
+  }
+
+  if (!mokasLoaded.value) return
+
+  clearTimeout(mokasTimer)
+  mokasFetching.value = true
+  mokasTimer = setTimeout(() => fetchMokas(), 350)
+})
+
 function openFilter() {
   draftCategory.value = selectedCategory.value
   showFilter.value = true
@@ -109,7 +204,10 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  if (segment.value === 1) loadMokas()
+})
 </script>
 
 <template>
@@ -187,15 +285,98 @@ onMounted(load)
     </template>
 
     <template v-else>
-      <div class="theta-empty-card theta-used-card">
-        <Bike :size="30" />
-        <strong>Motor bekas terinspeksi segera hadir</strong>
-        <span>
-          Stok motor bekas dari dealer dan iklan pengguna akan tampil terpisah.
-          Sementara itu, motor baru tetap bisa dilihat dari katalog.
-        </span>
-        <button class="theta-outline-button" type="button" @click="segment = 0">Lihat motor baru</button>
+      <p v-if="mokasError" class="alert">{{ mokasError }}</p>
+
+      <div v-if="mokasBrands.length" class="store-filter mokas-filter" role="tablist" aria-label="Filter brand">
+        <button
+          type="button"
+          class="store-chip"
+          :class="{ active: mokasBrand === null }"
+          @click="mokasBrand = null"
+        >
+          Semua
+        </button>
+        <button
+          v-for="brand in mokasBrands"
+          :key="brand.nama"
+          type="button"
+          class="store-chip"
+          :class="{ active: mokasBrand === brand.nama }"
+          @click="mokasBrand = brand.nama"
+        >
+          {{ brand.nama }}
+          <span class="store-chip-count">{{ brand.total }}</span>
+        </button>
       </div>
+
+      <div v-if="mokasTahun.min !== null" class="mokas-year">
+        <div class="mokas-year-head">
+          <span>Tahun</span>
+          <strong>
+            {{ mokasTahunMin <= mokasTahun.min ? 'Semua tahun' : `${mokasTahunMin} ke atas` }}
+          </strong>
+        </div>
+        <input
+          v-model.number="mokasTahunMin"
+          class="store-range"
+          type="range"
+          :min="mokasTahun.min"
+          :max="mokasTahun.maks"
+          step="1"
+          aria-label="Tahun minimum"
+        />
+        <div class="mokas-year-labels">
+          <span>{{ mokasTahun.min }}</span>
+          <span>{{ mokasTahun.maks }}</span>
+        </div>
+      </div>
+
+      <p v-if="mokasFetching" class="mokas-fetching">
+        <span class="mokas-dot" aria-hidden="true"></span> Mengambil data motor bekas...
+      </p>
+
+      <div v-if="mokasLoading" class="theta-loading">Memuat motor bekas...</div>
+
+      <template v-else>
+        <section v-if="mokas.length" class="store-grid" :class="{ 'is-loading': mokasFetching }">
+          <button
+            v-for="unit in mokas"
+            :key="unit.id"
+            type="button"
+            class="store-card"
+            @click="openMokas(unit)"
+          >
+            <span class="store-thumb">
+              <img v-if="unit.gambar" :src="unit.gambar" :alt="unit.nama" loading="lazy" />
+              <Bike v-else :size="26" :stroke-width="1.6" />
+            </span>
+            <span class="store-card-body">
+              <strong class="store-name">{{ unit.nama }}</strong>
+              <span class="store-price" :class="{ muted: !unit.harga_tersedia }">
+                {{ unit.harga_tersedia ? formatPrice(unit.harga) : 'Hubungi dealer' }}
+              </span>
+              <span class="store-meta">
+                <span class="store-badge">{{ unit.merek || '—' }}</span>
+                <span class="store-stock">{{ unit.tahun || '—' }} · {{ unit.warna || 'Warna tidak dicatat' }}</span>
+                <span v-if="formatKm(unit.km)" class="store-stock">{{ formatKm(unit.km) }}</span>
+              </span>
+            </span>
+          </button>
+        </section>
+
+        <div v-else class="theta-empty-card theta-used-card">
+          <Bike :size="30" />
+          <strong>Tidak ada unit yang cocok</strong>
+          <span>Coba ganti brand atau turunkan batas tahun.</span>
+          <button
+            class="theta-outline-button"
+            type="button"
+            @click="mokasBrand = null; mokasTahunMin = mokasTahun.min"
+          >
+            Reset filter
+          </button>
+        </div>
+      </template>
     </template>
 
     <div v-if="showFilter" class="catalog-sheet-backdrop" @click.self="showFilter = false">

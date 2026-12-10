@@ -34,6 +34,7 @@ Route::group([
         Route::crud('accessory', 'AccessoryCrudController');
         Route::crud('apparel', 'ApparelCrudController');
         Route::crud('apparel-category', 'ApparelCategoryCrudController');
+        Route::crud('mokas-listing', 'MokasListingCrudController');
     });
 
     Route::group([

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CheckCircle2, Minus, Package, Plus, ShoppingBag, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
@@ -95,6 +95,11 @@ function backToList() {
 }
 
 onMounted(load)
+
+// Muat ulang kalau id berubah tanpa keluar halaman.
+watch(accessoryId, (value) => {
+  if (value) load()
+})
 </script>
 
 <template>
