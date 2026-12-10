@@ -49,7 +49,11 @@ class MokasService
         $secret = config('services.mokas_list.secret');
 
         if (empty($url) || empty($secret)) {
-            Log::warning('Konfigurasi API mokas belum lengkap.');
+            Log::warning('Konfigurasi API mokas belum lengkap.', [
+                'url_terisi' => !empty($url),
+                'secret_terisi' => !empty($secret),
+                'config_tercache' => app()->configurationIsCached(),
+            ]);
             return null;
         }
 
