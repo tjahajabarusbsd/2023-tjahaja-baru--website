@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ChevronRight, Shirt } from 'lucide-vue-next'
+import { ChevronRight, ExternalLink, Shirt } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 
@@ -113,6 +113,19 @@ onMounted(load)
           Lihat semua apparel <ChevronRight :size="15" />
         </button>
       </div>
+
+      <a
+        class="store-more"
+        href="https://www.yamaha-motor.co.id/part-accessories/apparel/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span class="store-more-copy">
+          <strong>Tidak ada di daftar?</strong>
+          <span>Katalog ini masih contoh. Lihat koleksi apparel resmi Yamaha selengkapnya di situs resmi.</span>
+        </span>
+        <span class="store-more-link">Cek katalog resmi <ExternalLink :size="14" /></span>
+      </a>
     </template>
   </AppShell>
 </template>

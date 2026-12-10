@@ -6461,14 +6461,21 @@ a {
 }
 
 .store-thumb {
+  position: relative;
   display: grid;
   height: 108px;
+  overflow: hidden;
   place-items: center;
   background: #f4f6fa;
   color: #b4bfd0;
 }
 
+/* Gambar diposisikan absolut: height: 100% biasa tidak selalu dihitung
+   sebagai 108px karena thumb ini grid dengan place-items: center. */
 .store-thumb img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -6530,12 +6537,64 @@ a {
   margin-top: 4px;
 }
 
+/* Tautan keluar ke katalog resmi Yamaha (aksesoris & apparel) */
+.store-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 14px;
+  padding: 13px 14px;
+  border: 1px dashed #c9d2e2;
+  border-radius: 13px;
+  background: #fbfcfe;
+  text-decoration: none;
+}
+
+.store-more:active {
+  background: #f1f5fc;
+}
+
+.store-more-copy {
+  min-width: 0;
+  flex: 1 1 190px;
+}
+
+.store-more-copy strong {
+  display: block;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.store-more-copy > span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.store-more-link {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* ---------- Detail aksesoris ---------- */
 
 .store-hero {
   position: relative;
   display: grid;
   height: 190px;
+  overflow: hidden;
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -6544,6 +6603,9 @@ a {
 }
 
 .store-hero img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   border-radius: 15px;

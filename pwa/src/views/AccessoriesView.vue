@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ChevronRight, Package, X } from 'lucide-vue-next'
+import { ChevronRight, ExternalLink, Package, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 import { session } from '../lib/session'
@@ -155,6 +155,19 @@ onMounted(async () => {
           Lihat semua aksesoris <ChevronRight :size="15" />
         </button>
       </div>
+
+      <a
+        class="store-more"
+        href="https://www.yamaha-motor.co.id/part-accessories/accessories/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span class="store-more-copy">
+          <strong>Tidak ada di daftar?</strong>
+          <span>Katalog ini masih contoh. Lihat koleksi aksesoris resmi Yamaha selengkapnya di situs resmi.</span>
+        </span>
+        <span class="store-more-link">Cek katalog resmi <ExternalLink :size="14" /></span>
+      </a>
     </template>
   </AppShell>
 </template>
