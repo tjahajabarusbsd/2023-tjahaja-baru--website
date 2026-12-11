@@ -460,7 +460,7 @@ Error yang harus jelas: 409 struk duplikat, 422 struk kedaluwarsa/menu kosong/ra
 | T1 — skema, model, config, seed | **Selesai** | Migrasi `2026_12_11_1000xx`, model `CulinaryPlace/MenuItem/Review/ReviewMenu`, `config/culinary.php`, feature flag `theta_kuliner`, `CulinaryDemoSeeder` |
 | T2 — API baca | **Selesai** | `CulinaryService`, `Support\Geo`, `Api\v1\CulinaryController`; 5 endpoint publik hidup. Cache server ditunda ke T5 (baru berguna setelah ada invalidasi saat moderasi) |
 | T3 — PWA daftar & detail | **Selesai** | `CulinaryView.vue` (segmen Menu/Rumah Makan, chip jenis, 6 urutan, muat lebih banyak), `CulinaryPlaceView.vue` (aspek, menu+harga, ulasan, link Maps), `lib/geo.js` (cache 5 menit + fallback Padang). Tombol `+` dan CTA ulas masih placeholder sampai T6 |
-| T4 — API ulasan | Belum | |
+| T4 — API ulasan | **Selesai** | `CulinaryReviewService` + `Api\v1\CulinaryReviewController`: POST multipart (struk privat, hash unik, maks 5 menu, batas 5 ulasan/hari, throttle 20/jam), GET `/culinary/reviews/mine`. Teruji: 201/409/422/403/429/401 |
 | T5 — admin moderasi + Point | Belum | |
 | T6 — form ulasan PWA + "Ulasan Saya" | Belum | |
 | T7 — OCR, rute, importer CSV | Belum | |

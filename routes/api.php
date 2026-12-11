@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\v1\BprCreditApplicationController;
 use App\Http\Controllers\Api\v1\CheckinController;
 use App\Http\Controllers\Api\v1\CreditSimulationController;
 use App\Http\Controllers\Api\v1\CulinaryController;
+use App\Http\Controllers\Api\v1\CulinaryReviewController;
 use App\Http\Controllers\Api\v1\DealerController;
 use App\Http\Controllers\Api\v1\EventController;
 use App\Http\Controllers\Api\v1\LoyaltyTierController;
@@ -141,6 +142,11 @@ Route::prefix('v1')->group(function () {
         // Iklan motor bekas dari pengguna (form "Pasang iklan")
         Route::get('/mokas-ads/mine', [MokasAdController::class, 'mine']);
         Route::post('/mokas-ads', [MokasAdController::class, 'store']);
+
+        // Ulasan kuliner berstruk (menunggu moderasi admin)
+        Route::get('/culinary/reviews/mine', [CulinaryReviewController::class, 'mine']);
+        Route::post('/culinary/reviews', [CulinaryReviewController::class, 'store'])
+            ->middleware(['feature:theta_kuliner', 'throttle:20,60,culinary-review']);
 
         // Booking Servis
         Route::get('/booking-servis/status', [BookingServiceController::class, 'index']);

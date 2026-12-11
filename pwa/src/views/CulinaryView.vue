@@ -310,6 +310,15 @@ onMounted(async () => {
   color: #fff;
 }
 
+/* Jarak antara segmen Menu/Rumah Makan dan baris chip jenis. */
+.theta-segmented {
+  margin-bottom: 14px;
+}
+
+.store-filter {
+  margin-top: 0;
+}
+
 .culinary-sort {
   display: flex;
   align-items: center;

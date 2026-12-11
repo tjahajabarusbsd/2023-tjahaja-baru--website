@@ -72,7 +72,7 @@ class CulinaryReview extends Model
 
     public function menus()
     {
-        return $this->hasMany(CulinaryReviewMenu::class, 'review_id');
+        return $this->hasMany(CulinaryReviewMenu::class, 'review_id')->orderBy('id');
     }
 
     public function moderator()
@@ -109,7 +109,7 @@ class CulinaryReview extends Model
      */
     public function pointEstimate(): int
     {
-        $menus = $this->menus()->get();
+        $menus = $this->relationLoaded('menus') ? $this->menus : $this->menus()->get();
         $count = $menus->count();
 
         if ($count === 0) {
