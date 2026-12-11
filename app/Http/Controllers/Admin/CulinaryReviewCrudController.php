@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Requests\CulinaryReviewRequest;
 use App\Models\CulinaryReview;
+use App\Services\CulinaryModerationService;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 use Illuminate\Support\Facades\Storage;
@@ -130,6 +131,30 @@ class CulinaryReviewCrudController extends CrudController
         CRUD::column('points_awarded')->label('Point diberikan');
         CRUD::column('moderated_at')->type('datetime')->label('Dimoderasi');
         CRUD::column('reject_reason')->label('Alasan penolakan');
+    }
+
+    /**
+     * Pastikan ulasan yang sudah disetujui tetapi belum punya Point
+     * (mis. sisa kegagalan moderasi sebelumnya) diproses ulang saat disimpan.
+     */
+    public function update($id)
+    {
+        $response = parent::update($id);
+
+        $review = CulinaryReview::find($id);
+
+        if ($review && $review->status === 'approved' && (int) $review->points_awarded <= 0) {
+            try {
+                app(CulinaryModerationService::class)->approve($review);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Gagal memproses ulasan kuliner yang disetujui', [
+                    'review_id' => $review->id,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $response;
     }
 
     /** Menyajikan foto struk dari disk privat. */

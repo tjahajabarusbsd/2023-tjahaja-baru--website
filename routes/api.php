@@ -96,6 +96,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/culinary/places/{id}/reviews', [CulinaryController::class, 'placeReviews'])->whereNumber('id');
         Route::get('/culinary/menus', [CulinaryController::class, 'menus']);
         Route::get('/culinary/types', [CulinaryController::class, 'types']);
+        Route::get('/culinary/map-resolve', [CulinaryController::class, 'resolveMapLink'])
+            ->middleware('throttle:20,1,culinary-map-resolve');
 
         // Simulasi Kredit (publik, tidak perlu login)
         Route::prefix('credit-simulation')->group(function () {

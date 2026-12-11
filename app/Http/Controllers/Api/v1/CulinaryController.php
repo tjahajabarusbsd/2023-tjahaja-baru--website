@@ -146,6 +146,116 @@ class CulinaryController extends Controller
         );
     }
 
+    /**
+     * GET /api/v1/culinary/map-resolve?url=...
+     *
+     * Mengubah link Google Maps (termasuk link pendek maps.app.goo.gl)
+     * atau teks "lat, lng" menjadi koordinat. Dipakai form ulasan untuk
+     * tempat lokal yang belum terdaftar di OpenStreetMap.
+     */
+    public function resolveMapLink(Request $request): JsonResponse
+    {
+        $request->validate([
+            'url' => ['required', 'string', 'max:500'],
+        ], [
+            'url.required' => 'Tempel link Google Maps atau koordinat terlebih dahulu.',
+        ]);
+
+        $input = trim((string) $request->query('url'));
+
+        $parsed = $this->parseMapCoordinates($input);
+        if ($parsed) {
+            return ApiResponse::success('Koordinat ditemukan', $parsed + [
+                'maps_url' => CulinaryPlace::mapsUrlFor($parsed['lat'], $parsed['lng']),
+            ]);
+        }
+
+        $url = str_starts_with($input, 'http') ? $input : 'https://' . $input;
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        $allowed = in_array($host, [
+            'maps.app.goo.gl', 'goo.gl', 'maps.google.com', 'www.google.com',
+            'google.com', 'maps.google.co.id', 'www.google.co.id', 'google.co.id',
+        ], true) || str_ends_with($host, '.google.com') || str_ends_with($host, '.google.co.id');
+
+        if (! $allowed) {
+            return ApiResponse::error(
+                'Tautan harus berupa link Google Maps atau teks "lat, lng".',
+                422
+            );
+        }
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::timeout(8)
+                ->withOptions([
+                    'allow_redirects' => [
+                        'max' => 5,
+                        'strict' => false,
+                        'referer' => false,
+                        'protocols' => ['https'],
+                    ],
+                ])
+                ->get($url);
+
+            $finalUrl = (string) ($response->effectiveUri() ?? $url);
+            $parsed = $this->parseMapCoordinates($finalUrl)
+                ?? $this->parseMapCoordinates($response->body());
+        } catch (\Throwable $e) {
+            return ApiResponse::error('Tautan tidak bisa dibuka. Salin koordinat dari Google Maps.', 422);
+        }
+
+        $finalHost = strtolower((string) parse_url($finalUrl, PHP_URL_HOST));
+        if ($parsed && ! (str_ends_with($finalHost, 'google.com') || str_ends_with($finalHost, 'google.co.id') || $finalHost === 'goo.gl')) {
+            return ApiResponse::error('Tautan tidak valid.', 422);
+        }
+
+        if (! $parsed) {
+            return ApiResponse::error(
+                'Tautan tidak memuat koordinat. Buka link di Google Maps, lalu salin angka "lat, lng".',
+                422
+            );
+        }
+
+        return ApiResponse::success('Koordinat ditemukan', $parsed + [
+            'maps_url' => CulinaryPlace::mapsUrlFor($parsed['lat'], $parsed['lng']),
+        ]);
+    }
+
+    /**
+     * @return array{lat: float, lng: float, name: ?string}|null
+     */
+    private function parseMapCoordinates(string $text): ?array
+    {
+        $patterns = [
+            '/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/',
+            '/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/',
+            '/[?&](?:q|ll|query|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/i',
+            '/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/',
+        ];
+
+        foreach ($patterns as $pattern) {
+            if (! preg_match($pattern, $text, $matches)) {
+                continue;
+            }
+
+            $lat = (float) $matches[1];
+            $lng = (float) $matches[2];
+
+            if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
+                continue;
+            }
+
+            $name = null;
+            if (preg_match('#/place/([^/@?]+)#', $text, $nameMatch)) {
+                $name = trim(urldecode(str_replace('+', ' ', $nameMatch[1])));
+            }
+
+            return ['lat' => $lat, 'lng' => $lng, 'name' => $name];
+        }
+
+        return null;
+    }
+
     private function filters(Request $request, bool $withSearch = true): array
     {
         $rules = [

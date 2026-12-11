@@ -2,8 +2,9 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { MapPin, Search, X } from 'lucide-vue-next'
-import { PADANG_CENTER } from '../lib/geo'
+import { Crosshair, Link2, MapPin, Search, X } from 'lucide-vue-next'
+import { PADANG_CENTER, getPosition } from '../lib/geo'
+import { api } from '../lib/api'
 
 const props = defineProps({
   initialLat: { type: Number, default: null },
@@ -15,16 +16,40 @@ const emit = defineEmits(['close', 'select'])
 
 const mapEl = ref(null)
 const query = ref(props.initialName)
+const linkInput = ref('')
 const results = ref([])
 const searching = ref(false)
+const locating = ref(false)
+const resolving = ref(false)
 const error = ref('')
+const userPos = ref(null)
 const selected = ref(props.initialLat !== null && props.initialLng !== null
   ? { lat: props.initialLat, lng: props.initialLng, address: '' }
   : null)
 
 let map = null
 let marker = null
-let searchTimer = null
+let userMarker = null
+let accuracyCircle = null
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const r = 6371
+  const dLat = (lat2 - lat1) * Math.PI / 180
+  const dLng = (lng2 - lng1) * Math.PI / 180
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
+  return r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+function fmtDistance(km) {
+  if (km === null || km === undefined) return ''
+  if (km < 1) return `${Math.round(km * 1000)} m`
+  return `${Number(km).toFixed(1).replace('.', ',')} km`
+}
+
+function center() {
+  return userPos.value || PADANG_CENTER
+}
 
 function setMarker(lat, lng, address = '') {
   selected.value = { lat, lng, address }
@@ -44,6 +69,83 @@ function setMarker(lat, lng, address = '') {
   map?.setView([lat, lng], Math.max(map.getZoom(), 15))
 }
 
+function showUser(lat, lng) {
+  userPos.value = { lat, lng }
+
+  if (!map) return
+
+  if (userMarker) {
+    userMarker.setLatLng([lat, lng])
+    accuracyCircle?.setLatLng([lat, lng])
+    return
+  }
+
+  userMarker = L.circleMarker([lat, lng], {
+    radius: 8,
+    color: '#1442c8',
+    fillColor: '#1442c8',
+    fillOpacity: 0.9,
+    weight: 3,
+  }).addTo(map).bindTooltip('Lokasi kamu')
+
+  accuracyCircle = L.circle([lat, lng], {
+    radius: 60,
+    color: '#1442c8',
+    fillColor: '#1442c8',
+    fillOpacity: 0.08,
+    weight: 0,
+  }).addTo(map)
+}
+
+function lokasiSaya(pindah = true) {
+  if (!navigator.geolocation || locating.value) return
+
+  locating.value = true
+  error.value = ''
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      locating.value = false
+      const { latitude, longitude } = position.coords
+      showUser(latitude, longitude)
+      if (pindah) map?.setView([latitude, longitude], 16)
+    },
+    () => {
+      locating.value = false
+      error.value = 'Lokasi tidak terbaca. Izinkan GPS di browser, atau ketuk peta / tempel link Google Maps.'
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
+  )
+}
+
+function parseLocalCoordinates(text) {
+  const patterns = [
+    /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+    /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
+    /[?&](?:q|ll|query|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/i,
+    /^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/,
+  ]
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern)
+    if (!match) continue
+
+    const lat = Number(match[1])
+    const lng = Number(match[2])
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) continue
+
+    const nameMatch = text.match(/\/place\/([^/@?]+)/)
+
+    return {
+      lat,
+      lng,
+      name: nameMatch ? decodeURIComponent(nameMatch[1].replace(/\+/g, ' ')) : '',
+    }
+  }
+
+  return null
+}
+
 async function cari() {
   const term = query.value.trim()
   if (term.length < 3) {
@@ -56,13 +158,20 @@ async function cari() {
   results.value = []
 
   try {
+    const base = center()
+    const dLat = 0.4
+    const dLng = 0.4
     const params = new URLSearchParams({
       format: 'jsonv2',
       q: term,
-      limit: '6',
+      limit: '8',
       countrycodes: 'id',
+      dedupe: '1',
       'accept-language': 'id',
+      viewbox: `${base.lng - dLng},${base.lat + dLat},${base.lng + dLng},${base.lat - dLat}`,
+      bounded: '0',
     })
+
     const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
       headers: { Accept: 'application/json' },
     })
@@ -70,15 +179,25 @@ async function cari() {
     if (!response.ok) throw new Error('Pencarian gagal')
 
     const payload = await response.json()
-    results.value = (Array.isArray(payload) ? payload : []).map((row) => ({
-      name: row.display_name,
-      lat: Number(row.lat),
-      lng: Number(row.lon),
-    }))
+    const rows = (Array.isArray(payload) ? payload : []).map((row) => {
+      const lat = Number(row.lat)
+      const lng = Number(row.lon)
+      return {
+        name: row.display_name,
+        shortName: row.name || String(row.display_name).split(',')[0],
+        lat,
+        lng,
+        distance: haversine(base.lat, base.lng, lat, lng),
+      }
+    })
 
-    if (!results.value.length) error.value = 'Tempat tidak ditemukan. Coba kata kunci lain atau ketuk peta.'
+    results.value = rows.sort((a, b) => a.distance - b.distance).slice(0, 6)
+
+    if (!results.value.length) {
+      error.value = 'Tempat tidak ada di OpenStreetMap. Ketuk lokasi langsung di peta, atau tempel link Google Maps di bawah.'
+    }
   } catch {
-    error.value = 'Pencarian peta sedang tidak tersedia. Ketuk lokasi langsung di peta.'
+    error.value = 'Pencarian peta sedang tidak tersedia. Ketuk lokasi langsung di peta atau tempel link Google Maps.'
   } finally {
     searching.value = false
   }
@@ -87,6 +206,47 @@ async function cari() {
 function pilihHasil(row) {
   setMarker(row.lat, row.lng, row.name)
   results.value = []
+}
+
+function pilihLokasiMap(event) {
+  setMarker(event.latlng.lat, event.latlng.lng)
+  error.value = ''
+}
+
+async function ambilDariLink() {
+  const text = linkInput.value.trim()
+  if (!text) {
+    error.value = 'Tempel link Google Maps atau angka "lat, lng".'
+    return
+  }
+
+  const local = parseLocalCoordinates(text)
+  if (local) {
+    setMarker(local.lat, local.lng, local.name)
+    linkInput.value = ''
+    error.value = ''
+    return
+  }
+
+  resolving.value = true
+  error.value = ''
+
+  try {
+    const response = await api('/culinary/map-resolve', {
+      auth: false,
+      query: { url: text },
+    })
+    const data = response.data || {}
+
+    if (!data.lat || !data.lng) throw new Error('Koordinat tidak ditemukan')
+
+    setMarker(Number(data.lat), Number(data.lng), data.name || '')
+    linkInput.value = ''
+  } catch (err) {
+    error.value = err?.message || 'Link tidak memuat koordinat. Salin angka "lat, lng" dari Google Maps.'
+  } finally {
+    resolving.value = false
+  }
 }
 
 function konfirmasi() {
@@ -102,10 +262,17 @@ function konfirmasi() {
   })
 }
 
-onMounted(() => {
+onMounted(async () => {
+  const position = await getPosition()
+  const isFallback = !position || position.isFallback
+
+  if (!isFallback) {
+    userPos.value = { lat: position.lat, lng: position.lng }
+  }
+
   map = L.map(mapEl.value, {
-    center: [props.initialLat ?? PADANG_CENTER.lat, props.initialLng ?? PADANG_CENTER.lng],
-    zoom: 14,
+    center: [selected.value?.lat ?? center().lat, selected.value?.lng ?? center().lng],
+    zoom: selected.value ? 16 : 14,
     zoomControl: true,
   })
 
@@ -114,17 +281,20 @@ onMounted(() => {
     attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map)
 
-  map.on('click', (event) => {
-    const { lat, lng } = event.latlng
-    setMarker(lat, lng)
-    error.value = ''
-  })
+  map.on('click', pilihLokasiMap)
+
+  if (userPos.value) {
+    showUser(userPos.value.lat, userPos.value.lng)
+    if (!selected.value) map.setView([userPos.value.lat, userPos.value.lng], 15)
+  }
 
   if (selected.value) setMarker(selected.value.lat, selected.value.lng)
+
+  // Minta GPS presisi sekali saat peta dibuka.
+  if (!isFallback) lokasiSaya(false)
 })
 
 onBeforeUnmount(() => {
-  clearTimeout(searchTimer)
   map?.remove()
   map = null
 })
@@ -136,7 +306,7 @@ onBeforeUnmount(() => {
       <div class="place-map-head">
         <div>
           <h2>Cari lokasi tempat</h2>
-          <p>Gunakan nama tempat atau ketuk peta.</p>
+          <p>Cari nama tempat, ketuk peta, atau tempel link Google Maps.</p>
         </div>
         <button type="button" aria-label="Tutup" @click="emit('close')"><X :size="19" /></button>
       </div>
@@ -157,12 +327,44 @@ onBeforeUnmount(() => {
         <li v-for="(row, index) in results" :key="index">
           <button type="button" @click="pilihHasil(row)">
             <MapPin :size="14" />
-            <span>{{ row.name }}</span>
+            <span>
+              <strong>{{ row.shortName }}</strong>
+              <small>{{ fmtDistance(row.distance) }} · {{ row.name }}</small>
+            </span>
+            <em v-if="row.distance > 50">jauh</em>
           </button>
         </li>
       </ul>
 
-      <div ref="mapEl" class="place-map-canvas"></div>
+      <div class="place-map-canvas-wrap">
+        <div ref="mapEl" class="place-map-canvas"></div>
+        <button type="button" class="place-map-locate" :disabled="locating" @click="lokasiSaya(true)">
+          <Crosshair :size="15" /> {{ locating ? 'Mencari...' : 'Lokasi saya' }}
+        </button>
+      </div>
+
+      <div class="place-map-link">
+        <Link2 :size="16" />
+        <input
+          v-model="linkInput"
+          type="text"
+          placeholder="Tempel link Google Maps atau lat, lng"
+          aria-label="Link Google Maps"
+          @keyup.enter="ambilDariLink"
+        >
+        <button type="button" :disabled="resolving" @click="ambilDariLink">
+          {{ resolving ? '...' : 'Ambil' }}
+        </button>
+      </div>
+
+      <p class="place-map-hint">
+        Pencarian memakai OpenStreetMap. Banyak tempat lokal belum terdaftar di sana — kalau tidak ketemu,
+        buka tempatnya di Google Maps → Bagikan → Salin link, lalu tempel di kolom atas.
+      </p>
+
+      <p v-if="selected" class="place-map-selected">
+        Titik dipilih: {{ selected.lat.toFixed(5) }}, {{ selected.lng.toFixed(5) }}
+      </p>
 
       <p v-if="error" class="place-map-error">{{ error }}</p>
 
@@ -227,11 +429,12 @@ onBeforeUnmount(() => {
   color: var(--text);
 }
 
-.place-map-search {
+.place-map-search,
+.place-map-link {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 12px 0 8px;
+  margin-top: 10px;
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -239,7 +442,8 @@ onBeforeUnmount(() => {
   color: var(--muted);
 }
 
-.place-map-search input {
+.place-map-search input,
+.place-map-link input {
   min-width: 0;
   flex: 1;
   height: 42px;
@@ -250,7 +454,8 @@ onBeforeUnmount(() => {
   outline: none;
 }
 
-.place-map-search button {
+.place-map-search button,
+.place-map-link button {
   flex: 0 0 auto;
   padding: 7px 12px;
   border: 0;
@@ -262,7 +467,7 @@ onBeforeUnmount(() => {
 }
 
 .place-map-results {
-  margin: 0 0 8px;
+  margin: 8px 0 0;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -296,11 +501,78 @@ onBeforeUnmount(() => {
   color: var(--accent);
 }
 
+.place-map-results span {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.place-map-results strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.place-map-results small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.place-map-results em {
+  flex: 0 0 auto;
+  border-radius: 5px;
+  background: #fff3e6;
+  padding: 1px 5px;
+  color: #8a4b0b;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.place-map-canvas-wrap {
+  position: relative;
+  margin-top: 10px;
+}
+
 .place-map-canvas {
   height: 240px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
+}
+
+.place-map-locate {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(15, 27, 45, 0.18);
+}
+
+.place-map-hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.place-map-selected {
+  margin: 6px 0 0;
+  color: var(--success);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .place-map-error {

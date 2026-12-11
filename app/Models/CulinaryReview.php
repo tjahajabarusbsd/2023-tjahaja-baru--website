@@ -77,7 +77,7 @@ class CulinaryReview extends Model
 
     public function moderator()
     {
-        return $this->belongsTo(Staff::class, 'moderated_by');
+        return $this->belongsTo(\App\User::class, 'moderated_by');
     }
 
     public function scopeApproved(Builder $query): Builder

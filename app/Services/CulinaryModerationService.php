@@ -99,10 +99,18 @@ class CulinaryModerationService
     {
         $adminId = function_exists('backpack_user') ? optional(backpack_user())->getKey() : null;
 
-        $review->forceFill([
-            'moderated_at' => now(),
-            'moderated_by' => $adminId,
-        ])->saveQuietly();
+        try {
+            $review->forceFill([
+                'moderated_at' => now(),
+                'moderated_by' => $adminId,
+            ])->saveQuietly();
+        } catch (\Throwable $e) {
+            // Jejak moderator tidak boleh menggagalkan approve/reject.
+            \Illuminate\Support\Facades\Log::warning('Gagal mencatat moderator ulasan kuliner', [
+                'review_id' => $review->id,
+                'message' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
