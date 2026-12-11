@@ -30,5 +30,13 @@ class FeatureStatusSeeder extends Seeder
                 'is_active' => true,
             ]
         );
+
+        FeatureStatus::firstOrCreate(
+            ['key' => 'theta_kuliner'],
+            [
+                'label' => 'Kuliner THETA',
+                'is_active' => true,
+            ]
+        );
     }
 }

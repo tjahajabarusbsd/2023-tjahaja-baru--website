@@ -38,6 +38,11 @@ return [
             'label' => 'Hadir event',
             'points' => 100,
         ],
+        'culinary_review' => [
+            'label' => 'Ulasan kuliner berstruk',
+            // Dinamis: 50 + 10 per menu tambahan + 10 per foto + 10 ulasan tempat.
+            'points' => null,
+        ],
     ],
 
     /*
