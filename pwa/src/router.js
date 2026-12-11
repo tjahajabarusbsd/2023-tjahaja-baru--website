@@ -15,6 +15,8 @@ import CashierScan from './views/CashierScan.vue'
 import CashierHistory from './views/CashierHistory.vue'
 import AccountView from './views/AccountView.vue'
 import ComingSoonView from './views/ComingSoonView.vue'
+import CulinaryView from './views/CulinaryView.vue'
+import CulinaryPlaceView from './views/CulinaryPlaceView.vue'
 import MotorView from './views/MotorView.vue'
 import MyMotorView from './views/MyMotorView.vue'
 import AddMotorView from './views/AddMotorView.vue'
@@ -75,7 +77,8 @@ const router = createRouter({
     { path: '/consumer/motor-bekas/pasang-iklan', name: 'consumer-mokas-ad', component: PasangIklanMokasView, meta: { role: 'consumer' } },
     { path: '/consumer/motor-bekas/:id', name: 'consumer-mokas-detail', component: MokasDetailView },
     { path: '/consumer/komunitas', name: 'consumer-komunitas', component: ComingSoonView, meta: { title: 'Komunitas', headline: 'Komunitas THETA segera hadir' } },
-    { path: '/consumer/kuliner', name: 'consumer-kuliner', component: ComingSoonView, meta: { title: 'Kuliner', headline: 'Kuliner THETA segera hadir' } },
+    { path: '/consumer/kuliner', name: 'consumer-kuliner', component: CulinaryView, meta: { title: 'Kuliner' } },
+    { path: '/consumer/kuliner/tempat/:id', name: 'consumer-culinary-place', component: CulinaryPlaceView },
     { path: '/consumer/soon', name: 'consumer-soon', component: ComingSoonView },
     { path: '/account', name: 'account', component: AccountView },
     { path: '/account/point', name: 'account-point', component: PointView, meta: { role: 'consumer' } },
