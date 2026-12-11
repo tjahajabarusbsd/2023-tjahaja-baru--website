@@ -204,6 +204,75 @@ class PointService
         return DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
     }
 
+    /**
+     * Membatalkan Point yang sudah diberikan (mis. ulasan palsu dihapus).
+     * Saldo dipotong maksimal sebesar saldo yang ada; lifetime ikut dikoreksi.
+     */
+    public function reverse(UserPublic $user, int $points, array $options = []): array
+    {
+        if ($points <= 0) {
+            return ['reversed' => 0, 'duplicate' => false, 'balance' => $this->balance($user)];
+        }
+
+        $run = function () use ($user, $points, $options) {
+            $idempotencyKey = $options['idempotency_key'] ?? null;
+
+            if ($idempotencyKey && PointTransaction::where('idempotency_key', $idempotencyKey)->exists()) {
+                return ['reversed' => 0, 'duplicate' => true, 'balance' => $this->balance($user)];
+            }
+
+            /** @var UserPublicProfile|null $profile */
+            $profile = UserPublicProfile::where('user_public_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $profile) {
+                throw new \RuntimeException('Profil pengguna tidak ditemukan', 404);
+            }
+
+            $actual = min($points, max(0, (int) $profile->total_points));
+
+            if ($actual <= 0) {
+                return ['reversed' => 0, 'duplicate' => false, 'balance' => 0];
+            }
+
+            $source = $options['source'] ?? null;
+
+            $transaction = PointTransaction::create([
+                'user_public_id' => $user->id,
+                'type' => 'adjustment',
+                'status' => 'active',
+                'points' => -$actual,
+                'rule_key' => $options['rule_key'] ?? 'adjustment',
+                'source_type' => $source ? get_class($source) : null,
+                'source_id' => $source?->getKey(),
+                'merchant_id' => null,
+                'idempotency_key' => $idempotencyKey ?: $this->fallbackKey('adjustment', $user),
+                'count_toward_cap' => false,
+                'expires_at' => null,
+                'note' => $options['title'] ?? null,
+            ]);
+
+            $profile->decrement('total_points', $actual);
+            $profile->decrement('lifetime_points', $actual);
+
+            ActivityLog::create([
+                'user_public_id' => $user->id,
+                'source_type' => PointTransaction::class,
+                'source_id' => $transaction->id,
+                'type' => $options['activity_type'] ?? 'Penyesuaian',
+                'title' => $options['title'] ?? 'Pembatalan Point',
+                'description' => $options['note'] ?? null,
+                'points' => -$actual,
+                'activity_date' => now(),
+            ]);
+
+            return ['reversed' => $actual, 'duplicate' => false, 'balance' => $this->balance($user)];
+        };
+
+        return DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
+    }
+
     public function balance(UserPublic $user): int
     {
         return (int) UserPublicProfile::where('user_public_id', $user->id)

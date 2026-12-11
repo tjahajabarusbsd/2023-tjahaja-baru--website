@@ -149,4 +149,48 @@ class CulinaryPlace extends Model
 
         return $colors[($this->id - 1) % count($colors)];
     }
+
+    /** Hitung ulang cache aspek & jumlah ulasan dari ulasan approved. */
+    public function refreshRatings(): void
+    {
+        $reviews = $this->reviews()->where('status', 'approved')->get();
+
+        $aspect = function (string $key) use ($reviews) {
+            $values = $reviews
+                ->map(fn (CulinaryReview $review) => (int) (($review->place_ratings ?? [])[$key] ?? 0))
+                ->filter();
+
+            return $values->isNotEmpty() ? round($values->avg(), 2) : null;
+        };
+
+        $design = $aspect('design');
+        $service = $aspect('service');
+        $price = $aspect('price');
+        $available = array_values(array_filter([$design, $service, $price], fn ($v) => $v !== null));
+
+        $this->forceFill([
+            'rating_design' => $design,
+            'rating_service' => $service,
+            'rating_price' => $price,
+            'rating_avg' => $available ? round(array_sum($available) / count($available), 2) : 0,
+            'review_count' => $reviews->count(),
+            'last_review_at' => $reviews->max('created_at'),
+        ])->saveQuietly();
+    }
+
+    public function refreshMenuCount(): void
+    {
+        $this->forceFill([
+            'menu_count' => $this->menus()->where('is_active', true)->count(),
+        ])->saveQuietly();
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (CulinaryPlace $place) {
+            if ($place->latitude !== null && $place->longitude !== null && blank($place->maps_url)) {
+                $place->maps_url = self::mapsUrlFor((float) $place->latitude, (float) $place->longitude);
+            }
+        });
+    }
 }

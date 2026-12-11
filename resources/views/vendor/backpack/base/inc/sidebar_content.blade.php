@@ -81,6 +81,18 @@
             Peserta Event</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('qrcode') }}"><i class="nav-icon la la-qrcode"></i>
             QR Codes</a></li>
+
+    <li class="nav-item nav-dropdown">
+        <a class="nav-link nav-dropdown-toggle" href="#"><i class="nav-icon las la-utensils"></i> Kuliner</a>
+        <ul class="nav-dropdown-items">
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('culinary-place') }}"><i class="nav-icon las la-store"></i>
+                    Tempat Makan</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('culinary-menu') }}"><i class="nav-icon las la-book-open"></i>
+                    Menu</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('culinary-review') }}"><i class="nav-icon las la-star"></i>
+                    Ulasan &amp; Moderasi</a></li>
+        </ul>
+    </li>
 @endcan
 <li class="nav-item"><a class="nav-link" href="{{ backpack_url('qr-scan-log') }}"><i
             class="nav-icon la la-qrcode"></i>

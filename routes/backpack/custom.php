@@ -50,6 +50,12 @@ Route::group([
         Route::crud('merchant', 'MerchantCrudController');
         Route::crud('reward', 'RewardCrudController');
         Route::crud('qrcode', 'QrcodeCrudController');
+
+        // Kuliner: katalog tempat/menu + antrean moderasi ulasan berstruk
+        Route::crud('culinary-place', 'CulinaryPlaceCrudController');
+        Route::crud('culinary-menu', 'CulinaryMenuItemCrudController');
+        Route::crud('culinary-review', 'CulinaryReviewCrudController');
+        Route::get('culinary-review/{id}/receipt', 'CulinaryReviewCrudController@receipt')->whereNumber('id');
     });
     Route::crud('qr-scan-log', 'QrScanCrudController');
     Route::crud('feature-status', 'FeatureStatusCrudController');

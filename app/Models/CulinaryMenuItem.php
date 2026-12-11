@@ -53,6 +53,20 @@ class CulinaryMenuItem extends Model
         return trim($key);
     }
 
+    /** Hitung ulang peringkat menu dari ulasan approved. */
+    public function refreshRatings(): void
+    {
+        $rows = CulinaryReviewMenu::query()
+            ->where('menu_item_id', $this->id)
+            ->whereHas('review', fn ($query) => $query->where('status', 'approved'))
+            ->get();
+
+        $this->forceFill([
+            'rating_avg' => $rows->isNotEmpty() ? round($rows->avg('rating'), 2) : 0,
+            'review_count' => $rows->count(),
+        ])->saveQuietly();
+    }
+
     /** Isi name_key otomatis dari name bila belum diisi. */
     protected static function booted(): void
     {
@@ -61,5 +75,9 @@ class CulinaryMenuItem extends Model
                 $item->name_key = self::normalizeName($item->name);
             }
         });
+
+        // Jumlah menu di tempat selalu mengikuti isi katalog.
+        static::saved(fn (CulinaryMenuItem $item) => $item->place?->refreshMenuCount());
+        static::deleted(fn (CulinaryMenuItem $item) => $item->place?->refreshMenuCount());
     }
 }

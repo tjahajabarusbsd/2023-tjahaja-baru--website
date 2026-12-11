@@ -129,7 +129,16 @@ class CulinaryReview extends Model
 
     protected static function booted(): void
     {
+        static::updated(function (CulinaryReview $review) {
+            if ($review->wasChanged('status')) {
+                app(\App\Services\CulinaryModerationService::class)->handle($review);
+            }
+        });
+
         static::deleting(function (CulinaryReview $review) {
+            // Point yang sudah masuk dibatalkan lebih dulu (ulasan palsu dihapus).
+            app(\App\Services\CulinaryModerationService::class)->reverseIfAwarded($review);
+
             if (filled($review->receipt_path)) {
                 Storage::disk(config('culinary.receipt_disk', 'local'))->delete($review->receipt_path);
             }
