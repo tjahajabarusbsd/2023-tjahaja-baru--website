@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { MapPin } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 import { getPosition } from '../lib/geo'
 
 const route = useRoute()
+const router = useRouter()
 
 const place = ref(null)
 const menus = ref([])
@@ -14,9 +15,6 @@ const reviews = ref([])
 const reviewsTotal = ref(0)
 const loading = ref(true)
 const error = ref('')
-const notice = ref('')
-
-let noticeTimer = null
 
 const hasAspects = computed(() => (place.value?.aspects || []).some((aspect) => aspect.value !== null))
 
@@ -63,10 +61,8 @@ async function load() {
 }
 
 function openReviewForm() {
-  // Form ulasan berstruk dibangun pada tahap T6.
-  notice.value = 'Form ulasan berstruk segera hadir.'
-  clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => { notice.value = '' }, 4000)
+  if (!place.value) return
+  router.push({ name: 'consumer-culinary-review', query: { place: place.value.id } })
 }
 
 onMounted(load)
@@ -79,7 +75,6 @@ onMounted(load)
     :subtitle="subtitle"
     hide-nav
   >
-    <p v-if="notice" class="alert alert-warning">{{ notice }}</p>
     <p v-if="error" class="alert">{{ error }}</p>
 
     <div v-if="loading" class="theta-loading">Memuat tempat...</div>

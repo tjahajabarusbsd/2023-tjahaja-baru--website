@@ -462,7 +462,7 @@ Error yang harus jelas: 409 struk duplikat, 422 struk kedaluwarsa/menu kosong/ra
 | T3 — PWA daftar & detail | **Selesai** | `CulinaryView.vue` (segmen Menu/Rumah Makan, chip jenis, 6 urutan, muat lebih banyak), `CulinaryPlaceView.vue` (aspek, menu+harga, ulasan, link Maps), `lib/geo.js` (cache 5 menit + fallback Padang). Tombol `+` dan CTA ulas masih placeholder sampai T6 |
 | T4 — API ulasan | **Selesai** | `CulinaryReviewService` + `Api\v1\CulinaryReviewController`: POST multipart (struk privat, hash unik, maks 5 menu, batas 5 ulasan/hari, throttle 20/jam), GET `/culinary/reviews/mine`. Teruji: 201/409/422/403/429/401 |
 | T5 — admin moderasi + Point | **Selesai** | CRUD Backpack `culinary-place`, `culinary-menu`, `culinary-review` (sidebar Kuliner) + route foto struk privat. `CulinaryModerationService` + `PointService::reverse`: approve menyambung/membuat menu, menghitung ulang peringkat, memberi Point (idempotent); reject mengembalikan Point + notifikasi. Teruji siklus approve→reject→approve→hapus (saldo kembali 0) |
-| T6 — form ulasan PWA + "Ulasan Saya" | Belum | |
+| T6 — form ulasan PWA + "Ulasan Saya" | **Selesai** | `CulinaryReviewView.vue` (4 langkah, pencarian tempat+peta, struk, aspek, menu 1–5, ketentuan, estimasi Point, layar sukses), `MyCulinaryReviewsView.vue` (status + alasan tolak + Point), `StarRating.vue`, `PlaceMapPicker.vue`; tombol `+` dan CTA ulas sudah aktif; menu Akun → Ulasan Kuliner. Diuji ujung-ke-ujung di browser: submit 2 menu + 3 aspek → 201, estimasi 70 |
 | T7 — OCR, rute, importer CSV | Belum | |
 
 Data contoh lokal: `php artisan db:seed --class=CulinaryDemoSeeder` (7 tempat, 21 menu, jarak 0,5–2,6 km dari pusat Padang).

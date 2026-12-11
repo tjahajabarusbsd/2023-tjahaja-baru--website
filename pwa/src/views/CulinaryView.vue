@@ -21,9 +21,6 @@ const location = ref(null)
 const loading = ref(true)
 const loadingMore = ref(false)
 const error = ref('')
-const notice = ref('')
-
-let noticeTimer = null
 
 const sortOptions = [
   { value: 'dekat', label: 'Terdekat' },
@@ -168,10 +165,7 @@ function openPlace(id) {
 }
 
 function openReviewForm() {
-  // Form ulasan berstruk dibangun pada tahap T6.
-  notice.value = 'Form ulasan berstruk segera hadir.'
-  clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => { notice.value = '' }, 4000)
+  router.push({ name: 'consumer-culinary-review' })
 }
 
 onMounted(async () => {
@@ -193,7 +187,6 @@ onMounted(async () => {
       </button>
     </template>
 
-    <p v-if="notice" class="alert alert-warning">{{ notice }}</p>
     <p v-if="error" class="alert">{{ error }}</p>
 
     <div class="theta-segmented" role="tablist" aria-label="Jenis daftar kuliner">

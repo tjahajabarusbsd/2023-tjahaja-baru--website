@@ -17,6 +17,8 @@ import AccountView from './views/AccountView.vue'
 import ComingSoonView from './views/ComingSoonView.vue'
 import CulinaryView from './views/CulinaryView.vue'
 import CulinaryPlaceView from './views/CulinaryPlaceView.vue'
+import CulinaryReviewView from './views/CulinaryReviewView.vue'
+import MyCulinaryReviewsView from './views/MyCulinaryReviewsView.vue'
 import MotorView from './views/MotorView.vue'
 import MyMotorView from './views/MyMotorView.vue'
 import AddMotorView from './views/AddMotorView.vue'
@@ -79,9 +81,11 @@ const router = createRouter({
     { path: '/consumer/komunitas', name: 'consumer-komunitas', component: ComingSoonView, meta: { title: 'Komunitas', headline: 'Komunitas THETA segera hadir' } },
     { path: '/consumer/kuliner', name: 'consumer-kuliner', component: CulinaryView, meta: { title: 'Kuliner' } },
     { path: '/consumer/kuliner/tempat/:id', name: 'consumer-culinary-place', component: CulinaryPlaceView },
+    { path: '/consumer/kuliner/ulas', name: 'consumer-culinary-review', component: CulinaryReviewView, meta: { role: 'consumer' } },
     { path: '/consumer/soon', name: 'consumer-soon', component: ComingSoonView },
     { path: '/account', name: 'account', component: AccountView },
     { path: '/account/point', name: 'account-point', component: PointView, meta: { role: 'consumer' } },
+    { path: '/account/ulasan-kuliner', name: 'account-culinary-reviews', component: MyCulinaryReviewsView, meta: { role: 'consumer' } },
     { path: '/account/notifications', name: 'account-notifications', component: NotificationsView, meta: { role: 'consumer' } },
     { path: '/account/profile', name: 'account-profile', component: ProfileView, meta: { role: 'consumer' } },
     { path: '/account/settings', name: 'account-settings', component: SettingsView, meta: { role: 'consumer' } },

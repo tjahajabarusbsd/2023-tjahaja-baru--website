@@ -14,6 +14,7 @@ import {
   Sparkles,
   Ticket,
   UserRound,
+  UtensilsCrossed,
   X,
 } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
@@ -126,6 +127,11 @@ onMounted(load)
               <RouterLink class="account-menu-item" to="/consumer/motor-saya">
                 <span class="account-menu-icon blue"><Bike :size="20" /></span>
                 <span>Motor Saya</span>
+                <ChevronRight :size="18" />
+              </RouterLink>
+              <RouterLink class="account-menu-item" to="/account/ulasan-kuliner">
+                <span class="account-menu-icon green"><UtensilsCrossed :size="20" /></span>
+                <span>Ulasan Kuliner</span>
                 <ChevronRight :size="18" />
               </RouterLink>
               <button class="account-menu-item" type="button" @click="openSoon('Verifikasi identitas', 'Verifikasi identitas segera hadir')">
