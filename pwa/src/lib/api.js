@@ -1,4 +1,5 @@
 import { session, clearSession } from './session'
+import { cachedResponse, cacheResponse, clearApiCache } from './apiCache'
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 
@@ -11,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, auth = true, query, clearAuthOn401 = true } = {}) {
+export async function api(path, { method = 'GET', body, auth = true, query, clearAuthOn401 = true, cache = true } = {}) {
   const headers = { Accept: 'application/json' }
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
 
@@ -22,6 +23,16 @@ export async function api(path, { method = 'GET', body, auth = true, query, clea
     Object.entries(query).filter(([, value]) => value !== undefined && value !== null && value !== ''),
   ).toString() : ''
   const url = `${API_BASE}${path}${queryString ? `?${queryString}` : ''}`
+
+  // GET dipakai ulang maksimal 10 detik supaya pindah halaman bolak-balik
+  // tidak menembak endpoint yang sama terus-menerus (memicu 429).
+  const bisaCache = method === 'GET' && cache
+  const cacheKey = `${url}|${auth ? session.token : 'guest'}`
+
+  if (bisaCache) {
+    const hit = cachedResponse(cacheKey)
+    if (hit) return hit
+  }
 
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 20000)
@@ -51,6 +62,13 @@ export async function api(path, { method = 'GET', body, auth = true, query, clea
 
   if (!response.ok || payload?.status === 'error') {
     throw new ApiError(payload?.message || `Permintaan gagal (${response.status})`, response.status, payload)
+  }
+
+  if (bisaCache) {
+    cacheResponse(cacheKey, payload)
+  } else {
+    // Mutasi berhasil: data GET lama tidak relevan lagi.
+    clearApiCache()
   }
 
   return payload

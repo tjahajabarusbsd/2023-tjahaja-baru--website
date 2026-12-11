@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { resetHomeCache } from './homeCache'
+import { clearApiCache } from './apiCache'
 
 const storedUser = (() => {
   try {
@@ -32,4 +33,5 @@ export function clearSession() {
   localStorage.removeItem('theta_role')
   localStorage.removeItem('theta_user')
   resetHomeCache()
+  clearApiCache()
 }

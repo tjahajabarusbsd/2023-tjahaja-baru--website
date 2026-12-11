@@ -417,3 +417,5 @@ Kasir harus terhubung ke merchant aktif dan memiliki role `merchant_admin`/`admi
 ## 7. Catatan keamanan
 
 Token disimpan di `localStorage` untuk POC. Untuk produksi, pindahkan autentikasi ke cookie HttpOnly/Sanctum agar tidak rentan XSS. Backend tetap menjadi sumber kebenaran untuk saldo Point, validitas voucher, dan status check-in.
+
+**Rate limit API.** Limiter `global-api` (`RouteServiceProvider`) memakai kunci **per user** (`api-user:{id}`) bila request membawa token, dan **per IP** (`api-ip:{ip}`) untuk tamu. Kuota: 240 request/menit (produksi), 2.000/menit di local. Sebelumnya semua request dikunci per IP dengan 60/menit — banyak pengguna di satu jaringan kantor/NAT bisa saling menghabiskan kuota dan memunculkan 429 "Terlalu banyak percobaan". Throttle per-route `60,1` pada grup katalog publik sudah dihapus; limiter global tetap menjadi pengaman. PWA juga menyimpan hasil GET selama 10 detik (`pwa/src/lib/apiCache.js`) sehingga pindah halaman bolak-balik tidak menembak endpoint yang sama.

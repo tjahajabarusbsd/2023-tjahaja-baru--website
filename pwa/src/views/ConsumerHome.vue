@@ -233,7 +233,7 @@ async function load() {
 
   // Reward publik dijalankan paralel dengan data user supaya muat pertama
   // tidak menunggu dua gelombang request.
-  const permintaan = [api('/rewards', { auth: false })]
+  const permintaan = [api('/rewards')]
 
   if (loggedIn.value) {
     permintaan.push(

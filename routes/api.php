@@ -49,7 +49,7 @@ Route::middleware('auth:api')->get('/user', function (Request $request) {
 });
 
 Route::prefix('v1')->group(function () {
-    Route::get('/app-config', [AppConfigController::class, 'index'])->middleware('throttle:60,1');
+    Route::get('/app-config', [AppConfigController::class, 'index']);
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:otp-send');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,login');
     Route::post('/auth/merchant-login', [AuthController::class, 'merchantLogin'])->middleware('throttle:10,1,merchant-login');
@@ -60,7 +60,10 @@ Route::prefix('v1')->group(function () {
     Route::post('/resend-otp-register', [OtpController::class, 'resendOtpRegister'])->middleware('throttle:otp-send');
     Route::post('/resend-otp-forgot-password', [OtpController::class, 'resendOtpForgotPassword'])->middleware('throttle:otp-send');
 
-    Route::middleware('throttle:60,1')->group(function () {
+    // Katalog publik: limit memakai limiter global-api di Kernel
+    // (per user bila ada token, per IP untuk tamu) agar banyak pengguna
+    // di satu IP/NAT tidak saling menghabiskan kuota.
+    Route::middleware([])->group(function () {
         Route::get('/onboarding', [OnboardingController::class, 'index']);
         Route::get('/products', [ProductController::class, 'index']);
         Route::get('/products/{id}', [ProductController::class, 'show']);

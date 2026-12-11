@@ -86,9 +86,17 @@ class RouteServiceProvider extends ServiceProvider
     protected function configureRateLimiting()
     {
         RateLimiter::for('global-api', function (Request $request) {
-            $maxAttempts = app()->environment('local') ? 1000 : 60;
+            $isLocal = app()->environment('local');
 
-            return Limit::perMinute($maxAttempts)->by($request->ip());
+            // Kunci per user (token) supaya beberapa pengguna di satu IP/NAT
+            // tidak saling menghabiskan kuota. Tamu tetap dibatasi per IP.
+            $user = $request->user('user_public') ?? $request->user();
+
+            if ($user) {
+                return Limit::perMinute($isLocal ? 2000 : 240)->by('api-user:' . $user->id);
+            }
+
+            return Limit::perMinute($isLocal ? 2000 : 240)->by('api-ip:' . $request->ip());
         });
 
         RateLimiter::for('otp-send', function (Request $request) {
