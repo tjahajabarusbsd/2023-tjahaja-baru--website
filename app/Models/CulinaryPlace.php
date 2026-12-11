@@ -137,4 +137,16 @@ class CulinaryPlace extends Model
     {
         return $this->merchant_id !== null;
     }
+
+    /** Warna kartu dari palet, stabil per tempat. */
+    public function color(): string
+    {
+        $colors = config('culinary.colors', []);
+
+        if (empty($colors)) {
+            return '#5B6878';
+        }
+
+        return $colors[($this->id - 1) % count($colors)];
+    }
 }

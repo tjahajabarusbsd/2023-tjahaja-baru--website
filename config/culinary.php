@@ -59,6 +59,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Palet warna kartu
+    |--------------------------------------------------------------------------
+    | Warna blok/avatar ditentukan dari id tempat agar konsisten antara
+    | daftar menu, daftar tempat, dan halaman detail.
+    */
+    'colors' => [
+        '#C98B5A', '#B8733F', '#D9A066', '#7FA88A',
+        '#E9C9A3', '#8E6E53', '#C2553F', '#2F5F86',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Point ulasan
     |--------------------------------------------------------------------------
     | 50 untuk menu pertama, +10 per menu tambahan, +10 per foto makanan,

@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\v1\BookingServiceController;
 use App\Http\Controllers\Api\v1\BprCreditApplicationController;
 use App\Http\Controllers\Api\v1\CheckinController;
 use App\Http\Controllers\Api\v1\CreditSimulationController;
+use App\Http\Controllers\Api\v1\CulinaryController;
 use App\Http\Controllers\Api\v1\DealerController;
 use App\Http\Controllers\Api\v1\EventController;
 use App\Http\Controllers\Api\v1\LoyaltyTierController;
@@ -87,6 +88,13 @@ Route::prefix('v1')->group(function () {
         // Apparel (katalog publik, tidak terkait motor user)
         Route::get('/apparels', [ApparelController::class, 'index']);
         Route::get('/apparels/{id}', [ApparelController::class, 'show'])->whereNumber('id');
+
+        // Kuliner (katalog publik: tempat, peringkat menu, ulasan terverifikasi)
+        Route::get('/culinary/places', [CulinaryController::class, 'index']);
+        Route::get('/culinary/places/{id}', [CulinaryController::class, 'show'])->whereNumber('id');
+        Route::get('/culinary/places/{id}/reviews', [CulinaryController::class, 'placeReviews'])->whereNumber('id');
+        Route::get('/culinary/menus', [CulinaryController::class, 'menus']);
+        Route::get('/culinary/types', [CulinaryController::class, 'types']);
 
         // Simulasi Kredit (publik, tidak perlu login)
         Route::prefix('credit-simulation')->group(function () {
