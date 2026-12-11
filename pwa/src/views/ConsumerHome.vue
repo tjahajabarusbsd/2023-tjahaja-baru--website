@@ -25,19 +25,30 @@ import {
   visibleMotors,
 } from '../lib/motor'
 import { session } from '../lib/session'
+import { homeCache, saveHomeCache } from '../lib/homeCache'
 
 const router = useRouter()
 
-const user = ref(null)
-const rewards = ref([])
-const motors = ref([])
+// Tampilkan data terakhir dari cache (bila ada) supaya tidak ada jeda
+// saat kembali ke Beranda; data tetap diperbarui di latar belakang.
+const pakaiCache = Boolean(session.token)
+  && homeCache.updatedAt > 0
+  && homeCache.userId === (session.user?.id ?? null)
+
+const user = ref(pakaiCache ? homeCache.user : null)
+const rewards = ref(pakaiCache && Array.isArray(homeCache.rewards) ? homeCache.rewards : [])
+const motors = ref(pakaiCache && Array.isArray(homeCache.motors) ? homeCache.motors : [])
 const motorIndex = ref(0)
-const tier = ref('')
-const checkin = ref({ checked_in: false, streak: 0, today_points: 0 })
+const tier = ref(pakaiCache ? homeCache.tier : '')
+const checkin = ref(
+  pakaiCache && homeCache.checkin
+    ? { ...homeCache.checkin }
+    : { checked_in: false, streak: 0, today_points: 0 },
+)
 const checkinLoading = ref(false)
 const checkinMessage = ref('')
-const hasUnread = ref(false)
-const loading = ref(true)
+const hasUnread = ref(pakaiCache ? Boolean(homeCache.hasUnread) : false)
+const loading = ref(!pakaiCache)
 const error = ref('')
 
 const loggedIn = computed(() => Boolean(session.token))
@@ -194,6 +205,7 @@ async function doCheckin() {
     if (user.value) {
       user.value = { ...user.value, points: response.data?.balance ?? user.value.points }
     }
+    simpanCache()
   } catch (err) {
     checkinMessage.value = err?.message || 'Check-in gagal.'
   } finally {
@@ -201,44 +213,66 @@ async function doCheckin() {
   }
 }
 
+function simpanCache() {
+  if (!loggedIn.value) return
+
+  saveHomeCache({
+    userId: session.user?.id ?? null,
+    user: user.value,
+    motors: motors.value,
+    checkin: { ...checkin.value },
+    tier: tier.value,
+    hasUnread: hasUnread.value,
+    rewards: rewards.value,
+  })
+}
+
 async function load() {
-  loading.value = true
+  if (!pakaiCache) loading.value = true
   error.value = ''
 
-  try {
-    const rewardResponse = await api('/rewards', { auth: false })
-    rewards.value = Array.isArray(rewardResponse.data) ? rewardResponse.data : []
-  } catch (err) {
-    error.value = err?.message || 'Katalog reward belum bisa dimuat.'
-  }
+  // Reward publik dijalankan paralel dengan data user supaya muat pertama
+  // tidak menunggu dua gelombang request.
+  const permintaan = [api('/rewards', { auth: false })]
 
   if (loggedIn.value) {
-    const [userResult, motorResult, checkinResult, tierResult, unreadResult] = await Promise.allSettled([
+    permintaan.push(
       api('/user'),
       api('/user-motor'),
       api('/checkin'),
       api('/loyalty-tiers'),
       api('/notifications/unread-count'),
-    ])
+    )
+  }
 
-    if (userResult.status === 'fulfilled') user.value = userResult.value.data
-    if (motorResult.status === 'fulfilled' && Array.isArray(motorResult.value.data)) {
-      motors.value = motorResult.value.data
-    }
-    if (checkinResult.status === 'fulfilled') {
-      checkin.value = {
-        checked_in: Boolean(checkinResult.value.data?.checked_in),
-        streak: Number(checkinResult.value.data?.streak || 0),
-        today_points: Number(checkinResult.value.data?.today_points || 0),
-      }
-    }
-    if (tierResult.status === 'fulfilled') {
-      tier.value = tierResult.value.data?.current_tier?.name || ''
-    }
-    if (unreadResult.status === 'fulfilled') {
-      hasUnread.value = Number(unreadResult.value.unread_count || 0) > 0
+  const [rewardResult, userResult, motorResult, checkinResult, tierResult, unreadResult] =
+    await Promise.allSettled(permintaan)
+
+  if (rewardResult.status === 'fulfilled') {
+    rewards.value = Array.isArray(rewardResult.value.data) ? rewardResult.value.data : []
+  } else {
+    error.value = rewardResult.reason?.message || 'Katalog reward belum bisa dimuat.'
+  }
+
+  if (userResult?.status === 'fulfilled') user.value = userResult.value.data
+  if (motorResult?.status === 'fulfilled' && Array.isArray(motorResult.value.data)) {
+    motors.value = motorResult.value.data
+  }
+  if (checkinResult?.status === 'fulfilled') {
+    checkin.value = {
+      checked_in: Boolean(checkinResult.value.data?.checked_in),
+      streak: Number(checkinResult.value.data?.streak || 0),
+      today_points: Number(checkinResult.value.data?.today_points || 0),
     }
   }
+  if (tierResult?.status === 'fulfilled') {
+    tier.value = tierResult.value.data?.current_tier?.name || ''
+  }
+  if (unreadResult?.status === 'fulfilled') {
+    hasUnread.value = Number(unreadResult.value.unread_count || 0) > 0
+  }
+
+  simpanCache()
 
   loading.value = false
 }

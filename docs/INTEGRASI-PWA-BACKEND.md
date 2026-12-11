@@ -313,6 +313,10 @@ Tampilan kartu:
 
 Pemilihan motor memakai chip nomor plat yang bisa digeser (swipe, chip aktif otomatis di-scroll ke dalam area) + tombol `+` (dipin di kanan) untuk ke halaman tambah motor. Chevron kanan atas tetap membuka halaman **Motor Saya**. Ilustrasi motor dihapus; kartu hanya teks. Ikon motor memakai `MotorIcon.vue` (path Tabler Icons "motorbike", MIT) di tab Motor dan header kartu.
 
+### 2.17 Cache Beranda (stale-while-revalidate)
+
+`pwa/src/lib/homeCache.js` menyimpan data terakhir Beranda di memori (nama, point, level, motor, check-in, reward) per `user_id`. Saat pengguna kembali ke Beranda, komponen langsung merender cache (terukur ±20 ms) lalu memperbarui data di latar belakang melalui request yang sama seperti sebelumnya. Cache dihapus saat logout (`clearSession`). Muat pertama (cold start) tetap menampilkan placeholder karena cache belum ada; keenam request (`/rewards`, `/user`, `/user-motor`, `/checkin`, `/loyalty-tiers`, `/notifications/unread-count`) kini dijalankan paralel, bukan dua gelombang.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |
