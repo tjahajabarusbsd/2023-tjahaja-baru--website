@@ -163,6 +163,11 @@ class CulinaryController extends Controller
 
         $input = trim((string) $request->query('url'));
 
+        // Terima teks hasil "Bagikan": "Nama Tempat https://maps.app.goo.gl/..."
+        if (preg_match('#https?://\S+#i', $input, $urlMatch)) {
+            $input = rtrim($urlMatch[0], ').,;]}');
+        }
+
         $parsed = $this->parseMapCoordinates($input);
         if ($parsed) {
             return ApiResponse::success('Koordinat ditemukan', $parsed + [
@@ -187,6 +192,10 @@ class CulinaryController extends Controller
 
         try {
             $response = \Illuminate\Support\Facades\Http::timeout(8)
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                    'Accept-Language' => 'id-ID,id;q=0.9,en;q=0.8',
+                ])
                 ->withOptions([
                     'allow_redirects' => [
                         'max' => 5,
@@ -200,6 +209,19 @@ class CulinaryController extends Controller
             $finalUrl = (string) ($response->effectiveUri() ?? $url);
             $parsed = $this->parseMapCoordinates($finalUrl)
                 ?? $this->parseMapCoordinates($response->body());
+
+            // Halaman consent Google menyimpan tujuan asli di ?continue=...
+            if (! $parsed) {
+                parse_str((string) parse_url($finalUrl, PHP_URL_QUERY), $query);
+                foreach (['continue', 'q', 'query', 'destination'] as $key) {
+                    if (! empty($query[$key]) && is_string($query[$key])) {
+                        $parsed = $this->parseMapCoordinates($query[$key]);
+                        if ($parsed) {
+                            break;
+                        }
+                    }
+                }
+            }
         } catch (\Throwable $e) {
             return ApiResponse::error('Tautan tidak bisa dibuka. Salin koordinat dari Google Maps.', 422);
         }
@@ -233,24 +255,30 @@ class CulinaryController extends Controller
             '/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/',
         ];
 
-        foreach ($patterns as $pattern) {
-            if (! preg_match($pattern, $text, $matches)) {
-                continue;
+        // Halaman Google kadang mengembalikan URL ter-encode (%21, %2C, ...).
+        $decoded = urldecode($text);
+        $candidates = $decoded === $text ? [$text] : [$text, $decoded];
+
+        foreach ($candidates as $candidate) {
+            foreach ($patterns as $pattern) {
+                if (! preg_match($pattern, $candidate, $matches)) {
+                    continue;
+                }
+
+                $lat = (float) $matches[1];
+                $lng = (float) $matches[2];
+
+                if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
+                    continue;
+                }
+
+                $name = null;
+                if (preg_match('#/place/([^/@?]+)#', $candidate, $nameMatch)) {
+                    $name = trim(urldecode(str_replace('+', ' ', $nameMatch[1])));
+                }
+
+                return ['lat' => $lat, 'lng' => $lng, 'name' => $name];
             }
-
-            $lat = (float) $matches[1];
-            $lng = (float) $matches[2];
-
-            if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
-                continue;
-            }
-
-            $name = null;
-            if (preg_match('#/place/([^/@?]+)#', $text, $nameMatch)) {
-                $name = trim(urldecode(str_replace('+', ' ', $nameMatch[1])));
-            }
-
-            return ['lat' => $lat, 'lng' => $lng, 'name' => $name];
         }
 
         return null;

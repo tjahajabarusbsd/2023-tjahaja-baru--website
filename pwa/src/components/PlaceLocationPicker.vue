@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Crosshair, ExternalLink, Link2, MapPin, X } from 'lucide-vue-next'
 import { api } from '../lib/api'
 
@@ -14,6 +14,7 @@ const emit = defineEmits(['close', 'select'])
 const lat = ref(props.initialLat)
 const lng = ref(props.initialLng)
 const name = ref(props.initialName)
+const source = ref(props.initialLat !== null ? 'link' : null)
 const accuracy = ref(null)
 const linkInput = ref('')
 const locating = ref(false)
@@ -29,11 +30,12 @@ const mapsUrl = computed(() => {
 
 const hasPoint = computed(() => lat.value !== null && lng.value !== null)
 
-function setPoint(newLat, newLng, pointName = '', pointAccuracy = null) {
+function setPoint(newLat, newLng, pointName = '', pointAccuracy = null, pointSource = 'link') {
   lat.value = Number(newLat)
   lng.value = Number(newLng)
   accuracy.value = pointAccuracy
-  if (pointName) name.value = pointName
+  source.value = pointSource
+  name.value = pointName
   error.value = ''
 }
 
@@ -54,6 +56,7 @@ function lokasiSaya() {
         position.coords.longitude,
         '',
         Math.round(position.coords.accuracy || 0),
+        'gps',
       )
     },
     () => {
@@ -93,15 +96,20 @@ function parseLocalCoordinates(text) {
 }
 
 async function ambilDariLink() {
-  const text = linkInput.value.trim()
-  if (!text) {
+  const raw = linkInput.value.trim()
+  if (!raw) {
     error.value = 'Tempel link Google Maps atau angka "lat, lng".'
     return
   }
 
-  const local = parseLocalCoordinates(text)
+  // "Bagikan" di Google Maps/WhatsApp kadang menghasilkan teks
+  // "Nama Tempat https://maps.app.goo.gl/..." — ambil URL-nya saja.
+  const urlMatch = raw.match(/https?:\/\/\S+/i)
+  const candidate = (urlMatch ? urlMatch[0] : raw).replace(/[)\].,;]+$/, '')
+
+  const local = parseLocalCoordinates(candidate)
   if (local) {
-    setPoint(local.lat, local.lng, local.name)
+    setPoint(local.lat, local.lng, local.name, null, 'link')
     linkInput.value = ''
     return
   }
@@ -112,16 +120,19 @@ async function ambilDariLink() {
   try {
     const response = await api('/culinary/map-resolve', {
       auth: false,
-      query: { url: text },
+      query: { url: candidate },
     })
     const data = response.data || {}
 
     if (!data.lat || !data.lng) throw new Error('Koordinat tidak ditemukan')
 
-    setPoint(Number(data.lat), Number(data.lng), data.name || '')
+    setPoint(Number(data.lat), Number(data.lng), data.name || '', null, 'link')
     linkInput.value = ''
   } catch (err) {
-    error.value = err?.message || 'Link tidak memuat koordinat. Salin angka "lat, lng" dari Google Maps.'
+    const suffix = hasPoint.value && source.value === 'gps'
+      ? ' Titik di atas masih lokasi GPS saat ini.'
+      : ''
+    error.value = (err?.message || 'Link tidak memuat koordinat. Salin angka "lat, lng" dari Google Maps.') + suffix
   } finally {
     resolving.value = false
   }
@@ -139,10 +150,6 @@ function konfirmasi() {
     name: name.value || '',
   })
 }
-
-onMounted(() => {
-  if (!hasPoint.value) lokasiSaya()
-})
 </script>
 
 <template>
@@ -188,10 +195,12 @@ onMounted(() => {
       <div v-if="hasPoint" class="loc-point">
         <span class="loc-point-icon"><MapPin :size="17" /></span>
         <span class="loc-point-body">
-          <strong>{{ name || 'Titik terpilih' }}</strong>
+          <strong>{{ source === 'gps' ? 'Lokasi saat ini' : (name || 'Titik dari link') }}</strong>
           <span>
             {{ Number(lat).toFixed(5) }}, {{ Number(lng).toFixed(5) }}
-            <template v-if="accuracy"> · akurasi ±{{ accuracy }} m</template>
+            <template v-if="source === 'gps' && accuracy"> · akurasi ±{{ accuracy }} m</template>
+            <template v-else-if="source === 'gps'"> · dari GPS</template>
+            <template v-else> · dari link</template>
           </span>
         </span>
         <a v-if="mapsUrl" :href="mapsUrl" target="_blank" rel="noopener" class="loc-open" aria-label="Buka di Google Maps">

@@ -177,7 +177,7 @@ php artisan tinker --execute="echo \App\Models\FeatureStatus::where('key','theta
 
 **PWA**
 - `pwa/src/views/CulinaryView.vue`, `CulinaryPlaceView.vue`, `CulinaryReviewView.vue`, `MyCulinaryReviewsView.vue`
-- `pwa/src/components/StarRating.vue`, `PlaceMapPicker.vue`
+- `pwa/src/components/StarRating.vue`, `PlaceLocationPicker.vue`
 - `pwa/src/lib/geo.js`
 - `pwa/src/router.js`, `pwa/src/views/AccountView.vue`
 - Build: `public/app/**` + `theta-pwa-build.zip` (keduanya tidak masuk Git)
@@ -216,10 +216,14 @@ Kalau ada masalah setelah deploy:
 - Menghapus ulasan yang sudah disetujui otomatis membatalkan Point (ledger `adjustment`).
 - Retensi struk: rencana 12 bulan (belum ada job pembersih; bisa ditambahkan di T7).
 
-### Peta & pencarian tempat
+### Titik lokasi tempat
 
-- Peta memakai **OpenStreetMap + Nominatim** (gratis, tanpa API key).
-- Banyak usaha lokal Padang **belum terdaftar di OSM** — contoh: "Kinol Bistro" tidak ada sama sekali (dicek lewat Nominatim & Overpass radius 25 km). Hasil "Hawker" yang muncul di Makassar/Bintan juga data asli OSM, bukan bug.
-- Alur yang disarankan untuk tempat seperti ini: buka di Google Maps → **Bagikan → Salin link** → tempel di kolom "Tempel link Google Maps" pada pemilih lokasi. Server (`/culinary/map-resolve`) membaca koordinat dari link panjang maupun link pendek `maps.app.goo.gl`.
-- Alternatif tanpa link: ketuk langsung titik di peta, atau isi lat/lng manual (format `-0.9420, 100.4222`).
-- Kalau nanti ingin pencarian ala Google (autocomplete nama bisnis), perlu **Google Places API**: API key + billing di Google Cloud, lalu ganti sumber pencarian di `PlaceMapPicker.vue`. Skema DB tidak berubah (`map_ref` sudah disiapkan).
+- Form ulasan **tidak memakai peta OpenStreetMap**. Pengguna memilih titik lewat dua cara:
+  1. **Gunakan lokasi saya** (GPS browser, satu ketuk), atau
+  2. **Tempel link Google Maps** (panjang atau pendek `maps.app.goo.gl`) atau ketik koordinat `lat, lng`.
+- Link diurai server lewat `GET /culinary/map-resolve`: host dibatasi ke domain Google, redirect maksimal 5, hasil akhir harus memuat koordinat.
+- Koordinat ditampilkan di form + tautan "Buka di Maps" untuk pengecekan cepat. Tempat baru tetap `is_verified = false` sampai admin menyetujui.
+- Admin mengisi/mengoreksi `latitude`/`longitude` di `/admin/culinary-place`; `maps_url` dibuat otomatis dari koordinat.
+- `SkyMapPicker` (booking SKY) tetap memakai Leaflet — paket `leaflet` tidak dihapus dari proyek.
+- Alasan pencarian nama dihapus: OSM tidak memuat banyak POI lokal (contoh "Kinol" 0 hasil di seluruh Indonesia), Nominatim publik dibatasi ±1 request/detik, dan hasil jauh (Makassar/Bintan) menyesatkan pengguna.
+- Kalau nanti ingin pencarian ala Google (autocomplete nama bisnis), perlu **Google Places API**: API key + billing di Google Cloud. Skema DB tidak berubah (`map_ref` sudah disiapkan).
