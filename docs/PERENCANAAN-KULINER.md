@@ -203,7 +203,7 @@ Tidak dikerjakan di rilis pertama (tidak ada di prototipe yang diminta).
 | Foto makanan | Unggah file asli per menu (jpg/png/webp, maks 3 MB, 1 foto/menu), +10 Point/foto |
 | Struk tanpa OCR | `receipt_date`, `receipt_total`, `receipt_merchant_name` diisi pengguna; admin mencocokkan dengan foto struk |
 | Tempat tanpa koordinat | `latitude/longitude` null → `distance_km` null, UI mengosongkan jarak; tidak ikut filter radius |
-| Pencarian tempat di peta | Cari nama tempat (Nominatim + Leaflet, tanpa API key), pin titik, alamat terisi otomatis; server menyimpan `lat`, `lng`, `address`, `maps_url` |
+| Titik tempat (form ulasan) | GPS satu ketuk atau tempel link Google Maps / `lat, lng`; server mengekstrak koordinat lewat `GET /culinary/map-resolve`. Tidak ada pencarian OpenStreetMap di form |
 | Data moderasi tidak publik | `status`, `reject_reason`, `moderated_by/at`, `ocr_*` hanya di endpoint pemilik & admin, tidak di endpoint publik |
 | Pemilik tidak boleh mengulas | Tolak bila `place.created_by_user_id === user->id` (FR-E6/ketentuan 8) |
 | Batas harian | Maks **5 ulasan/hari** per akun; Point tetap kena cap `config('points.daily_activity_cap')` = 1.000 |
@@ -311,7 +311,7 @@ Mengikuti pola yang sudah dipakai (Vue 3 `<script setup>`, `AppShell`, `api()` d
 | File | Isi |
 |---|---|
 | `pwa/src/lib/geo.js` *(baru)* | `getPosition()` dengan cache 5 menit; fallback pusat Padang `-0.9471, 100.4172` + flag `isFallback` |
-| `pwa/src/components/PlaceMapPicker.vue` *(baru)* | Pencarian nama tempat (Nominatim `/search`) + pin di peta Leaflet; mengembalikan `lat`, `lng`, `address`, `maps_url`. Varian dari `SkyMapPicker.vue` yang sudah ada |
+| `pwa/src/components/PlaceLocationPicker.vue` *(baru)* | Titik lokasi tanpa peta: tombol GPS ("Gunakan lokasi saya"), tempel link Google Maps / `lat, lng` (parse lokal + fallback `map-resolve`), pratinjau koordinat + tautan "Buka di Maps". Mengembalikan `lat`, `lng`, `name` |
 | `pwa/src/views/CulinaryView.vue` | Header + tombol `+`, segmen Menu/Rumah Makan, chips jenis, sort 6, info radius, kartu menu & tempat, empty state, loading skeleton |
 | `pwa/src/views/CulinaryPlaceView.vue` | Detail: identitas, 3 bar aspek, daftar menu+harga, catatan harga dari struk, daftar ulasan approved, CTA ulas |
 | `pwa/src/views/CulinaryReviewView.vue` | Form 4 langkah (tempat/manual, unggah struk, aspek tempat, menu 1–5), ketentuan, hitung poin live, persetujuan, layar sukses |
@@ -435,7 +435,7 @@ Error yang harus jelas: 409 struk duplikat, 422 struk kedaluwarsa/menu kosong/ra
 
 | # | Pertanyaan | Rekomendasi |
 |---|---|---|
-| A | Peta: Google Maps API atau OpenStreetMap? | **OSM/Nominatim + Leaflet** — sudah dipakai `SkyMapPicker.vue`, tanpa API key dan tanpa biaya. `maps_url` tetap dibuat ke Google Maps agar pengguna bisa membuka rute |
+| A | Peta: Google Maps API atau OpenStreetMap? | **Diputuskan (T6.3): peta OSM & pencarian Nominatim tidak dipakai di form ulasan.** Pengguna memakai GPS atau tempel link Google Maps. `SkyMapPicker` (booking SKY) tetap memakai Leaflet. Google Places API tetap opsi bila nanti ingin autocomplete nama bisnis |
 | B | Retensi foto struk | Simpan 12 bulan untuk audit, lalu hapus file (baris ulasan tetap ada) |
 | C | Siapa boleh memverifikasi tempat manual | Admin dengan permission `access cms`, atau permission khusus `verify culinary` |
 
@@ -465,6 +465,7 @@ Error yang harus jelas: 409 struk duplikat, 422 struk kedaluwarsa/menu kosong/ra
 | T6 — form ulasan PWA + "Ulasan Saya" | **Selesai** | `CulinaryReviewView.vue` (4 langkah, pencarian tempat+peta, struk, aspek, menu 1–5, ketentuan, estimasi Point, layar sukses), `MyCulinaryReviewsView.vue` (status + alasan tolak + Point), `StarRating.vue`, `PlaceMapPicker.vue`; tombol `+` dan CTA ulas sudah aktif; menu Akun → Ulasan Kuliner. Diuji ujung-ke-ujung di browser: submit 2 menu + 3 aspek → 201, estimasi 70 |
 | T6.1 — perbaikan peta & pencarian | **Selesai** | Titik GPS + tombol "Lokasi saya" di pemilih lokasi; pencarian dibatasi sekitar pengguna, hasil diurut jarak + label "jauh"; tempel link Google Maps / lat,lng lewat `GET /culinary/map-resolve` (termasuk link pendek). Catatan: "Kinol Bistro" memang tidak ada di OpenStreetMap — bukan bug pencarian |
 | T6.2 — perbaikan approve ulasan | **Selesai** | FK `culinary_reviews.moderated_by` dipindah dari `staffs` ke `users` (error 1452 saat simpan moderator menggagalkan pemberian Point). Relasi `moderator()` ikut diubah; `markModerated` tidak lagi memblokir approve; controller memproses ulang ulasan approved yang Point-nya masih 0 saat disimpan |
+| T6.3 — peta OSM keluar dari form ulasan | **Selesai** | `PlaceMapPicker.vue` (Leaflet + Nominatim) dihapus, diganti `PlaceLocationPicker.vue`: GPS satu ketuk atau tempel link Google Maps / `lat, lng` lewat `map-resolve`, plus pratinjau koordinat + "Buka di Maps". Nama tempat dari link ikut mengisi form. Teruji di browser: tempel link Kinol → koordinat tersimpan di form |
 | T7 — OCR, rute, importer CSV | Belum | |
 
 Data contoh lokal: `php artisan db:seed --class=CulinaryDemoSeeder` (7 tempat, 21 menu, jarak 0,5–2,6 km dari pusat Padang).

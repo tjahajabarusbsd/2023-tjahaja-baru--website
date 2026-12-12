@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Camera, CheckCircle2, MapPin, Plus, Trash2, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
-import PlaceMapPicker from '../components/PlaceMapPicker.vue'
+import PlaceLocationPicker from '../components/PlaceLocationPicker.vue'
 import StarRating from '../components/StarRating.vue'
 import { api } from '../lib/api'
 import { getPosition } from '../lib/geo'
@@ -202,10 +202,10 @@ function usePickedPlace() {
   placeMode.value = 'pilih'
 }
 
-function onPlaceAddressPicked(payload) {
+function onPlacePicked(payload) {
   manual.lat = payload.lat
   manual.lng = payload.lng
-  if (payload.address && !manual.address.trim()) manual.address = payload.address
+  if (payload.name && !manual.name.trim()) manual.name = payload.name
   showMap.value = false
 }
 
@@ -510,13 +510,13 @@ onBeforeUnmount(() => {
           </div>
           <button type="button" class="theta-outline-button review-map-button" @click="showMap = true">
             <MapPin :size="15" />
-            {{ manual.lat !== null ? 'Ubah titik lokasi' : 'Cari titik di peta (opsional)' }}
+            {{ manual.lat !== null ? 'Ubah titik lokasi' : 'Atur titik lokasi (opsional)' }}
           </button>
           <p v-if="manual.lat !== null" class="review-muted">
             Titik tersimpan: {{ manual.lat }}, {{ manual.lng }}. Jarak akan dihitung otomatis.
           </p>
           <p v-else class="review-muted">
-            Tanpa titik peta, jarak dikosongkan dan tempat menunggu verifikasi admin.
+            Tanpa titik lokasi, jarak dikosongkan dan tempat menunggu verifikasi admin.
           </p>
         </template>
       </section>
@@ -676,13 +676,13 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <PlaceMapPicker
+    <PlaceLocationPicker
       v-if="showMap"
       :initial-lat="manual.lat"
       :initial-lng="manual.lng"
       :initial-name="manual.name"
       @close="showMap = false"
-      @select="onPlaceAddressPicked"
+      @select="onPlacePicked"
     />
   </AppShell>
 </template>
