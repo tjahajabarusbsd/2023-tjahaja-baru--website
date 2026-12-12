@@ -110,6 +110,7 @@ class CulinaryMenuItemCrudController extends CrudController
             'name' => 'photo_path',
             'type' => 'closure',
             'label' => 'Foto menu',
+            'escaped' => false,
             'function' => fn ($entry) => $entry->photo_path
                 ? '<img src="' . e(asset($entry->photo_path)) . '" alt="" style="max-width:160px;border-radius:8px">'
                 : '-',

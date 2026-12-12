@@ -56,6 +56,7 @@ class CulinaryPlaceCrudController extends CrudController
             'name' => 'is_verified',
             'type' => 'closure',
             'label' => 'Verifikasi',
+            'escaped' => false,
             'function' => fn ($entry) => $entry->is_verified
                 ? '<span class="badge badge-success">Terverifikasi</span>'
                 : '<span class="badge badge-warning">Menunggu</span>',
@@ -143,6 +144,7 @@ class CulinaryPlaceCrudController extends CrudController
             'name' => 'maps_url',
             'type' => 'closure',
             'label' => 'Link peta',
+            'escaped' => false,
             'function' => fn ($entry) => $entry->maps_url
                 ? '<a href="' . e($entry->maps_url) . '" target="_blank" rel="noopener">Buka di Maps</a>'
                 : '-',

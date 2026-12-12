@@ -56,6 +56,7 @@ class CulinaryReviewCrudController extends CrudController
             'name' => 'status',
             'type' => 'closure',
             'label' => 'Status',
+            'escaped' => false,
             'function' => function ($entry) {
                 $map = [
                     'pending' => 'badge-warning',
