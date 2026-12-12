@@ -163,6 +163,10 @@ class CulinaryController extends Controller
 
         $input = trim((string) $request->query('url'));
 
+        // Buang karakter tak terlihat hasil salin-tempel dari HP.
+        $input = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}\x{00A0}]/u', ' ', $input) ?? $input;
+        $input = trim($input, " \t\n\r\0\x0B\"'<>");
+
         // Terima teks hasil "Bagikan": "Nama Tempat https://maps.app.goo.gl/..."
         if (preg_match('#https?://\S+#i', $input, $urlMatch)) {
             $input = rtrim($urlMatch[0], ').,;]}');
@@ -178,12 +182,7 @@ class CulinaryController extends Controller
         $url = str_starts_with($input, 'http') ? $input : 'https://' . $input;
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
 
-        $allowed = in_array($host, [
-            'maps.app.goo.gl', 'goo.gl', 'maps.google.com', 'www.google.com',
-            'google.com', 'maps.google.co.id', 'www.google.co.id', 'google.co.id',
-        ], true) || str_ends_with($host, '.google.com') || str_ends_with($host, '.google.co.id');
-
-        if (! $allowed) {
+        if (! $this->isAllowedMapHost($host)) {
             return ApiResponse::error(
                 'Tautan harus berupa link Google Maps atau teks "lat, lng".',
                 422
@@ -191,43 +190,113 @@ class CulinaryController extends Controller
         }
 
         try {
-            $response = \Illuminate\Support\Facades\Http::timeout(8)
-                ->withHeaders([
-                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-                    'Accept-Language' => 'id-ID,id;q=0.9,en;q=0.8',
-                ])
-                ->withOptions([
-                    'allow_redirects' => [
-                        'max' => 5,
-                        'strict' => false,
-                        'referer' => false,
-                        'protocols' => ['https'],
-                    ],
-                ])
-                ->get($url);
+            $headers = [
+                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                'Accept-Language' => 'id-ID,id;q=0.9,en;q=0.8',
+                'Cookie' => 'CONSENT=YES+cb.20210328-17-p0.en+FX+000',
+            ];
 
-            $finalUrl = (string) ($response->effectiveUri() ?? $url);
-            $parsed = $this->parseMapCoordinates($finalUrl)
-                ?? $this->parseMapCoordinates($response->body());
+            // Telusuri redirect satu per satu: koordinat kadang hanya muncul di
+            // salah satu hop (halaman consent Google menyembunyikannya).
+            $current = $url;
+            $finalUrl = $url;
+            $parsed = null;
+            $status = null;
 
-            // Halaman consent Google menyimpan tujuan asli di ?continue=...
+            for ($hop = 0; $hop < 6; $hop++) {
+                $parsed = $this->parseMapCoordinates($current);
+                if ($parsed) {
+                    $finalUrl = $current;
+                    break;
+                }
+
+                $step = \Illuminate\Support\Facades\Http::withHeaders($headers)
+                    ->withoutRedirecting()
+                    ->timeout(8)
+                    ->get($current);
+
+                $status = $step->status();
+                $finalUrl = $current;
+
+                $location = (string) $step->header('Location');
+                $next = $location !== '' ? $this->absoluteMapUrl($current, $location) : null;
+
+                $parsed = $this->parseMapCoordinates($location)
+                    ?? $this->parseMapCoordinates($step->body());
+
+                if ($parsed) {
+                    $finalUrl = $next ?? $current;
+                    break;
+                }
+
+                if (! $next) {
+                    break;
+                }
+
+                // Halaman consent menyimpan tujuan asli di ?continue=...
+                $query = [];
+                parse_str((string) parse_url($next, PHP_URL_QUERY), $query);
+                if (! empty($query['continue']) && is_string($query['continue'])) {
+                    $next = $query['continue'];
+                }
+
+                $nextHost = strtolower((string) parse_url($next, PHP_URL_HOST));
+                if (! $this->isAllowedMapHost($nextHost)) {
+                    break;
+                }
+
+                $current = $next;
+            }
+
+            // Fallback: ikuti redirect otomatis seperti sebelumnya.
             if (! $parsed) {
-                parse_str((string) parse_url($finalUrl, PHP_URL_QUERY), $query);
-                foreach (['continue', 'q', 'query', 'destination'] as $key) {
-                    if (! empty($query[$key]) && is_string($query[$key])) {
-                        $parsed = $this->parseMapCoordinates($query[$key]);
-                        if ($parsed) {
-                            break;
+                $response = \Illuminate\Support\Facades\Http::withHeaders($headers)
+                    ->timeout(8)
+                    ->withOptions([
+                        'allow_redirects' => [
+                            'max' => 5,
+                            'strict' => false,
+                            'referer' => false,
+                            'protocols' => ['https'],
+                        ],
+                    ])
+                    ->get($url);
+
+                $finalUrl = (string) ($response->effectiveUri() ?? $url);
+                $parsed = $this->parseMapCoordinates($finalUrl)
+                    ?? $this->parseMapCoordinates($response->body());
+
+                if (! $parsed) {
+                    parse_str((string) parse_url($finalUrl, PHP_URL_QUERY), $query);
+                    foreach (['continue', 'q', 'query', 'destination'] as $key) {
+                        if (! empty($query[$key]) && is_string($query[$key])) {
+                            $parsed = $this->parseMapCoordinates($query[$key]);
+                            if ($parsed) {
+                                break;
+                            }
                         }
                     }
                 }
             }
+
+            if (! $parsed) {
+                \Illuminate\Support\Facades\Log::warning('map-resolve: koordinat tidak ditemukan', [
+                    'input' => $input,
+                    'final_url' => $finalUrl,
+                    'status' => $status,
+                ]);
+            }
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('map-resolve: gagal membuka tautan', [
+                'input' => $input,
+                'message' => $e->getMessage(),
+            ]);
+
             return ApiResponse::error('Tautan tidak bisa dibuka. Salin koordinat dari Google Maps.', 422);
         }
 
         $finalHost = strtolower((string) parse_url($finalUrl, PHP_URL_HOST));
-        if ($parsed && ! (str_ends_with($finalHost, 'google.com') || str_ends_with($finalHost, 'google.co.id') || $finalHost === 'goo.gl')) {
+        if ($parsed && ! $this->isAllowedMapHost($finalHost)) {
             return ApiResponse::error('Tautan tidak valid.', 422);
         }
 
@@ -241,6 +310,43 @@ class CulinaryController extends Controller
         return ApiResponse::success('Koordinat ditemukan', $parsed + [
             'maps_url' => CulinaryPlace::mapsUrlFor($parsed['lat'], $parsed['lng']),
         ]);
+    }
+
+    private function isAllowedMapHost(string $host): bool
+    {
+        if ($host === '') {
+            return false;
+        }
+
+        return in_array($host, [
+            'maps.app.goo.gl', 'goo.gl', 'maps.google.com', 'www.google.com',
+            'google.com', 'consent.google.com', 'maps.google.co.id',
+            'www.google.co.id', 'google.co.id',
+        ], true) || str_ends_with($host, '.google.com') || str_ends_with($host, '.google.co.id');
+    }
+
+    private function absoluteMapUrl(string $base, string $location): string
+    {
+        if (preg_match('#^https?://#i', $location)) {
+            return $location;
+        }
+
+        $parts = parse_url($base);
+        $scheme = $parts['scheme'] ?? 'https';
+        $host = $parts['host'] ?? 'maps.google.com';
+
+        if (str_starts_with($location, '//')) {
+            return $scheme . ':' . $location;
+        }
+
+        if (str_starts_with($location, '/')) {
+            return $scheme . '://' . $host . $location;
+        }
+
+        $path = $parts['path'] ?? '/';
+        $dir = substr($path, 0, (int) strrpos($path, '/') + 1);
+
+        return $scheme . '://' . $host . $dir . $location;
     }
 
     /**

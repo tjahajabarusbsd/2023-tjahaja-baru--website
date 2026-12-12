@@ -95,6 +95,28 @@ function parseLocalCoordinates(text) {
   return null
 }
 
+async function resolveLink(url) {
+  let lastError = null
+
+  // Google sesekali mengembalikan halaman tanpa koordinat; coba sekali lagi.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await api('/culinary/map-resolve', { auth: false, query: { url } })
+    } catch (err) {
+      lastError = err
+      const message = err?.message || ''
+      const retryable = !err?.status
+        || err.status >= 500
+        || /tidak memuat koordinat|tidak bisa dibuka/i.test(message)
+
+      if (attempt === 1 || !retryable) throw err
+      await new Promise((resolve) => setTimeout(resolve, 800))
+    }
+  }
+
+  throw lastError
+}
+
 async function ambilDariLink() {
   const raw = linkInput.value.trim()
   if (!raw) {
@@ -118,10 +140,7 @@ async function ambilDariLink() {
   error.value = ''
 
   try {
-    const response = await api('/culinary/map-resolve', {
-      auth: false,
-      query: { url: candidate },
-    })
+    const response = await resolveLink(candidate)
     const data = response.data || {}
 
     if (!data.lat || !data.lng) throw new Error('Koordinat tidak ditemukan')
