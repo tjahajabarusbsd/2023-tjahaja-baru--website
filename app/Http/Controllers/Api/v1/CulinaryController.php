@@ -280,6 +280,10 @@ class CulinaryController extends Controller
             }
 
             if (! $parsed) {
+                $parsed = $this->resolveFromPlaceId($input, $finalUrl, $headers);
+            }
+
+            if (! $parsed) {
                 \Illuminate\Support\Facades\Log::warning('map-resolve: koordinat tidak ditemukan', [
                     'input' => $input,
                     'final_url' => $finalUrl,
@@ -350,8 +354,81 @@ class CulinaryController extends Controller
     }
 
     /**
+     * Link "Bagikan" dari HP sering hanya memuat place ID
+     * (data=!4m2!3m1!1s0x...:0x...) tanpa !3d/!4d. Place ID bisa
+     * diterjemahkan ke CID, dan halaman embed memuat koordinatnya.
+     *
      * @return array{lat: float, lng: float, name: ?string}|null
      */
+    private function resolveFromPlaceId(string $input, string $finalUrl, array $headers): ?array
+    {
+        $haystack = $finalUrl . ' ' . $input;
+        $queries = [];
+
+        if (preg_match('/0x[0-9a-f]+:0x([0-9a-f]+)/i', $haystack, $match)) {
+            $cid = hexdec($match[1]);
+            if ($cid > 0) {
+                $queries[] = 'https://maps.google.com/maps?cid=' . $cid . '&output=embed';
+            }
+        }
+
+        if (preg_match('/!1s(ChIJ[0-9A-Za-z_-]{10,})/', $haystack, $match)) {
+            $queries[] = 'https://maps.google.com/maps?q=place_id:' . $match[1] . '&output=embed';
+        }
+
+        // Nama tempat dari URL /place/Nama+Tempat/... sebagai upaya terakhir.
+        if (preg_match('#/place/([^/@?]+)#', $finalUrl, $match)) {
+            $name = trim(urldecode(str_replace('+', ' ', $match[1])));
+            if ($name !== '') {
+                $queries[] = 'https://maps.google.com/maps?q=' . urlencode($name) . '&output=embed';
+            }
+        }
+
+        foreach (array_slice($queries, 0, 2) as $query) {
+            try {
+                $response = \Illuminate\Support\Facades\Http::withHeaders($headers)
+                    ->timeout(8)
+                    ->get($query);
+            } catch (\Throwable $e) {
+                continue;
+            }
+
+            $body = $response->body();
+
+            // [["0x...:0x...","Nama, Alamat",[-0.9490194,100.3594937],"cid"], "Nama", ...]
+            if (preg_match('/"0x[0-9a-f]+:0x[0-9a-f]+","([^"]*)",\[\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*\]/i', $body, $match)) {
+                $lat = (float) $match[2];
+                $lng = (float) $match[3];
+
+                if (abs($lat) <= 90 && abs($lng) <= 180) {
+                    return [
+                        'lat' => $lat,
+                        'lng' => $lng,
+                        'name' => trim(explode(',', $match[1])[0]) ?: null,
+                    ];
+                }
+            }
+
+            // Cadangan: array dua angka di halaman embed (urutan bisa lng,lat).
+            if (preg_match_all('/\[\s*(-?\d{1,3}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})\s*\]/', $body, $matches, PREG_SET_ORDER)) {
+                foreach ($matches as $pair) {
+                    $first = (float) $pair[1];
+                    $second = (float) $pair[2];
+
+                    [$lat, $lng] = abs($first) <= 90 && abs($second) <= 180
+                        ? [$first, $second]
+                        : [$second, $first];
+
+                    if (abs($lat) <= 90 && abs($lng) <= 180) {
+                        return ['lat' => $lat, 'lng' => $lng, 'name' => null];
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function parseMapCoordinates(string $text): ?array
     {
         $patterns = [
