@@ -22,7 +22,9 @@ use Illuminate\Support\Facades\Storage;
 class CulinaryReviewCrudController extends CrudController
 {
     use \Backpack\CRUD\app\Http\Controllers\Operations\ListOperation;
-    use \Backpack\CRUD\app\Http\Controllers\Operations\UpdateOperation;
+    use \Backpack\CRUD\app\Http\Controllers\Operations\UpdateOperation {
+        update as protected backpackUpdate;
+    }
     use \Backpack\CRUD\app\Http\Controllers\Operations\ShowOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\DeleteOperation;
 
@@ -137,16 +139,22 @@ class CulinaryReviewCrudController extends CrudController
     /**
      * Pastikan ulasan yang sudah disetujui tetapi belum punya Point
      * (mis. sisa kegagalan moderasi sebelumnya) diproses ulang saat disimpan.
+     *
+     * Catatan: update() berasal dari trait UpdateOperation Backpack, bukan
+     * method class induk. Karena itu trait-nya di-alias menjadi backpackUpdate()
+     * dan tidak boleh dipanggil lewat parent::update().
      */
-    public function update($id)
+    public function update($id = null)
     {
-        $response = parent::update($id);
+        $response = $this->backpackUpdate();
 
-        $review = CulinaryReview::find($id);
+        $review = $this->crud->entry instanceof CulinaryReview
+            ? $this->crud->entry
+            : CulinaryReview::find($id ?? $this->crud->getCurrentEntryId());
 
         if ($review && $review->status === 'approved' && (int) $review->points_awarded <= 0) {
             try {
-                app(CulinaryModerationService::class)->approve($review);
+                app(CulinaryModerationService::class)->approve($review->refresh());
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::error('Gagal memproses ulasan kuliner yang disetujui', [
                     'review_id' => $review->id,
