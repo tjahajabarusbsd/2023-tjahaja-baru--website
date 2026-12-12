@@ -21,6 +21,6 @@ onMounted(completeAuthSuccess)
     <div class="theta-success-icon"><Check :size="44" :stroke-width="2.4" /></div>
     <h1>{{ title }}</h1>
     <p>{{ description }}</p>
-    <RouterLink class="theta-primary-button" to="/login">Kembali ke Login</RouterLink>
+    <RouterLink class="theta-primary-button" replace to="/login">Kembali ke Login</RouterLink>
   </div>
 </template>

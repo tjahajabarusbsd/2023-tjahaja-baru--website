@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Camera, CheckCircle2, MapPin, Plus, Trash2, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import PlaceLocationPicker from '../components/PlaceLocationPicker.vue'

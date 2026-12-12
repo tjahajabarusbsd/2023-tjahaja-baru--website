@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Phone } from 'lucide-vue-next'
 import { loginCashier, loginConsumer } from '../lib/auth'
+import { backToOrigin } from '../lib/nav'
 
 const router = useRouter()
 const route = useRoute()
@@ -21,6 +22,13 @@ onMounted(() => {
 function switchRole(nextRole) {
   role.value = nextRole
   error.value = ''
+}
+
+// Arrow back tidak boleh kembali ke halaman Daftar/Lupa Password: entri
+// itu bisa tersisa di history setelah pengguna bolak-balik, dan kembali
+// ke sana membuat loop login ↔ daftar.
+function goBack() {
+  backToOrigin(router, '/')
 }
 
 async function submit() {
@@ -53,7 +61,7 @@ async function submit() {
 
 <template>
   <div class="theta-login-page">
-    <button class="theta-login-back" type="button" aria-label="Kembali" @click="router.back()">
+    <button class="theta-login-back" type="button" aria-label="Kembali" @click="goBack">
       <ArrowLeft :size="19" />
     </button>
 

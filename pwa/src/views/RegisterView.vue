@@ -1,9 +1,10 @@
 <script setup>
 import { ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { Eye, EyeOff, LockKeyhole, Phone, UserRound } from 'lucide-vue-next'
 import AuthFlowLayout from '../components/AuthFlowLayout.vue'
 import { api } from '../lib/api'
+import { backTo } from '../lib/nav'
 
 const router = useRouter()
 const name = ref('')
@@ -27,6 +28,12 @@ function validate() {
   if (password.value.length < 8) return 'Password minimal 8 karakter.'
   if (password.value !== passwordConfirmation.value) return 'Konfirmasi password tidak cocok.'
   return ''
+}
+
+// "Masuk" kembali ke login lewat back() bila login memang satu entri di
+// belakang; push di sini yang membuat history menumpuk daftar ↔ login.
+function backToLogin() {
+  backTo(router, '/login')
 }
 
 async function submit() {
@@ -118,7 +125,7 @@ async function submit() {
 
       <p class="theta-auth-switch">
         Sudah punya akun?
-        <RouterLink to="/login">Masuk</RouterLink>
+        <a href="#/login" @click.prevent="backToLogin">Masuk</a>
       </p>
     </form>
   </AuthFlowLayout>

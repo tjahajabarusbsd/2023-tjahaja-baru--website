@@ -1,6 +1,7 @@
 <script setup>
 import { ArrowLeft } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+import { backOr } from '../lib/nav'
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -9,8 +10,7 @@ const props = defineProps({
 const router = useRouter()
 
 function goBack() {
-  if (window.history.length > 1) router.back()
-  else router.push('/login')
+  backOr(router, '/login')
 }
 </script>
 

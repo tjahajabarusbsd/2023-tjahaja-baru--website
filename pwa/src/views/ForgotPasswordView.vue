@@ -1,9 +1,10 @@
 <script setup>
 import { ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { Phone } from 'lucide-vue-next'
 import AuthFlowLayout from '../components/AuthFlowLayout.vue'
 import { api } from '../lib/api'
+import { backTo } from '../lib/nav'
 
 const router = useRouter()
 const phone = ref('')
@@ -14,6 +15,11 @@ function validate() {
   if (!phone.value.trim()) return 'Nomor HP wajib diisi.'
   if (!/^(\+62|62|0)8[1-9][0-9]{7,10}$/.test(phone.value.trim())) return 'Format nomor HP tidak valid.'
   return ''
+}
+
+// Kembali ke login tanpa menambah entri history (hindari loop login ↔ lupa password).
+function backToLogin() {
+  backTo(router, '/login')
 }
 
 async function submit() {
@@ -61,7 +67,7 @@ async function submit() {
 
       <p class="theta-auth-switch">
         Ingat password?
-        <RouterLink to="/login">Kembali ke Login</RouterLink>
+        <a href="#/login" @click.prevent="backToLogin">Kembali ke Login</a>
       </p>
     </form>
   </AuthFlowLayout>

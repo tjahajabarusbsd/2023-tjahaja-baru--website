@@ -5,6 +5,7 @@ import { Clock3, RefreshCw } from 'lucide-vue-next'
 import AuthFlowLayout from '../components/AuthFlowLayout.vue'
 import { api } from '../lib/api'
 import { beginAuthSuccess } from '../lib/authFlow'
+import { backOr } from '../lib/nav'
 
 const route = useRoute()
 const router = useRouter()
@@ -121,6 +122,12 @@ async function resend() {
   }
 }
 
+// "Ubah nomor" kembali ke form asal (Daftar / Lupa Password) lewat back(),
+// bukan push, supaya history tidak menumpuk OTP ↔ form.
+function changeNumber() {
+  backOr(router, isForgot.value ? '/login/forgot' : '/login/register')
+}
+
 onMounted(() => {
   if (!phone.value) {
     router.replace({ path: isForgot.value ? '/login/forgot' : '/login/register' })
@@ -177,7 +184,7 @@ onBeforeUnmount(() => {
 
     <p class="theta-auth-switch">
       Salah nomor?
-      <RouterLink :to="isForgot ? '/login/forgot' : '/login/register'">Ubah nomor</RouterLink>
+      <a :href="isForgot ? '#/login/forgot' : '#/login/register'" @click.prevent="changeNumber">Ubah nomor</a>
     </p>
   </AuthFlowLayout>
 </template>
