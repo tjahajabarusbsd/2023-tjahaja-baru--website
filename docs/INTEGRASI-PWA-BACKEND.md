@@ -317,6 +317,35 @@ Pemilihan motor memakai chip nomor plat yang bisa digeser (swipe, chip aktif oto
 
 `pwa/src/lib/homeCache.js` menyimpan data terakhir Beranda di memori (nama, point, level, motor, check-in, reward) per `user_id`. Saat pengguna kembali ke Beranda, komponen langsung merender cache (terukur ±20 ms) lalu memperbarui data di latar belakang melalui request yang sama seperti sebelumnya. Cache dihapus saat logout (`clearSession`). Muat pertama (cold start) tetap menampilkan placeholder karena cache belum ada; keenam request (`/rewards`, `/user`, `/user-motor`, `/checkin`, `/loyalty-tiers`, `/notifications/unread-count`) kini dijalankan paralel, bukan dua gelombang.
 
+### 2.18 Kuliner
+
+Modul ulasan berstruk. Semua endpoint baca publik; tulis butuh token konsumen dan moderasi admin.
+
+| Endpoint | Metode | Auth | Dipakai di | Keterangan |
+|---|---|---|---|---|
+| `/culinary/places` | GET | publik | `CulinaryView` | Parameter `lat`+`lng` (berpasangan), `radius` (default 20 km, maks 50), `type`, `sort` (`dekat\|jauh\|banyak\|sedikit\|tinggi\|rendah`), `q`, `page`, `per_page`. Respons `items` + `meta` (memuat `radius_km`, `sort`, `location_source`). Tempat tanpa koordinat tidak ikut filter radius. |
+| `/culinary/places/{id}` | GET | publik | `CulinaryPlaceView` | Detail + 3 aspek penilaian + menu + 5 ulasan terbaru. |
+| `/culinary/places/{id}/reviews` | GET | publik | `CulinaryPlaceView` | Ulasan berstatus `approved`, berhalaman. |
+| `/culinary/menus` | GET | publik | `CulinaryView` (segmen Menu) | Peringkat menu; parameter sama dengan daftar tempat. |
+| `/culinary/types` | GET | publik | `CulinaryView` | Jenis tempat + jumlah tempat per jenis (chip filter). |
+| `/culinary/map-resolve` | GET | publik (throttle 20/menit) | `PlaceLocationPicker` | Parameter `url` = link "Bagikan" Google Maps atau `lat, lng`. Mengembalikan `lat`, `lng`, `name` (bila ada), `maps_url`. Klien melakukan satu retry diam-diam sebelum menampilkan error. |
+| `/culinary/reviews` | POST | `user_public` | `CulinaryReviewView` | Multipart: `place_id` **atau** `place_name`+`place_type` (+ `place_address`, `place_lat`, `place_lng`), `receipt` (jpg/png/webp ≤ 5 MB, wajib), `receipt_date` (maks 7 hari lalu), `receipt_total`, `receipt_merchant`, `place_ratings.{design,service,price}`, `menus[]` (maks 5, tiap menu bintang wajib, foto opsional), `comment`. Masuk sebagai `pending`; Point cair setelah disetujui. |
+| `/culinary/reviews/mine` | GET | `user_public` | `MyCulinaryReviewsView` | Ulasan milik pengguna + status + alasan tolak; `per_page` default 10 (maks 20). |
+
+Admin: `admin/culinary-place`, `admin/culinary-menu`, `admin/culinary-review` (grup `can_manage_menu_mobile`), foto struk privat di `storage/app/culinary-receipts` lewat route bertanda tangan `admin/culinary-review/{id}/receipt`. Feature gate: `feature:theta_kuliner`.
+
+### 2.19 Komunitas (klub)
+
+Modul klub komunitas — Fase A. **T2 baru menyediakan endpoint baca**; endpoint tulis (daftar klub, gabung, acara, ulasan klub) menyusul T4/T8.
+
+| Endpoint | Metode | Auth | Dipakai di | Keterangan |
+|---|---|---|---|---|
+| `/community/clubs` | GET | publik | `CommunityView` (T3, menyusul) | Parameter `focus`, `city`, `q`, `sort` (`rating` default, `anggota`, `baru`), `page`, `per_page`. Hanya klub `verified`. Dengan Bearer token respons menambah `my_status` (`active`/`pending`/null), `btn_label` (`Gabung`/`Menunggu admin`/`Anggota ✓`), `btn_state`, `can_manage`. |
+| `/community/clubs/{id}` | GET | publik | `ClubDetailView` (T3) | Detail klub: `meta_text`, `mode_text`, `fee_text`, `rating`, `reviews_count`, `aspects` (4 aspek: `org`, `safety`, `cost`, `punctuality`), `reviews_preview` (5 terbaru), `my_membership`. Klub belum `verified` hanya terbuka untuk pembuat/pengurus; pengguna lain mendapat 404. `bank_account` & `proposed_officers` hanya untuk pengurus/pembuat. |
+| `/community/clubs/{id}/reviews` | GET | publik | `ClubDetailView` (T3) | Ulasan berstatus `approved` berhalaman (`items` + `meta`). |
+
+Data: tabel `clubs`, `club_members`, `club_activities`, `club_activity_participants`, `club_reviews`, `club_admin_change_requests`. Contoh lokal: `php artisan db:seed --class=CommunityDemoSeeder`. Feature gate untuk endpoint tulis: `feature:theta_komunitas`.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |
@@ -354,6 +383,12 @@ Pemilihan motor memakai chip nomor plat yang bisa digeser (swipe, chip aktif oto
 | Pengaturan / Ganti Password | `/account/profile/ganti-password` |
 | Pengaturan / Ganti Nomor HP | `/account/request-ganti-nomor-hp`, `/account/verify-ganti-nomor-hp`, `/account/resend-otp-change-number` |
 | Notifikasi | `/notifications`, `/notifications/{id}/read`, `/notifications/read-all` |
+| Kuliner | `/culinary/places`, `/culinary/menus`, `/culinary/types` |
+| Detail Rumah Makan | `/culinary/places/{id}`, `/culinary/places/{id}/reviews` |
+| Ulas tempat & menu | `/culinary/reviews`, `/culinary/map-resolve` |
+| Ulasan Saya (kuliner) | `/culinary/reviews/mine` |
+| Komunitas — daftar klub (T3, menyusul) | `/community/clubs` |
+| Komunitas — detail klub (T3, menyusul) | `/community/clubs/{id}`, `/community/clubs/{id}/reviews` |
 | Scan konsumen | `/qr/scan` |
 | Panel kasir | `/voucher-scans` |
 | Riwayat kasir | `/voucher-scans` |

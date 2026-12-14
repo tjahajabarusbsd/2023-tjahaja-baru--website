@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\v1\CheckinController;
 use App\Http\Controllers\Api\v1\CreditSimulationController;
 use App\Http\Controllers\Api\v1\CulinaryController;
 use App\Http\Controllers\Api\v1\CulinaryReviewController;
+use App\Http\Controllers\Api\v1\Community\ClubController as CommunityClubController;
 use App\Http\Controllers\Api\v1\DealerController;
 use App\Http\Controllers\Api\v1\EventController;
 use App\Http\Controllers\Api\v1\LoyaltyTierController;
@@ -98,6 +99,12 @@ Route::prefix('v1')->group(function () {
         Route::get('/culinary/types', [CulinaryController::class, 'types']);
         Route::get('/culinary/map-resolve', [CulinaryController::class, 'resolveMapLink'])
             ->middleware('throttle:20,1,culinary-map-resolve');
+
+        // Komunitas (publik): klub terverifikasi. Klub pending hanya terbuka
+        // untuk pembuat/pengurusnya lewat token.
+        Route::get('/community/clubs', [CommunityClubController::class, 'index']);
+        Route::get('/community/clubs/{id}', [CommunityClubController::class, 'show'])->whereNumber('id');
+        Route::get('/community/clubs/{id}/reviews', [CommunityClubController::class, 'reviews'])->whereNumber('id');
 
         // Simulasi Kredit (publik, tidak perlu login)
         Route::prefix('credit-simulation')->group(function () {

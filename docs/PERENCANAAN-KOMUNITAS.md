@@ -467,18 +467,21 @@ Perbedaan dari Draft yang disengaja (dan alasannya):
 
 ### 8.1 `GET /api/v1/community/clubs?focus=&city=&q=&sort=rating|anggota|baru&page=`
 ```json
-{ "status": true, "code": 200, "message": "Daftar klub berhasil diambil",
-  "data": { "data": [{
+{ "status": "success", "code": 200, "message": "Daftar klub berhasil diambil",
+  "data": { "items": [{
       "id": 2, "name": "Theta Riders", "initials": "TR", "avatar_color": "#C25E0A",
       "city": "Padang", "focus": "semua", "focus_label": "Semua motor",
-      "status": "verified", "members_count": 540,
+      "meta_text": "Semua motor · Padang · 1 anggota",
+      "status": "verified", "badge_label": "✓ TERVERIFIKASI", "badge_tone": "verified",
+      "members_count": 1,
       "membership_mode": "open", "mode_text": "langsung gabung",
       "fee_monthly": 0, "fee_text": "Gratis",
-      "rating": "4,6", "rating_value": 4.6,
-      "my_status": "active", "btn_label": "Anggota ✓"
-    }], "current_page": 1, "last_page": 1, "total": 4 } }
+      "rating": "baru", "rating_value": null, "reviews_count": 0,
+      "my_status": "active", "btn_label": "Anggota ✓", "btn_state": "member",
+      "can_manage": true, "is_creator": true
+    }], "meta": { "total": 4, "page": 1, "per_page": 20, "last_page": 1, "sort": "rating" } } }
 ```
-`my_status` = `null|pending|active` (butuh token; tanpa token → `null`).
+Bentuk respons mengikuti modul lain di repo (`items` + `meta`), bukan paginator Laravel langsung. `my_status`/`btn_*`/`can_manage` terisi hanya bila request membawa Bearer token.
 
 ### 8.2 `GET /api/v1/community/clubs/{id}`
 Identitas klub + `aspects` (`[{key,label,value,width}]`) + `reviews` (maks 5 terbaru, semua berhalaman di `/reviews`) + `my_membership` + `can_manage` (true bila pengguna admin klub) + `rating`, `reviews_count`, `mode_text`, `fee_text`.
@@ -617,7 +620,7 @@ Catatan pengujian: jangan membuat klub/acara uji di data pengguna; pakai `Commun
 |---|---|---|
 | **Fase A — Klub (rilis 1)** | | |
 | T1 — skema, model, config, feature flag, seeder | **Selesai** | Migrasi `2026_12_13_100100`–`100700` (6 tabel + seed `theta_komunitas`), model `Club/ClubMember/ClubActivity/ClubActivityParticipant/ClubReview/ClubAdminChangeRequest`, `config/community.php`, `CommunityDemoSeeder` |
-| T2 — API baca klub | Belum | |
+| T2 — API baca klub | **Selesai** | `Services\Community\CommunityService` + `Api\v1\Community\ClubController` (index/show/reviews) + 3 route publik di `routes/api.php`. Teruji: daftar 4 klub, `focus=maxi` → 1, `q=bugis` → 0, detail + 4 aspek kosong, `/reviews` kosong, 404 id tak ada, token → `my_status=active`/`can_manage`, klub `pending` 404 untuk tamu & 200 untuk pembuat |
 | T3 — PWA tab Komunitas + detail klub | Belum | `/consumer/komunitas` masih `ComingSoonView` |
 | T4 — API daftar klub + gabung klub | Belum | |
 | T5 — PWA form daftar klub + sheet gabung klub | Belum | |
