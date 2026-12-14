@@ -8,6 +8,7 @@ import {
   CircleHelp,
   History,
   LogOut,
+  Package,
   ScanLine,
   Settings,
   ShieldCheck,
@@ -122,6 +123,11 @@ onMounted(load)
               <RouterLink class="account-menu-item" to="/consumer/vouchers">
                 <span class="account-menu-icon blue"><Ticket :size="20" /></span>
                 <span>Voucher Saya</span>
+                <ChevronRight :size="18" />
+              </RouterLink>
+              <RouterLink class="account-menu-item" to="/consumer/pesanan">
+                <span class="account-menu-icon blue"><Package :size="20" /></span>
+                <span>Pesanan Saya</span>
                 <ChevronRight :size="18" />
               </RouterLink>
               <RouterLink class="account-menu-item" to="/consumer/motor-saya">

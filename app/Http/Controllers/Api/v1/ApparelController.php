@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\v1;
 
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\v1\Concerns\HandlesStoreOrders;
 use App\Models\Apparel;
 use App\Models\ApparelCategory;
 use App\Models\ApparelOrder;
@@ -13,6 +14,8 @@ use Illuminate\Http\Request;
 
 class ApparelController extends Controller
 {
+    use HandlesStoreOrders;
+
     /**
      * GET /api/v1/apparels
      * Parameter opsional: apparel_category_id, q, sort (newest|price_asc|price_desc|name)
@@ -150,6 +153,7 @@ class ApparelController extends Controller
         ]);
 
         return ApiResponse::success('Pesanan apparel berhasil dikirim', [
+            'id' => $order->id,
             'order_no' => $order->order_no,
             'apparel_id' => $apparel->id,
             'apparel_name' => $apparel->name,
@@ -174,5 +178,15 @@ class ApparelController extends Controller
             'category_id' => $apparel->apparel_category_id,
             'category_name' => $apparel->category?->name,
         ];
+    }
+
+    protected function storeOrderModel(): string
+    {
+        return ApparelOrder::class;
+    }
+
+    protected function storeOrderRelation(): string
+    {
+        return 'apparel';
     }
 }

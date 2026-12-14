@@ -34,6 +34,9 @@ Route::group([
         Route::crud('accessory', 'AccessoryCrudController');
         Route::crud('apparel', 'ApparelCrudController');
         Route::crud('apparel-category', 'ApparelCategoryCrudController');
+        // Pesanan toko dari PWA: verifikasi, ubah status, Point 1% saat Selesai
+        Route::crud('accessory-order', 'AccessoryOrderCrudController');
+        Route::crud('apparel-order', 'ApparelOrderCrudController');
         Route::crud('mokas-listing', 'MokasListingCrudController');
         Route::crud('mokas-ad', 'MokasAdCrudController');
     });

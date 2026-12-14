@@ -38,6 +38,10 @@
                     Apparel</a></li>
             <li class='nav-item'><a class='nav-link' href='{{ backpack_url('apparel-category') }}'><i class=''></i>
                     Kategori Apparel</a></li>
+            <li class='nav-item'><a class='nav-link' href='{{ backpack_url('accessory-order') }}'><i class=''></i>
+                    Pesanan Aksesoris</a></li>
+            <li class='nav-item'><a class='nav-link' href='{{ backpack_url('apparel-order') }}'><i class=''></i>
+                    Pesanan Apparel</a></li>
             <li class='nav-item'><a class='nav-link' href='{{ backpack_url('mokas-listing') }}'><i class=''></i>
                     Motor Bekas</a></li>
             <li class='nav-item'><a class='nav-link' href='{{ backpack_url('mokas-ad') }}'><i class=''></i>

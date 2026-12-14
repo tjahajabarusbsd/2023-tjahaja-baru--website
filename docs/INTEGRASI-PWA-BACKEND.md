@@ -232,7 +232,11 @@ Rumus simulasi mengikuti draft: angsuran = `round((amount / tenor + amount * 0.2
 | `/accessories` | GET | publik | `AccessoriesView` | Filter `category_id`, `q`, `sort` (`newest`/`price_asc`/`price_desc`/`name`). Respons `items`, `categories` (chip + jumlah item), `total`. |
 | `/accessories/{id}` | GET | publik | `AccessoryDetailView` | Detail: nama, harga, stok, deskripsi, `image` (null → placeholder di PWA), kategori motor. |
 | `/accessories/motor-context` | GET | `user_public` | `AccessoriesView` | Motor milik user + kategori hasil `Category::matchCategoryByModelName()` untuk filter otomatis. |
-| `/accessories/{id}/order` | POST | `user_public` | `AccessoryDetailView` | Body `qty`, `note` (opsional). Validasi `qty` 1..stok. Nomor pesanan `ACC{ym}{0001}`. Stok **tidak** berkurang sampai admin memproses. |
+| `/accessories/{id}/order` | POST | `user_public` | `AccessoryDetailView` | Body `qty`, `note` (opsional). Validasi `qty` 1..stok. Nomor pesanan `ACC{ym}{0001}`; respons memuat `id` supaya PWA bisa langsung membuka status pesanan. Stok **tidak** berkurang sampai admin mengonfirmasi. |
+| `/accessories/orders/mine` | GET | `user_public` | `StoreOrdersView` | Paginator pesanan milik user (`data`, `current_page`, `last_page`, `total`, `statuses`). Filter opsional `status` = `pending|confirmed|completed|cancelled`. |
+| `/accessories/orders/{id}` | GET | `user_public` | `StoreOrderDetailView` | Detail satu pesanan (`data.order`). Pesanan milik user lain dibalas 404. |
+| `/accessories/orders/{id}` | PUT | `user_public` | `StoreOrderDetailView` | Body `qty`, `note`. Hanya status `pending`; harga & total dihitung ulang server dari harga produk saat ini. |
+| `/accessories/orders/{id}/cancel` | POST | `user_public` | `StoreOrderDetailView` | Body `cancel_reason` (opsional, maks 255). Hanya status `pending`; status jadi `cancelled`. |
 
 Migrasi baru: `2026_12_08_120000_create_accessories_table`, `2026_12_08_120100_create_accessory_orders_table`. Jalankan `php artisan migrate --force` di server live.
 
@@ -246,15 +250,30 @@ Kategori motor user ditentukan dari `nomor_rangkas.nama_model` yang dicocokkan k
 |---|---|---|---|---|
 | `/apparels` | GET | publik | `ApparelsView` | Filter `apparel_category_id`, `q`, `sort`. Respons `items`, `categories` (Pakaian/Pelindung/Jas Hujan/…), `total`. Tidak terhubung ke motor user. |
 | `/apparels/{id}` | GET | publik | `ApparelDetailView` | Detail apparel: nama, harga, stok, deskripsi, kategori apparel. |
-| `/apparels/{id}/order` | POST | `user_public` | `ApparelDetailView` | Body `qty`, `note` (opsional). Validasi `qty` 1..stok. Nomor pesanan `APR{ym}{0001}`. Stok tidak berkurang sampai admin memproses. |
+| `/apparels/{id}/order` | POST | `user_public` | `ApparelDetailView` | Body `qty`, `note` (opsional). Validasi `qty` 1..stok. Nomor pesanan `APR{ym}{0001}`; respons memuat `id`. Stok tidak berkurang sampai admin mengonfirmasi. |
+| `/apparels/orders/mine` | GET | `user_public` | `StoreOrdersView` | Paginator pesanan apparel milik user; filter `status` sama seperti aksesoris. |
+| `/apparels/orders/{id}` | GET | `user_public` | `StoreOrderDetailView` | Detail satu pesanan apparel (`data.order`). |
+| `/apparels/orders/{id}` | PUT | `user_public` | `StoreOrderDetailView` | Body `qty`, `note`; hanya `pending`. |
+| `/apparels/orders/{id}/cancel` | POST | `user_public` | `StoreOrderDetailView` | Body `cancel_reason` opsional; hanya `pending`. |
 
-Migrasi baru: `2026_12_08_130000_create_apparel_categories_table`, `2026_12_08_130100_create_apparels_table`, `2026_12_08_130200_create_apparel_orders_table`.
+Migrasi baru: `2026_12_08_130000_create_apparel_categories_table`, `2026_12_08_130100_create_apparels_table`, `2026_12_08_130200_create_apparel_orders_table`, `2026_12_14_090000_add_status_columns_to_accessory_orders_table`, `2026_12_14_090100_add_status_columns_to_apparel_orders_table`.
+
+Status pesanan (kedua tabel, ditangani `App\Services\Store\StoreOrderService`):
+
+| Status | Label PWA | Aksi user | Efek |
+|---|---|---|---|
+| `pending` | Menunggu verifikasi | ubah qty/catatan, batalkan | — |
+| `confirmed` | Dikonfirmasi | lihat saja | stok produk dipotong sekali (`stok_dipotong`) |
+| `completed` | Selesai | lihat saja | Point 1% (`floor(total_price/100)`) masuk sekali lewat `StoreOrderPointService` |
+| `cancelled` | Dibatalkan | lihat saja | stok dikembalikan bila sempat dipotong |
+
+`present()` mengirim `status_label`, `status_tone`, `can_edit`, `can_cancel` supaya PWA tidak menyusun label atau menebak hak aksi. Transisi hanya `pending→confirmed→completed`, `pending→cancelled`, `confirmed→cancelled`; selain itu dibalas 422 dengan pesan status asal dan tujuan.
 
 Data dummy: `php artisan db:seed --class=ApparelSeeder` (16 item di 4 kategori apparel, termasuk satu item stok habis).
 
 ### 2.13 CRUD admin (Backpack)
 
-Menu **Toko** di panel admin: `admin/accessory`, `admin/apparel`, `admin/apparel-category` (permission `can_manage_menu_website`). Gambar disimpan ke `uploads/accessories/thumbnail` dan `uploads/apparel/thumbnail`; kalau dikosongkan, PWA memakai placeholder ikon.
+Menu **Toko** di panel admin: `admin/accessory`, `admin/apparel`, `admin/apparel-category`, `admin/accessory-order`, `admin/apparel-order` (permission `can_manage_menu_website`). Keduanya muncul sebagai item **Pesanan Aksesoris** dan **Pesanan Apparel** di dropdown Toko pada `resources/views/vendor/backpack/base/inc/sidebar_content.blade.php`. Dua yang terakhir adalah verifikasi pesanan: daftar + filter status, ubah status (`Menunggu verifikasi` → `Dikonfirmasi` → `Selesai`, atau `Dibatalkan`) dan catatan admin; perubahan status dijalankan lewat `StoreOrderService` sehingga stok dan Point ikut terjaga. Gambar disimpan ke `uploads/accessories/thumbnail` dan `uploads/apparel/thumbnail`; kalau dikosongkan, PWA memakai placeholder ikon.
 
 ### 2.14 Motor bekas (mokas)
 
@@ -380,6 +399,7 @@ Admin Backpack: **Komunitas → Klub & Verifikasi** (`admin/community-club`, gru
 | Aksesoris | `/accessories`, `/accessories/motor-context` |
 | Detail Aksesoris | `/accessories/{id}` |
 | Pesan Aksesoris | `/accessories/{id}/order` |
+| Status Pesanan Aksesoris/Apparel | `/accessories/orders/mine`, `/accessories/orders/{id}`, `/apparels/orders/mine`, `/apparels/orders/{id}` |
 | Apparel | `/apparels` |
 | Detail Apparel | `/apparels/{id}` |
 | Pesan Apparel | `/apparels/{id}/order` |

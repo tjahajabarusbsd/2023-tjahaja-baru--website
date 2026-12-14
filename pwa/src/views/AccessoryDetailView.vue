@@ -82,6 +82,16 @@ async function submitOrder() {
   }
 }
 
+function openOrderStatus() {
+  const orderId = success.value?.id
+  if (!orderId) {
+    router.push({ name: 'consumer-orders', query: { seg: 'aksesoris' } })
+    return
+  }
+  success.value = null
+  router.push({ name: 'consumer-order-detail', params: { jenis: 'aksesoris', id: String(orderId) } })
+}
+
 function backToList() {
   // Detail biasanya dibuka dari katalog. Pakai history.back() supaya entri detail
   // ikut terbuang; kalau tidak, tombol back di katalog akan balik ke detail ini.
@@ -202,7 +212,10 @@ watch(accessoryId, (value) => {
           <br />
           Petugas dealer akan menghubungi Anda untuk konfirmasi pengambilan.
         </p>
-        <button class="theta-primary-button" type="button" @click="success = null; backToList()">
+        <button class="theta-primary-button" type="button" @click="openOrderStatus">
+          Lihat status pesanan
+        </button>
+        <button class="order-secondary-link" type="button" @click="success = null; backToList()">
           Kembali ke Katalog
         </button>
       </div>

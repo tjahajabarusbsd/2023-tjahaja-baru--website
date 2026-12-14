@@ -3,6 +3,7 @@ import App from './App.vue'
 import router from './router'
 import './style.css'
 import './theta-theme.css'
+import './store-orders.css'
 import './community.css'
 import './responsive.css'
 

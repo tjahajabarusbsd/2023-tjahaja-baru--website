@@ -144,10 +144,20 @@ Route::prefix('v1')->group(function () {
         Route::post('/order-motor/{orderId}/cancel', [OrderMotorController::class, 'cancel']);
 
         // Aksesoris (milik user)
+        // Pesanan aksesoris milik user (status pesanan, ubah, batal)
+        Route::get('/accessories/orders/mine', [AccessoryController::class, 'orders']);
+        Route::get('/accessories/orders/{id}', [AccessoryController::class, 'showOrder'])->whereNumber('id');
+        Route::put('/accessories/orders/{id}', [AccessoryController::class, 'updateOrder'])->whereNumber('id');
+        Route::post('/accessories/orders/{id}/cancel', [AccessoryController::class, 'cancelOrder'])->whereNumber('id');
+
         Route::get('/accessories/motor-context', [AccessoryController::class, 'motorContext']);
         Route::post('/accessories/{id}/order', [AccessoryController::class, 'order'])->whereNumber('id');
 
         // Apparel (milik user)
+        Route::get('/apparels/orders/mine', [ApparelController::class, 'orders']);
+        Route::get('/apparels/orders/{id}', [ApparelController::class, 'showOrder'])->whereNumber('id');
+        Route::put('/apparels/orders/{id}', [ApparelController::class, 'updateOrder'])->whereNumber('id');
+        Route::post('/apparels/orders/{id}/cancel', [ApparelController::class, 'cancelOrder'])->whereNumber('id');
         Route::post('/apparels/{id}/order', [ApparelController::class, 'order'])->whereNumber('id');
 
         // Iklan motor bekas dari pengguna (form "Pasang iklan")

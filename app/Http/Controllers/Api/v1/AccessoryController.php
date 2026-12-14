@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\v1;
 
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\v1\Concerns\HandlesStoreOrders;
 use App\Models\Accessory;
 use App\Models\AccessoryOrder;
 use App\Models\Category;
@@ -14,6 +15,8 @@ use Illuminate\Http\Request;
 
 class AccessoryController extends Controller
 {
+    use HandlesStoreOrders;
+
     /**
      * GET /api/v1/accessories
      * Parameter opsional: category_id, q, sort (newest|price_asc|price_desc|name)
@@ -194,6 +197,7 @@ class AccessoryController extends Controller
         ]);
 
         return ApiResponse::success('Pesanan aksesoris berhasil dikirim', [
+            'id' => $order->id,
             'order_no' => $order->order_no,
             'accessory_id' => $accessory->id,
             'accessory_name' => $accessory->name,
@@ -218,5 +222,15 @@ class AccessoryController extends Controller
             'category_id' => $accessory->category_id,
             'category_name' => $accessory->category?->name,
         ];
+    }
+
+    protected function storeOrderModel(): string
+    {
+        return AccessoryOrder::class;
+    }
+
+    protected function storeOrderRelation(): string
+    {
+        return 'accessory';
     }
 }

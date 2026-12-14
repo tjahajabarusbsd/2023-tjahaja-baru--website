@@ -1,0 +1,307 @@
+/* Status pesanan toko (aksesoris & apparel) — dipakai StoreOrdersView &
+   StoreOrderDetailView. Ditambahkan sebagai file terpisah supaya
+   theta-theme.css tidak perlu disunting. */
+
+.theta-segmented.order-tabs {
+  margin-bottom: 14px;
+}
+
+.order-list {
+  display: grid;
+  gap: 12px;
+}
+
+.order-card {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.order-card:active {
+  background: #f9fafc;
+}
+
+.order-thumb {
+  position: relative;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+
+.order-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.order-body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.order-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.order-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-status {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.order-status.tone-amber {
+  background: var(--accent-soft);
+  color: var(--warning);
+}
+
+.order-status.tone-blue {
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+
+.order-status.tone-green {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.order-status.tone-red {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.order-status.tone-neutral {
+  background: #f1f3f6;
+  color: var(--muted);
+}
+
+.order-meta {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.order-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.order-total {
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.order-date {
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.order-point {
+  color: var(--success);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.order-chevron {
+  flex: 0 0 auto;
+  color: var(--faint);
+}
+
+.order-all-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  color: var(--navy);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.order-detail-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.order-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.order-detail-head > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.order-detail-head strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.order-hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.order-facts {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.order-facts > div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.order-facts dt {
+  color: var(--muted);
+}
+
+.order-facts dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 500;
+  text-align: right;
+}
+
+.order-facts-total dd {
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.order-facts-point dd {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.order-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 12px;
+}
+
+.order-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.order-actions > * {
+  flex: 1;
+}
+
+.order-cancel-button {
+  padding: 11px 12px;
+  border: 1px solid #f0c9c5;
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.order-cancel-button:disabled {
+  opacity: 0.6;
+}
+
+.order-back-link {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.order-confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.order-confirm-actions > * {
+  flex: 1;
+}
+
+.order-tabs-note {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.order-secondary-link {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
