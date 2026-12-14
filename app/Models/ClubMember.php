@@ -96,6 +96,27 @@ class ClubMember extends Model
         return self::STATUS[$this->status] ?? (string) $this->status;
     }
 
+    /** Label tombol di kartu/detail klub (mengikuti prototipe). */
+    public function buttonLabel(): string
+    {
+        return match ($this->status) {
+            self::STATUS_ACTIVE => 'Anggota ✓',
+            'pending' => 'Menunggu admin',
+            'rejected' => 'Ajukan ulang',
+            default => 'Gabung',
+        };
+    }
+
+    /** member | pending | join — dipakai PWA untuk warna chip. */
+    public function buttonState(): string
+    {
+        return match ($this->status) {
+            self::STATUS_ACTIVE => 'member',
+            'pending' => 'pending',
+            default => 'join',
+        };
+    }
+
     /** "Bergabung 3 Mar 2026" — kosong bila belum bergabung. */
     public function getJoinedLabelAttribute(): string
     {

@@ -343,6 +343,8 @@ Modul klub komunitas — Fase A. **T2 baru menyediakan endpoint baca**; endpoint
 | `/community/clubs` | GET | publik | `CommunityView` | Parameter `focus`, `city`, `q`, `sort` (`rating` default, `anggota`, `baru`), `page`, `per_page`. Hanya klub `verified`. Dengan Bearer token respons menambah `my_status` (`active`/`pending`/null), `btn_label` (`Gabung`/`Menunggu admin`/`Anggota ✓`), `btn_state`, `can_manage`. |
 | `/community/clubs/{id}` | GET | publik | `ClubDetailView` | Detail klub: `meta_text`, `mode_text`, `fee_text`, `rating`, `reviews_count`, `aspects` (4 aspek: `org`, `safety`, `cost`, `punctuality`), `reviews_preview` (5 terbaru), `my_membership`. Klub belum `verified` hanya terbuka untuk pembuat/pengurus; pengguna lain mendapat 404. `bank_account` & `proposed_officers` hanya untuk pengurus/pembuat. |
 | `/community/clubs/{id}/reviews` | GET | publik | `ClubDetailView` (T9 memakainya) | Ulasan berstatus `approved` berhalaman (`items` + `meta`). |
+| `/community/clubs` | POST | `user_public` (throttle 5/menit) | `CreateClubView` (T5) | Pendaftaran klub baru (JSON, tanpa unggahan): `name`, `city`, `focus`, `membership_mode`, `fee_monthly`, `bank_account`, `secretary_name`+`secretary_phone`, `treasurer_name`+`treasurer_phone`, `agree_1..agree_5`. Klub selalu `pending`; nomor HP pengurus dinormalisasi dan ditautkan otomatis ke akun yang sudah ada. 422: nama dipakai, ketua kedua, rekening kosong saat beriuran, nomor HP kembar. |
+| `/community/clubs/{id}/join` | POST | `user_public` (throttle 20/menit) | `JoinSheet` (T5) | Body `agree_terms=1`. Klub `open` tanpa iuran → `active`; `approval`/beriuran → `pending` + notifikasi ke pengurus. 403 klub belum verified, 409 sudah anggota / masih ditinjau. Respons memuat `status`, `btn_label`, `btn_state`, `members_count`. |
 
 Data: tabel `clubs`, `club_members`, `club_activities`, `club_activity_participants`, `club_reviews`, `club_admin_change_requests`. Contoh lokal: `php artisan db:seed --class=CommunityDemoSeeder`. Feature gate untuk endpoint tulis: `feature:theta_komunitas`.
 
@@ -389,6 +391,8 @@ Data: tabel `clubs`, `club_members`, `club_activities`, `club_activity_participa
 | Ulasan Saya (kuliner) | `/culinary/reviews/mine` |
 | Komunitas — daftar klub | `/community/clubs` |
 | Komunitas — detail klub | `/community/clubs/{id}`, `/community/clubs/{id}/reviews` |
+| Komunitas — daftarkan klub (T5) | `/community/clubs` (POST) |
+| Komunitas — gabung klub (T5) | `/community/clubs/{id}/join` |
 | Scan konsumen | `/qr/scan` |
 | Panel kasir | `/voucher-scans` |
 | Riwayat kasir | `/voucher-scans` |

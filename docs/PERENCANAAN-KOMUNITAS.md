@@ -365,6 +365,7 @@ Poin penting:
 | File | Tanggung jawab |
 |---|---|
 | `CommunityService.php` | daftar klub (filter fokus/kota/cari, urut rating/anggota), detail klub + ulasan berhalaman, daftar touring & event klub, status keanggotaan pengguna |
+| `ClubRegistrationService.php` | pendaftaran klub baru: satu-ketua-per-akun, nama unik, iuran wajib rekening, penyusunan `proposed_officers` (nomor HP dinormalisasi & ditautkan ke akun) |
 | `ClubMembershipService.php` | gabung klub, setujui/tolak/keluarkan anggota, hitung ulang `members_count`, notifikasi |
 | `ClubActivityService.php` | buat/ubah/batalkan acara, validasi rute/kuota/biaya/pernyataan, ikut acara + simpan bukti transfer, hitung kuota |
 | `ClubReviewService.php` | gate keanggotaan + partisipasi, simpan/perbarui ulasan, `refreshRatings`, notifikasi saat disembunyikan |
@@ -396,11 +397,11 @@ Route::get('/community/activities', [ClubActivityController::class, 'index']); /
 ```
 Auth `user_public`:
 ```php
-Route::post('/community/clubs', [ClubController::class, 'store'])->middleware(['feature:theta_komunitas','throttle:5,60,community-club']);
-Route::post('/community/clubs/{id}/join', [ClubMembershipController::class, 'join']);
-Route::post('/community/activities', [ClubActivityController::class, 'store'])->middleware(['feature:theta_komunitas','throttle:20,60,community-activity']);
-Route::post('/community/activities/{id}/join', [ClubActivityController::class, 'join'])->middleware('throttle:20,60,community-join');
-Route::post('/community/clubs/{id}/reviews', [ClubReviewController::class, 'store'])->middleware(['feature:theta_komunitas','throttle:20,60,community-review']);
+Route::post('/community/clubs', [ClubController::class, 'store'])->middleware(['feature:theta_komunitas','throttle:5,1,community-club']);
+Route::post('/community/clubs/{id}/join', [ClubMembershipController::class, 'join'])->middleware(['feature:theta_komunitas','throttle:20,1,community-join']);
+Route::post('/community/activities', [ClubActivityController::class, 'store'])->middleware(['feature:theta_komunitas','throttle:20,1,community-activity']);
+Route::post('/community/activities/{id}/join', [ClubActivityController::class, 'join'])->middleware('throttle:20,1,community-join');
+Route::post('/community/clubs/{id}/reviews', [ClubReviewController::class, 'store'])->middleware(['feature:theta_komunitas','throttle:20,1,community-review']);
 Route::get('/community/mine', [ClubController::class, 'mine']);
 // kelola klub (admin klub)
 Route::get('/community/manage/clubs', [ClubManageController::class, 'clubs']);
@@ -497,8 +498,8 @@ Body `{ agree_terms: true }`. Respons 201 `{status:'active'|'pending', message}`
 ### 8.5 `POST /api/v1/community/activities/{id}/join` (multipart)
 Field: `agree_terms`, `agree_safety`, `proof` (file, wajib bila `fee>0`, maks 4 MB, jpg/png/pdf). Respons 201 `{status:'active'|'pending', participants_count}`.
 
-### 8.6 `POST /api/v1/community/clubs` (multipart/form-data)
-Field: `name, city, focus, membership_mode, fee_monthly, bank_account, secretary_name, secretary_phone, treasurer_name, treasurer_phone, agree_1..agree_5`. Respons 201 `{id, status:'pending', message:'Pendaftaran klub dikirim. Tjahaja Baru akan memverifikasi.'}`.
+### 8.6 `POST /api/v1/community/clubs` (JSON — tidak ada unggahan di rilis 1)
+Field: `name, city, focus, membership_mode, fee_monthly, bank_account, secretary_name, secretary_phone, treasurer_name, treasurer_phone, agree_1..agree_5`. Respons 201 `{id, name, status, status_label, badge_label, badge_tone}` dengan pesan `Pendaftaran klub dikirim. Tjahaja Baru akan memverifikasi.` Error 422 yang sudah dipakai: `Nama klub sudah dipakai.`, `Kamu masih tercatat sebagai ketua {klub}.`, `Isi rekening klub untuk iuran bulanan.`, `Nomor HP {peran} tidak boleh sama dengan nomormu.`, `Nomor HP sekretaris dan bendahara harus berbeda.`, `Centang semua pernyataan pengurus dulu.`
 
 ### 8.7 `POST /api/v1/community/activities`
 Field: `club_id, kind, route_index|custom_route, title, location, start_date (Y-m-d), end_date, meet_time, quota, registration_mode, fee, bank_account, bank_holder, fee_usage, refund_policy, agree_1..agree_4[, agree_5]`. Respons 201 `{id, date_label, status:'published'}`.
@@ -622,7 +623,7 @@ Catatan pengujian: jangan membuat klub/acara uji di data pengguna; pakai `Commun
 | T1 — skema, model, config, feature flag, seeder | **Selesai** | Migrasi `2026_12_13_100100`–`100700` (6 tabel + seed `theta_komunitas`), model `Club/ClubMember/ClubActivity/ClubActivityParticipant/ClubReview/ClubAdminChangeRequest`, `config/community.php`, `CommunityDemoSeeder` |
 | T2 — API baca klub | **Selesai** | `Services\Community\CommunityService` + `Api\v1\Community\ClubController` (index/show/reviews) + 3 route publik di `routes/api.php`. Teruji: daftar 4 klub, `focus=maxi` → 1, `q=bugis` → 0, detail + 4 aspek kosong, `/reviews` kosong, 404 id tak ada, token → `my_status=active`/`can_manage`, klub `pending` 404 untuk tamu & 200 untuk pembuat |
 | T3 — PWA tab Komunitas + detail klub | **Selesai** | `CommunityView.vue` (3 segmen, `?seg=` di URL, kartu klub persis Draft), `ClubDetailView.vue` (identitas, 4 bar aspek, ulasan, `hide-nav`), `lib/community.js`, `community.css`. Terverifikasi 360px: `hScroll` 0, meta tidak terpotong, chip `Anggota ✓` muncul saat login, klub `pending` tampil badge krem untuk pembuat, tamu tidak melihat chip. Tombol `Kelola klub saya` (T7), `+ Daftarkan klub baru` (T5), CTA gabung (T5), `Tulis ulasan` (T9) sengaja belum dirender. Segmen awal dibuka di **Klub** selama Fase B belum ada; kembalikan ke `touring` di T8 |
-| T4 — API daftar klub + gabung klub | Belum | |
+| T4 — API daftar klub + gabung klub | **Selesai** | `ClubRegistrationService`, `ClubMembershipService`, `Requests\Community\{StoreClubRequest,JoinClubRequest}`, `ClubController@store`, `ClubMembershipController@join`, 2 route auth (`throttle:5,1` / `20,1`). Teruji: 401 tamu, 422 iuran tanpa rekening / pernyataan kurang / nama duplikat / ketua kedua / nomor HP kembar / HP sendiri, 201 klub `pending` dengan `proposed_officers` (sekretaris tertaut ke akun, bendahara belum), gabung `open` → `active` (count naik, ulang → 409), gabung `approval` → `pending` (count tetap) + notifikasi admin, approve → `active` + notifikasi, klub belum verified → 403, id tak ada → 404. Data uji dibersihkan (`clubs=4`, `members=1`, notifikasi Komunitas 0) |
 | T5 — PWA form daftar klub + sheet gabung klub | Belum | |
 | T6 — Backpack verifikasi klub | Belum | |
 | T7 — PWA Kelola klub (anggota & menunggu) | Belum | |

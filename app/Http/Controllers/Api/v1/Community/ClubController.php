@@ -4,18 +4,21 @@ namespace App\Http\Controllers\Api\v1\Community;
 
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Community\StoreClubRequest;
 use App\Models\Club;
 use App\Models\ClubMember;
 use App\Models\ClubReview;
 use App\Models\UserPublic;
+use App\Services\Community\ClubRegistrationService;
 use App\Services\Community\CommunityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Klub komunitas — endpoint baca publik (T2).
+ * Klub komunitas — endpoint baca publik (T2) dan pendaftaran klub (T4).
  *
  * Tanpa login pengguna tetap melihat daftar & detail klub terverifikasi;
  * dengan Bearer token respons menambahkan status keanggotaan (`my_status`).
@@ -23,8 +26,10 @@ use Illuminate\Validation\Rule;
  */
 class ClubController extends Controller
 {
-    public function __construct(private CommunityService $service)
-    {
+    public function __construct(
+        private CommunityService $service,
+        private ClubRegistrationService $registration,
+    ) {
     }
 
     /** GET /api/v1/community/clubs */
@@ -115,6 +120,40 @@ class ClubController extends Controller
     }
 
     /* ---------------------------------------------------------------------
+     | Tulis: pendaftaran klub (T4)
+     | ------------------------------------------------------------------ */
+
+    /**
+     * POST /api/v1/community/clubs
+     *
+     * Klub baru selalu `pending`; admin Backpack memverifikasi (T6).
+     */
+    public function store(StoreClubRequest $request): JsonResponse
+    {
+        /** @var UserPublic $user */
+        $user = auth()->user();
+
+        try {
+            $club = $this->registration->register($user, $request->validated());
+        } catch (ValidationException $exception) {
+            return ApiResponse::error($exception->validator->errors()->first(), 422);
+        }
+
+        return ApiResponse::success(
+            'Pendaftaran klub dikirim. Tjahaja Baru akan memverifikasi.',
+            [
+                'id' => $club->id,
+                'name' => $club->name,
+                'status' => $club->status,
+                'status_label' => $club->status_label,
+                'badge_label' => $this->badgeLabel($club),
+                'badge_tone' => $this->badgeTone($club),
+            ],
+            201
+        );
+    }
+
+    /* ---------------------------------------------------------------------
      | Format
      | ------------------------------------------------------------------ */
 
@@ -145,8 +184,8 @@ class ClubController extends Controller
             'rating_value' => $club->rating_overall,
             'reviews_count' => (int) $club->reviews_count,
             'my_status' => $membership->status ?? null,
-            'btn_label' => $this->buttonLabel($membership),
-            'btn_state' => $this->buttonState($membership),
+            'btn_label' => $membership ? $membership->buttonLabel() : 'Gabung',
+            'btn_state' => $membership ? $membership->buttonState() : 'join',
             'can_manage' => $this->service->canManage($club, $user),
             'is_creator' => $user && (int) $club->created_by === (int) $user->id,
         ];
@@ -244,26 +283,6 @@ class ClubController extends Controller
             'verified' => 'verified',
             'pending' => 'pending',
             default => 'muted',
-        };
-    }
-
-    private function buttonLabel(?ClubMember $member): string
-    {
-        return match ($member->status ?? null) {
-            'active' => 'Anggota ✓',
-            'pending' => 'Menunggu admin',
-            'rejected' => 'Ajukan ulang',
-            default => 'Gabung',
-        };
-    }
-
-    private function buttonState(?ClubMember $member): string
-    {
-        return match ($member->status ?? null) {
-            'active' => 'member',
-            'pending' => 'pending',
-            'rejected' => 'join',
-            default => 'join',
         };
     }
 

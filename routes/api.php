@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\v1\CreditSimulationController;
 use App\Http\Controllers\Api\v1\CulinaryController;
 use App\Http\Controllers\Api\v1\CulinaryReviewController;
 use App\Http\Controllers\Api\v1\Community\ClubController as CommunityClubController;
+use App\Http\Controllers\Api\v1\Community\ClubMembershipController as CommunityClubMembershipController;
 use App\Http\Controllers\Api\v1\DealerController;
 use App\Http\Controllers\Api\v1\EventController;
 use App\Http\Controllers\Api\v1\LoyaltyTierController;
@@ -156,6 +157,13 @@ Route::prefix('v1')->group(function () {
         Route::get('/culinary/reviews/mine', [CulinaryReviewController::class, 'mine']);
         Route::post('/culinary/reviews', [CulinaryReviewController::class, 'store'])
             ->middleware(['feature:theta_kuliner', 'throttle:20,60,culinary-review']);
+
+        // Komunitas: pendaftaran klub & gabung klub
+        Route::post('/community/clubs', [CommunityClubController::class, 'store'])
+            ->middleware(['feature:theta_komunitas', 'throttle:5,1,community-club']);
+        Route::post('/community/clubs/{id}/join', [CommunityClubMembershipController::class, 'join'])
+            ->whereNumber('id')
+            ->middleware(['feature:theta_komunitas', 'throttle:20,1,community-join']);
 
         // Booking Servis
         Route::get('/booking-servis/status', [BookingServiceController::class, 'index']);
