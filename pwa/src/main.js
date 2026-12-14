@@ -4,6 +4,7 @@ import router from './router'
 import './style.css'
 import './theta-theme.css'
 import './community.css'
+import './responsive.css'
 
 createApp(App).use(router).mount('#app')
 

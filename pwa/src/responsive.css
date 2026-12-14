@@ -1,0 +1,101 @@
+/* ==========================================================================
+   Responsive — Beranda (tablet >= 768px)
+   Hanya berlaku pada AppShell varian `wide` (dipakai ConsumerHome.vue).
+   Layar lain tetap memakai kolom ponsel 430px seperti sebelumnya, supaya
+   semua view lain tidak ikut berubah.
+
+   Komposisi tablet:
+     +------------------+------------------+
+     | Kartu Motor Saya | quick action 2x2 |
+     |  (span 3 baris)  | check-in         |
+     |                  | Dana Tunai       |
+     +------------------+------------------+
+     | Deal hari ini (full width, scroll)   |
+     +--------------------------------------+
+   ========================================================================== */
+
+@media (min-width: 768px) {
+    /* Shell 430px -> 720px, hanya untuk halaman yang memakai prop `wide`. */
+    .app-shell-wide {
+        max-width: 720px;
+    }
+
+    .app-shell-wide .app-content {
+        max-width: 720px;
+    }
+
+    .app-shell-wide .theta-home-body {
+        display: grid;
+        max-width: 720px;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        grid-template-areas:
+            "motor quick"
+            "motor checkin"
+            "motor dana"
+            "deal deal";
+        align-items: start;
+        gap: 16px 18px;
+    }
+
+    /* Pesan error dari API: selebar grid, di atas semua kartu. */
+    .app-shell-wide .theta-home-body > .alert {
+        grid-column: 1 / -1;
+    }
+
+    .app-shell-wide .hm-card {
+        grid-area: motor;
+        display: flex;
+        flex-direction: column;
+        align-self: stretch;
+    }
+
+    /* Saat tamu / belum ada motor, kartu tidak ditarik setinggi kolom
+       kanan: beri tinggi wajar + isi ditengahi, sisanya jadi ruang kosong
+       halaman (lebih rapi daripada rongga di dalam kartu). */
+    .app-shell-wide .hm-card.is-empty {
+        min-height: 220px;
+        align-self: start;
+        justify-content: center;
+    }
+
+    .app-shell-wide .theta-quick-card {
+        grid-area: quick;
+    }
+
+    .app-shell-wide .theta-checkin-card {
+        grid-area: checkin;
+    }
+
+    .app-shell-wide .theta-dana-banner {
+        grid-area: dana;
+    }
+
+    .app-shell-wide .theta-deal-section {
+        grid-area: deal;
+        margin-top: 4px;
+    }
+
+    /* Quick action: 2 kolom x 2 baris (dari 4 kolom di ponsel). */
+    .app-shell-wide .theta-quick-card {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        margin-top: 0;
+        padding: 16px 8px;
+    }
+
+    /* Jarak vertikal sekarang diatur oleh `gap` grid, bukan margin kartu. */
+    .app-shell-wide .theta-dana-banner,
+    .app-shell-wide .theta-checkin-card {
+        margin-top: 0;
+    }
+
+    /* Bottom nav 560px (dari 430px) supaya seimbang dengan kartu 720px. */
+    .app-shell-wide .bottom-nav {
+        width: min(100%, 560px);
+        max-width: 560px;
+    }
+
+    .app-shell-wide .bottom-nav-inner {
+        max-width: 560px;
+    }
+}

@@ -11,6 +11,7 @@ const props = defineProps({
   subtitle: { type: String, default: '' },
   hideTopbar: { type: Boolean, default: false },
   hideNav: { type: Boolean, default: false },
+  wide: { type: Boolean, default: false },
   flush: { type: Boolean, default: false },
   showBack: { type: Boolean, default: true },
 })
@@ -40,7 +41,7 @@ function isActive(item) {
 </script>
 
 <template>
-  <div class="app-shell" :class="{ 'app-shell-no-nav': hideNav }">
+  <div class="app-shell" :class="{ 'app-shell-no-nav': hideNav, 'app-shell-wide': wide }">
     <ThetaPageHeader
       v-if="!hideTopbar"
       :title="title"
