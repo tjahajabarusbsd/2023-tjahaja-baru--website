@@ -153,7 +153,7 @@ Alur My Motor:
 4. Menekan satu riwayat membuka `ServiceDetailView` dan memanggil `/services/{nomorRangka}/{svsId}`.
 5. Tombol Layanan Servis membuka `BookingServiceView` dengan motor terpilih; halaman memuat `/dealers?feature=service` dan mengirim booking ke `/booking-servis`.
 6. Bottom navigation disembunyikan di halaman Motor Saya, Detail Servis, Booking Servis, dan Status Booking.
-7. Booking hanya menerima tanggal 2–7 hari dari hari ini dan jam `08:00`–`12:00` setiap 30 menit. Aturan ini dijaga di form PWA dan divalidasi ulang di `BookingServiceRequest` backend.
+7. Booking hanya menerima tanggal 2–7 hari dari hari ini. Form PWA menampilkan tepat 6 pilihan tanggal tersebut (bottom sheet, tanpa kalender native) sehingga tidak ada tanggal di luar jendela yang bisa dipilih; backend memvalidasi ulang di `BookingServiceRequest`. Jam servis di dealer `08:00`–`12:00` dan khusus SKY sampai `15:00`, interval 30 menit, dijaga di kedua sisi.
 
 Alur status booking:
 

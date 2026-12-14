@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Bike,
@@ -43,10 +43,6 @@ const skyFee = ref(null)
 const skyDistance = ref(null)
 const skyMessage = ref('')
 const showSkyMap = ref(false)
-const timeOptions = [
-  '08:00', '08:30', '09:00', '09:30', '10:00',
-  '10:30', '11:00', '11:30', '12:00',
-]
 const serviceOptions = [
   { code: 'KSG', label: 'KSG', description: 'Servis gratis dengan kupon' },
   { code: 'KSB', label: 'KSB', description: 'Servis berbayar atau perbaikan' },
@@ -66,24 +62,46 @@ function localDateString(dateValue) {
   return `${year}-${month}-${day}`
 }
 
-const minDate = computed(() => {
-  const value = new Date()
-  value.setDate(value.getDate() + 2)
-  return localDateString(value)
+const dateOpen = ref(false)
+
+// Hanya 6 tanggal yang benar-benar bisa dipesan (H+2 sampai H+7) yang
+// ditampilkan, supaya kalender tidak menawarkan tanggal di luar jendela.
+const dateOptions = computed(() => {
+  const daftar = []
+  for (let i = 2; i <= 7; i += 1) {
+    const value = new Date()
+    value.setDate(value.getDate() + i)
+    daftar.push({
+      value: localDateString(value),
+      weekday: value.toLocaleDateString('id-ID', { weekday: 'short' }),
+      day: value.getDate(),
+      month: value.toLocaleDateString('id-ID', { month: 'short' }),
+      full: value.toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+      }),
+    })
+  }
+  return daftar
 })
 
-const maxDate = computed(() => {
-  const value = new Date()
-  value.setDate(value.getDate() + 7)
-  return localDateString(value)
+const dateLabel = computed(() => dateOptions.value.find((option) => option.value === date.value)?.full || '')
+
+const dealerTimeOptions = [
+  '08:00', '08:30', '09:00', '09:30', '10:00',
+  '10:30', '11:00', '11:30', '12:00',
+]
+const skyTimeOptions = [...dealerTimeOptions, '12:30', '13:00', '13:30', '14:00', '14:30', '15:00']
+
+// SKY melayani sampai 15:00; servis di dealer tetap sampai 12:00.
+const timeOptions = computed(() => (isSky.value ? skyTimeOptions : dealerTimeOptions))
+
+watch(servicePlace, () => {
+  if (!timeOptions.value.includes(time.value)) time.value = timeOptions.value[0]
 })
 
-function isDateInRange(value) {
-  if (!value) return false
-  const selected = new Date(`${value}T00:00:00`)
-  const min = new Date(`${minDate.value}T00:00:00`)
-  const max = new Date(`${maxDate.value}T00:00:00`)
-  return !Number.isNaN(selected.getTime()) && selected >= min && selected <= max
+function pilihTanggal(value) {
+  date.value = value
+  dateOpen.value = false
 }
 
 function formatCurrency(value) {
@@ -96,7 +114,7 @@ function formatCurrency(value) {
 
 const canSubmit = computed(() => Boolean(
   selectedMotor.value
-  && isDateInRange(date.value)
+  && date.value
   && service.value
   && (isSky.value
     ? (skyDealer.value && skyInRange.value && skyAddress.value.trim() && skyNote.value.trim())
@@ -206,8 +224,8 @@ async function submit() {
     error.value = 'Tanggal servis wajib dipilih.'
     return
   }
-  if (!isDateInRange(date.value)) {
-    error.value = 'Tanggal servis hanya bisa dipilih antara 2 sampai 7 hari dari hari ini.'
+  if (!dateOptions.value.some((option) => option.value === date.value)) {
+    error.value = 'Pilih tanggal servis yang tersedia (2 sampai 7 hari dari hari ini).'
     return
   }
   if (isSky.value && (skyLat.value === null || skyLng.value === null)) {
@@ -408,13 +426,25 @@ onMounted(load)
             </label>
           </template>
 
-          <label class="theta-field">
+          <div class="theta-field">
             <span>Tanggal servis</span>
-            <div class="theta-booking-select">
+            <button
+              type="button"
+              class="theta-booking-select theta-date-trigger"
+              :class="{ 'is-empty': !date }"
+              aria-haspopup="listbox"
+              :aria-expanded="dateOpen"
+              @click="dateOpen = true"
+            >
               <CalendarDays :size="18" />
-              <input v-model="date" type="date" :min="minDate" :max="maxDate" />
-            </div>
-          </label>
+              <span class="theta-date-value">{{ date ? dateLabel : 'Pilih tanggal (hh/bb/tttt)' }}</span>
+              <ChevronDown :size="17" />
+            </button>
+            <p class="theta-booking-date-hint">
+              Hanya {{ dateOptions.length }} tanggal berikut yang bisa dipesan (2–7 hari dari hari ini):
+              {{ dateOptions[0].day }} {{ dateOptions[0].month }} – {{ dateOptions[dateOptions.length - 1].day }} {{ dateOptions[dateOptions.length - 1].month }}.
+            </p>
+          </div>
 
           <label class="theta-field">
             <span>Jam servis</span>
@@ -425,6 +455,7 @@ onMounted(load)
               </select>
               <ChevronDown :size="17" />
             </div>
+            <p v-if="isSky" class="theta-booking-date-hint">Khusus SKY, jam servis tersedia sampai 15:00.</p>
           </label>
 
           <div class="theta-field">
@@ -470,5 +501,34 @@ onMounted(load)
       @close="showSkyMap = false"
       @select="onSkyLocation"
     />
+
+    <div v-if="dateOpen" class="theta-date-sheet">
+      <button type="button" class="theta-date-sheet-backdrop" aria-label="Tutup" @click="dateOpen = false"></button>
+      <div class="theta-date-sheet-panel" role="listbox" aria-label="Pilih tanggal servis">
+        <header>
+          <div>
+            <strong>Pilih tanggal servis</strong>
+            <small>Hanya tanggal berikut yang bisa dipesan.</small>
+          </div>
+          <button type="button" class="theta-date-sheet-close" @click="dateOpen = false">Tutup</button>
+        </header>
+        <div class="theta-date-grid">
+          <button
+            v-for="option in dateOptions"
+            :key="option.value"
+            type="button"
+            role="option"
+            :aria-selected="option.value === date"
+            class="theta-date-option"
+            :class="{ active: option.value === date }"
+            @click="pilihTanggal(option.value)"
+          >
+            <small>{{ option.weekday }}</small>
+            <strong>{{ option.day }}</strong>
+            <span>{{ option.month }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </AppShell>
 </template>
