@@ -1,13 +1,14 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Eye, EyeOff, LockKeyhole, Phone, UserRound } from 'lucide-vue-next'
+import { CalendarDays, Eye, EyeOff, LockKeyhole, Phone, UserRound } from 'lucide-vue-next'
 import AuthFlowLayout from '../components/AuthFlowLayout.vue'
 import { api } from '../lib/api'
 import { backTo } from '../lib/nav'
 
 const router = useRouter()
 const name = ref('')
+const birthDate = ref('')
 const phone = ref('')
 const password = ref('')
 const passwordConfirmation = ref('')
@@ -16,11 +17,36 @@ const showConfirmation = ref(false)
 const submitting = ref(false)
 const error = ref('')
 
+function isoLocalDate(date) {
+  const pad = (value) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+// Batas umur: pendaftar wajib berusia minimal 18 tahun.
+function minBirthDate() {
+  const limit = new Date()
+  limit.setHours(0, 0, 0, 0)
+  limit.setFullYear(limit.getFullYear() - 18)
+  return limit
+}
+
+const maxBirthDate = isoLocalDate(minBirthDate())
+
+// Backend menerima birth_date dd/mm/yyyy, sama seperti form Profil Saya.
+function toBackendDate(isoDate) {
+  const [year, month, day] = isoDate.split('-')
+  return `${day}/${month}/${year}`
+}
+
 function validate() {
   const fullName = name.value.trim()
   if (!fullName) return 'Nama wajib diisi.'
   if (!/^[a-zA-Z\s]+$/.test(fullName)) return 'Nama wajib menggunakan huruf.'
   if (fullName.length > 50) return 'Nama tidak boleh lebih dari 50 karakter.'
+  if (!birthDate.value) return 'Tanggal lahir wajib diisi.'
+  if (new Date(`${birthDate.value}T00:00:00`) > minBirthDate()) {
+    return 'Anda harus berusia minimal 18 tahun untuk mendaftar.'
+  }
   if (!phone.value.trim()) return 'Nomor HP wajib diisi.'
   if (!/^(\+62|62|0)8[1-9][0-9]{7,10}$/.test(phone.value.trim())) {
     return 'Format nomor HP tidak valid.'
@@ -48,6 +74,7 @@ async function submit() {
       auth: false,
       body: {
         name: name.value.trim(),
+        birth_date: toBackendDate(birthDate.value),
         phone_number: phone.value.trim(),
         password: password.value,
         password_confirmation: passwordConfirmation.value,
@@ -66,13 +93,22 @@ async function submit() {
 
 <template>
   <AuthFlowLayout title="Daftar" subtitle="Silahkan daftar untuk bergabung">
-    <form class="theta-auth-form" @submit.prevent="submit">
+    <form class="theta-auth-form" novalidate @submit.prevent="submit">
       <label class="theta-field">
         <span>Nama</span>
         <div class="theta-field-row">
           <UserRound :size="18" :stroke-width="1.9" />
           <input v-model="name" type="text" autocomplete="name" placeholder="Nama lengkap" />
         </div>
+      </label>
+
+      <label class="theta-field">
+        <span>Tanggal Lahir</span>
+        <div class="theta-field-row">
+          <CalendarDays :size="18" :stroke-width="1.9" />
+          <input v-model="birthDate" type="date" autocomplete="bday" :max="maxBirthDate" />
+        </div>
+        <small class="theta-field-note">Calon member harus berusia minimal 18 tahun.</small>
       </label>
 
       <label class="theta-field">
@@ -130,3 +166,12 @@ async function submit() {
     </form>
   </AuthFlowLayout>
 </template>
+
+<style scoped>
+.theta-field-note {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+</style>

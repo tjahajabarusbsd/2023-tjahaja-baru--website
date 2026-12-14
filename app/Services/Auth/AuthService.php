@@ -6,6 +6,7 @@ use App\Http\Requests\RegisterRequest;
 use App\Models\UserIdentity;
 use App\Models\UserPublic;
 use App\Services\OtpService;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -102,6 +103,7 @@ class AuthService
 
         if ($existingUser) {
             $existingUser->update($payload);
+            $this->syncRegistrationProfile($existingUser, $request);
 
             return $existingUser;
         }
@@ -115,6 +117,8 @@ class AuthService
             'provider' => 'phone',
             'provider_id' => $phone,
         ]);
+
+        $this->syncRegistrationProfile($user, $request);
 
         return $user;
     }
@@ -145,5 +149,32 @@ class AuthService
         if ($tokens->count() >= 3) {
             $tokens->first()?->delete();
         }
+    }
+
+    /**
+     * Simpan tanggal lahir dari form daftar ke profil user.
+     *
+     * Baris profil baru dibuat saat OTP diverifikasi, jadi pada pendaftaran
+     * baris tersebut dibuat lebih awal bila belum ada. activateUser() tidak
+     * menimpanya karena hanya membuat profil ketika belum ada.
+     */
+    private function syncRegistrationProfile(UserPublic $user, RegisterRequest $request): void
+    {
+        if (empty($request->birth_date)) {
+            return;
+        }
+
+        $profile = $user->profile()->firstOrCreate(
+            ['user_public_id' => $user->id],
+            [
+                'tgl_lahir' => null,
+                'alamat' => null,
+                'jenis_kelamin' => null,
+                'total_points' => 0,
+            ]
+        );
+
+        $profile->tgl_lahir = Carbon::createFromFormat('d/m/Y', $request->birth_date)->toDateString();
+        $profile->save();
     }
 }

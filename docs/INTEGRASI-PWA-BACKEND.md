@@ -29,7 +29,7 @@ PWA memakai API yang sama, bukan backend baru.
 |---|---|---|---|---|
 | `/auth/login` | POST | Publik | `LoginView` | Body `phone_number`, `password`; menghasilkan token konsumen. |
 | `/auth/merchant-login` | POST | Publik | `LoginView` | Body `login`, `password`; login email/nomor HP kasir. |
-| `/auth/register` | POST | Publik | `RegisterView` | Body `name`, `phone_number`, `password`, `password_confirmation`; membuat akun pending dan mengirim OTP. |
+| `/auth/register` | POST | Publik | `RegisterView` | Body `name`, `birth_date` (`dd/mm/yyyy`, wajib, minimal 18 tahun), `phone_number`, `password`, `password_confirmation`; menyimpan `tgl_lahir` ke `user_public_profiles`, membuat akun pending, dan mengirim OTP. |
 | `/auth/verify-otp-register` | POST | Publik | `OtpView` | Body `phone_number`, `otp` 4 digit; mengaktifkan akun. |
 | `/resend-otp-register` | POST | Publik | `OtpView` | Body `phone_number`; kirim ulang OTP registrasi. |
 | `/auth/forgot-password` | POST | Publik | `ForgotPasswordView` | Body `phone_number`; mengirim OTP reset password. |
@@ -45,7 +45,8 @@ Catatan: nomor HP dinormalisasi backend ke format `62...`. Login tetap bisa mema
 
 Registrasi:
 
-1. `RegisterView` mengirim `name`, `phone_number`, `password`, `password_confirmation` ke `/auth/register`.
+1. `RegisterView` mengirim `name`, `birth_date`, `phone_number`, `password`, `password_confirmation` ke `/auth/register`.
+   `birth_date` wajib berformat `dd/mm/yyyy` dan ditolak 422 (`Anda harus berusia minimal 18 tahun untuk mendaftar`) bila calon member belum berumur 18 tahun; tanggal lahirnya disimpan sebagai `user_public_profiles.tgl_lahir`.
 2. Backend membuat akun berstatus `pending` dan mengirim OTP WhatsApp.
 3. PWA membuka `OtpView` dengan query `phone` dan `type=register`.
 4. `OtpView` mengirim `phone_number` + `otp` 4 digit ke `/auth/verify-otp-register`.

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use Carbon\Carbon;
+
 class RegisterRequest extends BaseRequest
 {
     /**
@@ -23,6 +25,12 @@ class RegisterRequest extends BaseRequest
     {
         return [
             'name' => ['required', 'max:50', 'regex:/^[a-zA-Z\s]+$/'],
+            'birth_date' => [
+                'required',
+                'date_format:d/m/Y',
+                // Batas umur: hanya 18 tahun ke atas yang boleh mendaftar.
+                'before_or_equal:' . Carbon::now()->subYears(18)->format('d/m/Y'),
+            ],
             'phone_number' => [
                 'required',
                 'string',
@@ -40,6 +48,9 @@ class RegisterRequest extends BaseRequest
             'name.string' => 'Nama harus berupa teks',
             'name.max' => 'Nama tidak boleh lebih dari :max karakter',
             'name.regex' => 'Nama wajib menggunakan huruf',
+            'birth_date.required' => 'Tanggal lahir wajib diisi',
+            'birth_date.date_format' => 'Format tanggal lahir harus dd/mm/yyyy',
+            'birth_date.before_or_equal' => 'Anda harus berusia minimal 18 tahun untuk mendaftar',
             'phone_number.required' => 'Nomor handphone wajib diisi',
             'phone_number.string' => 'Nomor handphone harus berupa teks',
             'phone_number.regex' => 'Format nomor handphone tidak valid',
