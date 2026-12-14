@@ -202,3 +202,11 @@ onMounted(loadClubs)
     />
   </AppShell>
 </template>
+
+<style scoped>
+/* Jarak antara kelompok tab dan isi di bawahnya (segmen bersama tidak
+   membawa margin bawah). */
+.theta-segmented {
+  margin-bottom: 16px;
+}
+</style>

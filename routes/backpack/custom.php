@@ -56,6 +56,9 @@ Route::group([
         Route::crud('culinary-menu', 'CulinaryMenuItemCrudController');
         Route::crud('culinary-review', 'CulinaryReviewCrudController');
         Route::get('culinary-review/{id}/receipt', 'CulinaryReviewCrudController@receipt')->whereNumber('id');
+
+        // Komunitas: verifikasi klub & penunjukan pengurus
+        Route::crud('community-club', 'ClubCrudController');
     });
     Route::crud('qr-scan-log', 'QrScanCrudController');
     Route::crud('feature-status', 'FeatureStatusCrudController');
