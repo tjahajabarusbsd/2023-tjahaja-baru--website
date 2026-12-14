@@ -96,7 +96,7 @@ Catatan: halaman detail notifikasi (`GET /notifications/{id}`) belum dibuat di P
 |---|---|---|---|---|
 | `/account/profile` | GET | `user_public` | `AccountView`, `ProfileView` | Nama, nomor HP, foto profil, membership/tier dan Point. |
 | `/user` | GET | `user_public` | fallback `AccountView` | Dipakai jika endpoint profil gagal. |
-| `/account/profile/edit` | POST | `user_public` | `ProfileView` | Multipart `full_name`, `gender`, `birth_date` (`dd/mm/yyyy`), `photo_filename` opsional. |
+| `/account/profile/edit` | POST | `user_public` | `ProfileView` | Multipart `full_name`, `gender`, `birth_date` (`dd/mm/yyyy`, minimal 18 tahun — ditolak 422 "Anda harus berusia minimal 18 tahun."), `photo_filename` opsional. |
 | `/account/profile/ganti-password` | POST | `user_public` | `ChangePasswordView` | `old_password`, `new_password`, `new_password_confirmation`. |
 | `/account/request-ganti-nomor-hp` | POST | `user_public` | `ChangePhoneView` | `new_phone_number`; mengirim OTP ke nomor baru. |
 | `/account/verify-ganti-nomor-hp` | POST | `user_public` | `PhoneOtpView` | `phone_number`, `otp`. |

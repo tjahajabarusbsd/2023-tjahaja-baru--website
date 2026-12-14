@@ -95,6 +95,21 @@ function clearPhoto() {
   if (photoInput.value) photoInput.value.value = ''
 }
 
+// Profil juga dijaga minimal 18 tahun (sama dengan form daftar).
+function isoLocalDate(date) {
+  const pad = (value) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function minBirthDate() {
+  const limit = new Date()
+  limit.setHours(0, 0, 0, 0)
+  limit.setFullYear(limit.getFullYear() - 18)
+  return limit
+}
+
+const maxBirthDate = isoLocalDate(minBirthDate())
+
 function validate() {
   const trimmedName = name.value.trim()
   if (!trimmedName) return 'Nama lengkap wajib diisi.'
@@ -102,7 +117,7 @@ function validate() {
   if (trimmedName.length > 50) return 'Nama maksimal 50 karakter.'
   if (!gender.value) return 'Jenis kelamin wajib dipilih.'
   if (!birthDate.value) return 'Tanggal lahir wajib diisi.'
-  if (new Date(`${birthDate.value}T00:00:00`) > new Date()) return 'Tanggal lahir tidak boleh melebihi hari ini.'
+  if (new Date(`${birthDate.value}T00:00:00`) > minBirthDate()) return 'Anda harus berusia minimal 18 tahun.'
   return ''
 }
 
@@ -151,7 +166,7 @@ onBeforeUnmount(() => {
 
     <p v-else-if="error && !profile" class="alert">{{ error }}</p>
 
-    <form v-else class="profile-edit" @submit.prevent="save">
+    <form v-else class="profile-edit" novalidate @submit.prevent="save">
       <div class="profile-edit-avatar-wrap">
         <button class="profile-edit-avatar" type="button" aria-label="Pilih foto profil" @click="pickPhoto">
           <img v-if="avatarUrl" :src="avatarUrl" alt="Foto profil" @error="photoBroken = true" />
@@ -178,8 +193,9 @@ onBeforeUnmount(() => {
       <label class="theta-field">
         <span>Tanggal Lahir</span>
         <div class="theta-field-row">
-          <input v-model="birthDate" type="date" autocomplete="bday" />
+          <input v-model="birthDate" type="date" autocomplete="bday" :max="maxBirthDate" />
         </div>
+        <small class="profile-edit-hint">Calon member harus berusia minimal 18 tahun.</small>
       </label>
 
       <label class="theta-field">
@@ -219,3 +235,12 @@ onBeforeUnmount(() => {
     </div>
   </AppShell>
 </template>
+
+<style scoped>
+.profile-edit-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+</style>
