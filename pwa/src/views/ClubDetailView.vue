@@ -80,6 +80,20 @@ function onJoined(data) {
     </div>
 
     <template v-else-if="club">
+      <div v-if="route.query.baru || route.query.diubah" class="kom-success">
+        <strong>{{ route.query.baru ? 'Pendaftaran terkirim' : 'Pengajuan diperbarui' }}</strong>
+        <p v-if="club.status === 'pending'">
+          {{ club.name }} menunggu verifikasi Tjahaja Baru. Pantau statusnya di Kelola klub →
+          Pengajuan klub saya.
+        </p>
+        <p v-else>Data {{ club.name }} sudah diperbarui.</p>
+        <p>
+          <button type="button" class="kom-link" @click="router.push('/consumer/komunitas/kelola')">
+            Lihat pengajuan saya
+          </button>
+        </p>
+      </div>
+
       <div class="kom-block">
         <div class="kom-hero">
           <span class="kom-hero-avatar" :style="{ background: club.avatar_color }">

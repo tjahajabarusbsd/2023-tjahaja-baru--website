@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\v1\CulinaryController;
 use App\Http\Controllers\Api\v1\CulinaryReviewController;
 use App\Http\Controllers\Api\v1\Community\ClubController as CommunityClubController;
 use App\Http\Controllers\Api\v1\Community\ClubMembershipController as CommunityClubMembershipController;
+use App\Http\Controllers\Api\v1\Community\ClubManageController as CommunityClubManageController;
 use App\Http\Controllers\Api\v1\DealerController;
 use App\Http\Controllers\Api\v1\EventController;
 use App\Http\Controllers\Api\v1\LoyaltyTierController;
@@ -161,9 +162,29 @@ Route::prefix('v1')->group(function () {
         // Komunitas: pendaftaran klub & gabung klub
         Route::post('/community/clubs', [CommunityClubController::class, 'store'])
             ->middleware(['feature:theta_komunitas', 'throttle:5,1,community-club']);
+        Route::get('/community/my-submissions', [CommunityClubController::class, 'mySubmissions']);
+        Route::put('/community/clubs/{id}', [CommunityClubController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware(['feature:theta_komunitas', 'throttle:20,1,community-submission']);
+        Route::post('/community/clubs/{id}/withdraw', [CommunityClubController::class, 'withdraw'])
+            ->whereNumber('id')
+            ->middleware(['feature:theta_komunitas', 'throttle:20,1,community-submission']);
         Route::post('/community/clubs/{id}/join', [CommunityClubMembershipController::class, 'join'])
             ->whereNumber('id')
             ->middleware(['feature:theta_komunitas', 'throttle:20,1,community-join']);
+
+        // Komunitas: kelola klub (khusus pengurus klub)
+        Route::middleware('throttle:30,1,community-manage')->group(function () {
+            Route::get('/community/manage/clubs', [CommunityClubManageController::class, 'clubs']);
+            Route::get('/community/manage/clubs/{id}/members', [CommunityClubManageController::class, 'members'])
+                ->whereNumber('id');
+            Route::get('/community/manage/clubs/{id}/requests', [CommunityClubManageController::class, 'requests'])
+                ->whereNumber('id');
+            Route::post('/community/manage/clubs/{id}/requests/{member}/approve', [CommunityClubManageController::class, 'approve'])
+                ->whereNumber(['id', 'member']);
+            Route::post('/community/manage/clubs/{id}/requests/{member}/reject', [CommunityClubManageController::class, 'reject'])
+                ->whereNumber(['id', 'member']);
+        });
 
         // Booking Servis
         Route::get('/booking-servis/status', [BookingServiceController::class, 'index']);

@@ -613,3 +613,200 @@
     font-size: 13px;
     line-height: 1.55;
 }
+
+/* ---------- Kelola klub ---------- */
+
+.kom-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.kom-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.kom-stat.is-active {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 1px var(--navy);
+}
+
+.kom-stat-label {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.kom-stat-value {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.kom-stat-value.is-warn {
+    color: #c25e0a;
+}
+
+.kom-stat-link {
+    color: var(--navy);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.kom-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.kom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #edeff2;
+}
+
+.kom-row:last-child {
+    border-bottom: 0;
+}
+
+.kom-row-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.kom-row-name {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.kom-row-meta {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.kom-role {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--navy-soft);
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.kom-request {
+    padding: 10px 0;
+    border-bottom: 1px solid #edeff2;
+}
+
+.kom-request:last-child {
+    border-bottom: 0;
+}
+
+.kom-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.kom-btn-reject {
+    padding: 10px;
+    border: 1px solid #c9ced6;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--danger);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kom-btn-approve {
+    padding: 10px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--success);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kom-btn-reject:disabled,
+.kom-btn-approve:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.kom-header-btn {
+    padding: 9px 12px;
+    border: 1px solid #c9ced6;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* ---------- Pengajuan klub (T7.1) ---------- */
+
+.kom-sub-row {
+    align-items: flex-start;
+}
+
+.kom-row-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-end;
+}
+
+.kom-btn-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kom-btn-link.is-danger {
+    color: var(--danger);
+}
+
+.kom-confirm {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px dashed #c9ced6;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.kom-confirm p {
+    margin: 0 0 8px;
+    color: var(--muted);
+}

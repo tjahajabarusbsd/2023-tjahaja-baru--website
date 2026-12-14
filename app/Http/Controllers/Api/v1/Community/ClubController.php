@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\v1\Community;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Community\StoreClubRequest;
+use App\Http\Requests\Community\UpdateClubRequest;
 use App\Models\Club;
 use App\Models\ClubMember;
 use App\Models\ClubReview;
@@ -150,6 +151,97 @@ class ClubController extends Controller
                 'badge_tone' => $this->badgeTone($club),
             ],
             201
+        );
+    }
+
+    /** GET /api/v1/community/my-submissions — pengajuan klub milik pengguna. */
+    public function mySubmissions(): JsonResponse
+    {
+        /** @var UserPublic $user */
+        $user = auth()->user();
+
+        $items = $this->service->mySubmissions($user)->map(fn (Club $club) => [
+            'id' => $club->id,
+            'name' => $club->name,
+            'city' => $club->city,
+            'focus_label' => $club->focus_label,
+            'status' => $club->status,
+            'status_label' => $club->status_label,
+            'badge_label' => $this->badgeLabel($club),
+            'badge_tone' => $this->badgeTone($club),
+            'reject_reason' => $club->status === 'rejected' ? $club->reject_reason : null,
+            'created_label' => $club->created_at
+                ? $club->created_at->copy()->locale('id')->isoFormat('D MMM YYYY')
+                : null,
+            'can_edit' => $club->status === 'pending',
+            'can_withdraw' => $club->status === 'pending',
+        ]);
+
+        return ApiResponse::success(
+            $items->isNotEmpty() ? 'Pengajuan klub kamu' : 'Belum ada pengajuan klub',
+            ['items' => $items->values()]
+        );
+    }
+
+    /** PUT /api/v1/community/clubs/{id} — ubah pengajuan selama pending. */
+    public function update(UpdateClubRequest $request, int $id): JsonResponse
+    {
+        $club = Club::find($id);
+
+        if (! $club) {
+            return ApiResponse::error('Klub tidak ditemukan', 404);
+        }
+
+        if ((int) $club->created_by !== (int) auth()->id()) {
+            return ApiResponse::error('Hanya pendaftar klub ini yang boleh mengubah pengajuan.', 403);
+        }
+
+        if ($club->status !== 'pending') {
+            return ApiResponse::error('Pengajuan hanya bisa diubah selama menunggu verifikasi.', 409);
+        }
+
+        try {
+            $club = $this->registration->updatePending($club, $request->validated());
+        } catch (ValidationException $exception) {
+            return ApiResponse::error($exception->validator->errors()->first(), 422);
+        }
+
+        return ApiResponse::success('Pengajuan klub diperbarui.', [
+            'id' => $club->id,
+            'name' => $club->name,
+            'status' => $club->status,
+            'status_label' => $club->status_label,
+            'badge_label' => $this->badgeLabel($club),
+            'badge_tone' => $this->badgeTone($club),
+        ]);
+    }
+
+    /** POST /api/v1/community/clubs/{id}/withdraw — tarik pengajuan pending. */
+    public function withdraw(int $id): JsonResponse
+    {
+        $club = Club::find($id);
+
+        if (! $club) {
+            return ApiResponse::error('Klub tidak ditemukan', 404);
+        }
+
+        if ((int) $club->created_by !== (int) auth()->id()) {
+            return ApiResponse::error('Hanya pendaftar klub ini yang boleh membatalkan pengajuan.', 403);
+        }
+
+        if ($club->status !== 'pending') {
+            return ApiResponse::error('Pengajuan ini sudah diproses dan tidak bisa dibatalkan.', 409);
+        }
+
+        $club = $this->registration->withdraw($club);
+
+        return ApiResponse::success(
+            'Pengajuan klub dibatalkan. Kamu bisa mendaftar lagi kapan saja.',
+            [
+                'id' => $club->id,
+                'status' => $club->status,
+                'status_label' => $club->status_label,
+            ]
         );
     }
 

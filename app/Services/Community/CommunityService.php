@@ -92,6 +92,20 @@ class CommunityService
         return $club->isManagedBy($user);
     }
 
+    /**
+     * Klub yang diajukan pengguna (T7.1) — termasuk yang masih pending,
+     * ditolak, atau ditarik, supaya statusnya tetap bisa dilihat.
+     *
+     * @return Collection<int, Club>
+     */
+    public function mySubmissions(UserPublic $user): Collection
+    {
+        return Club::query()
+            ->where('created_by', $user->id)
+            ->orderByDesc('id')
+            ->get();
+    }
+
     /** Pembuat klub atau pengurus boleh melihat klub yang belum verified. */
     public function canView(Club $club, ?UserPublic $user): bool
     {

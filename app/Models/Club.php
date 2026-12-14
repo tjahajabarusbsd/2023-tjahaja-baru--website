@@ -24,6 +24,7 @@ class Club extends Model
         'pending' => 'Menunggu verifikasi',
         'verified' => 'Terverifikasi',
         'rejected' => 'Ditolak',
+        'withdrawn' => 'Ditarik pendaftar',
         'suspended' => 'Ditangguhkan',
     ];
 

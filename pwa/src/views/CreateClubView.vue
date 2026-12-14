@@ -1,12 +1,17 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 import { CLUB_FOCUS, CLUB_STATEMENTS, rupiah } from '../lib/community'
 import { session } from '../lib/session'
 
 const router = useRouter()
+const route = useRoute()
+
+// Mode ubah: /consumer/komunitas/klub-baru?id=<clubId> (hanya untuk pending).
+const editId = computed(() => (route.query.id ? String(route.query.id) : ''))
+const isEdit = computed(() => editId.value !== '')
 
 const form = reactive({
   name: '',
@@ -25,7 +30,8 @@ const form = reactive({
 const checks = ref(CLUB_STATEMENTS.map(() => false))
 const submitting = ref(false)
 const error = ref('')
-const created = ref(null)
+const loadingEdit = ref(false)
+const loaded = ref(false)
 
 const memberName = computed(() => session.user?.name || 'Kamu')
 
@@ -39,14 +45,54 @@ const officerPairsOk = computed(() => {
 const canSubmit = computed(() => (
   form.name.trim() !== ''
   && form.city.trim() !== ''
-  && checks.value.every(Boolean)
+  && (isEdit.value || checks.value.every(Boolean))
   && officerPairsOk.value
   && (!form.paid || (Number(form.fee) > 0 && form.bank.trim() !== ''))
 ))
 
-const submitLabel = computed(() => (
-  canSubmit.value ? 'Ajukan pendaftaran klub' : 'Lengkapi data klub, pengurus dan pernyataan'
-))
+const submitLabel = computed(() => {
+  if (canSubmit.value) return isEdit.value ? 'Simpan perubahan' : 'Ajukan pendaftaran klub'
+
+  return isEdit.value
+    ? 'Lengkapi data klub dan pengurus'
+    : 'Lengkapi data klub, pengurus dan pernyataan'
+})
+
+/** Prefill form dari pengajuan yang masih pending. */
+async function loadSubmission() {
+  if (!isEdit.value) {
+    loaded.value = true
+    return
+  }
+
+  loadingEdit.value = true
+
+  try {
+    const res = await api(`/community/clubs/${editId.value}`)
+    const club = res.data || {}
+
+    form.name = club.name || ''
+    form.city = club.city || ''
+    form.focus = club.focus || 'semua'
+    form.paid = Number(club.fee_monthly || 0) > 0
+    form.fee = form.paid ? String(club.fee_monthly) : ''
+    form.bank = club.bank_account || ''
+    form.membershipMode = club.membership_mode || 'open'
+
+    const officers = club.proposed_officers || []
+    const findOfficer = (role) => officers.find((row) => row.role === role)
+
+    form.secretaryName = findOfficer('sekretaris')?.name || ''
+    form.secretaryPhone = findOfficer('sekretaris')?.phone || ''
+    form.treasurerName = findOfficer('bendahara')?.name || ''
+    form.treasurerPhone = findOfficer('bendahara')?.phone || ''
+  } catch (err) {
+    error.value = err?.message || 'Pengajuan tidak bisa dibuka.'
+  } finally {
+    loadingEdit.value = false
+    loaded.value = true
+  }
+}
 
 function toggleCheck(index) {
   checks.value[index] = !checks.value[index]
@@ -80,13 +126,25 @@ async function submit() {
     treasurer_phone: form.treasurerPhone.trim(),
   }
 
-  checks.value.forEach((value, index) => {
-    payload[`agree_${index + 1}`] = value ? 1 : 0
-  })
+  if (!isEdit.value) {
+    checks.value.forEach((value, index) => {
+      payload[`agree_${index + 1}`] = value ? 1 : 0
+    })
+  }
 
   try {
-    const res = await api('/community/clubs', { method: 'POST', body: payload })
-    created.value = res.data || { name: payload.name }
+    const res = isEdit.value
+      ? await api(`/community/clubs/${editId.value}`, { method: 'PUT', body: payload })
+      : await api('/community/clubs', { method: 'POST', body: payload })
+
+    const id = res.data?.id || editId.value
+
+    // `replace`: entri form dibuang dari history supaya tombol kembali
+    // mendarat di halaman sebelumnya, bukan membuka form lagi.
+    router.replace({
+      path: `/consumer/komunitas/klub/${id}`,
+      query: isEdit.value ? { diubah: 1 } : { baru: 1 },
+    })
   } catch (err) {
     error.value = err?.message || 'Gagal mengirim pendaftaran klub.'
   } finally {
@@ -94,30 +152,21 @@ async function submit() {
   }
 }
 
-function openClub() {
-  if (created.value?.id) router.push(`/consumer/komunitas/klub/${created.value.id}`)
-  else router.push('/consumer/komunitas')
-}
+onMounted(loadSubmission)
 </script>
 
 <template>
   <AppShell
     role="consumer"
-    title="Daftarkan klub"
-    subtitle="Klub baru diverifikasi Tjahaja Baru"
+    :title="isEdit ? 'Ubah pengajuan' : 'Daftarkan klub'"
+    :subtitle="isEdit ? 'Perbaiki data selama menunggu verifikasi' : 'Klub baru diverifikasi Tjahaja Baru'"
     hide-nav
   >
-    <div v-if="created" class="kom-success">
-      <strong>Pendaftaran terkirim</strong>
-      <p>
-        {{ created.name }} menunggu verifikasi Tjahaja Baru. Klub tampil dengan label
-        MENUNGGU VERIFIKASI TJAHAJA BARU dan belum bisa membuat acara sampai disetujui.
-      </p>
-    </div>
-
     <p v-if="error" class="alert">{{ error }}</p>
 
-    <template v-if="!created">
+    <div v-if="!loaded" class="theta-loading">Memuat pengajuan...</div>
+
+    <template v-if="loaded">
       <div class="kom-block">
         <span class="kom-section-label">NAMA DAN KOTA</span>
 
@@ -261,7 +310,7 @@ function openClub() {
         </p>
       </div>
 
-      <div class="kom-block">
+      <div v-if="!isEdit" class="kom-block">
         <span class="kom-section-label">PERNYATAAN PENGURUS</span>
         <button
           v-for="(statement, index) in CLUB_STATEMENTS"
@@ -285,15 +334,6 @@ function openClub() {
       >
         {{ submitting ? 'Mengirim...' : submitLabel }}
       </button>
-    </template>
-
-    <template v-else>
-      <button type="button" class="kom-submit" @click="openClub">Lihat klub</button>
-      <p class="kom-note" style="text-align: center">
-        <button type="button" class="kom-link" @click="router.push('/consumer/komunitas')">
-          Kembali ke Komunitas
-        </button>
-      </p>
     </template>
   </AppShell>
 </template>

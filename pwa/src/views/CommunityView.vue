@@ -77,6 +77,14 @@ function goCreateClub() {
   router.push('/consumer/komunitas/klub-baru')
 }
 
+function goManageClub() {
+  if (!loggedIn.value) {
+    router.push({ path: '/login', query: { redirect: '/consumer/komunitas/kelola' } })
+    return
+  }
+  router.push('/consumer/komunitas/kelola')
+}
+
 function openJoin(club) {
   if (club.btn_state === 'member' || club.btn_state === 'pending') return
 
@@ -118,7 +126,11 @@ onMounted(loadClubs)
     subtitle="Touring, klub, dan event komunitas"
     :show-back="false"
   >
-    <!-- Tombol `Kelola klub saya` (Draft) menyusul bersama halaman Kelola di T7. -->
+    <template #headerTrailing>
+      <button type="button" class="kom-header-btn" @click="goManageClub">Kelola klub saya</button>
+    </template>
+
+    <!-- Tombol `Kelola klub saya` membuka halaman Kelola (T7). -->
     <p v-if="error" class="alert">{{ error }}</p>
 
     <div class="theta-segmented" role="tablist" aria-label="Bagian komunitas">

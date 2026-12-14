@@ -345,6 +345,14 @@ Modul klub komunitas — Fase A. **T2 baru menyediakan endpoint baca**; endpoint
 | `/community/clubs/{id}/reviews` | GET | publik | `ClubDetailView` (T9 memakainya) | Ulasan berstatus `approved` berhalaman (`items` + `meta`). |
 | `/community/clubs` | POST | `user_public` (throttle 5/menit) | `CreateClubView` (T5) | Pendaftaran klub baru (JSON, tanpa unggahan): `name`, `city`, `focus`, `membership_mode`, `fee_monthly`, `bank_account`, `secretary_name`+`secretary_phone`, `treasurer_name`+`treasurer_phone`, `agree_1..agree_5`. Klub selalu `pending`; nomor HP pengurus dinormalisasi dan ditautkan otomatis ke akun yang sudah ada. 422: nama dipakai, ketua kedua, rekening kosong saat beriuran, nomor HP kembar. |
 | `/community/clubs/{id}/join` | POST | `user_public` (throttle 20/menit) | `JoinClubSheet` | Body `agree_terms=1`. Klub `open` tanpa iuran → `active`; `approval`/beriuran → `pending` + notifikasi ke pengurus. 403 klub belum verified, 409 sudah anggota / masih ditinjau. Respons memuat `status`, `btn_label`, `btn_state`, `members_count`. |
+| `/community/manage/clubs` | GET | `user_public` (throttle 30/menit) | `MyClubView` | Klub tempat pengguna menjadi pengurus aktif: `members_count`, `pending_count`, `rating`, `aspects`, `admins`, `my_role_label`, rekening & iuran. Kosong bila bukan pengurus. |
+| `/community/manage/clubs/{id}/members` | GET | pengurus klub | `MyClubView` (tab Anggota) | Param `q` (cari nama). Item: `name`, `role_label`, `joined_label`, `motor` (nama model motor terverifikasi), `attended_count`. 403 bila bukan pengurus klub itu. |
+| `/community/manage/clubs/{id}/requests` | GET | pengurus klub | `MyClubView` (tab Menunggu) | Daftar `club_members` status `pending`. |
+| `/community/manage/clubs/{id}/requests/{member}/approve` | POST | pengurus klub | `MyClubView` | Menjadikan anggota aktif, tambah `members_count`, notifikasi ke anggota. 409 bila sudah diproses. |
+| `/community/manage/clubs/{id}/requests/{member}/reject` | POST | pengurus klub | `MyClubView` | Body `reason` opsional; notifikasi penolakan ke pengguna. 409 bila sudah diproses. |
+| `/community/my-submissions` | GET | `user_public` | `MyClubView` (Pengajuan klub saya) | Klub yang diajukan pengguna beserta `status`, `status_label`, `badge_label/tone`, `reject_reason`, `created_label`, `can_edit`, `can_withdraw` (keduanya true hanya saat `pending`). |
+| `/community/clubs/{id}` | PUT | pendaftar (hanya `pending`) | `CreateClubView` mode ubah (`?id=`) | Ubah nama, kota, fokus, mode keanggotaan, iuran, rekening, sekretaris/bendahara (nama+HP). Pernyataan pengurus tidak diulang. 403 bukan pendaftar, 409 sudah diproses, 422 nama dipakai/rekening kosong. |
+| `/community/clubs/{id}/withdraw` | POST | pendaftar (hanya `pending`) | `MyClubView` | Menarik pengajuan → status `withdrawn` ("Ditarik pendaftar"). Baris tidak dihapus agar admin punya jejak. 409 bila sudah diproses. |
 
 Data: tabel `clubs`, `club_members`, `club_activities`, `club_activity_participants`, `club_reviews`, `club_admin_change_requests`. Contoh lokal: `php artisan db:seed --class=CommunityDemoSeeder`. Feature gate untuk endpoint tulis: `feature:theta_komunitas`.
 
@@ -395,6 +403,9 @@ Admin Backpack: **Komunitas → Klub & Verifikasi** (`admin/community-club`, gru
 | Komunitas — detail klub | `/community/clubs/{id}`, `/community/clubs/{id}/reviews` |
 | Komunitas — daftarkan klub | `/community/clubs` (POST) |
 | Komunitas — gabung klub | `/community/clubs/{id}/join` |
+| Komunitas — kelola klub (anggota, permintaan) | `/community/manage/clubs`, `/community/manage/clubs/{id}/members`, `/community/manage/clubs/{id}/requests` |
+| Komunitas — setujui/tolak permintaan | `/community/manage/clubs/{id}/requests/{member}/approve`, `.../reject` |
+| Komunitas — pengajuan saya (ubah/batalkan) | `/community/my-submissions`, `PUT /community/clubs/{id}`, `/community/clubs/{id}/withdraw` |
 | Scan konsumen | `/qr/scan` |
 | Panel kasir | `/voucher-scans` |
 | Riwayat kasir | `/voucher-scans` |

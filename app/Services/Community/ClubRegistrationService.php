@@ -53,6 +53,51 @@ class ClubRegistrationService
         });
     }
 
+    /**
+     * Ubah pengajuan yang masih `pending` (T7.1).
+     *
+     * Ketua tetap pembuat asli; pernyataan pengurus tidak diulang karena
+     * persetujuan awal sudah tercatat saat pendaftaran.
+     */
+    public function updatePending(Club $club, array $data): Club
+    {
+        $this->guardUniqueName($data['name'], $club->id);
+
+        $fee = (int) ($data['fee_monthly'] ?? 0);
+        $bankAccount = trim((string) ($data['bank_account'] ?? ''));
+
+        if ($fee > 0 && $bankAccount === '') {
+            throw ValidationException::withMessages([
+                'bank_account' => 'Isi rekening klub untuk iuran bulanan.',
+            ]);
+        }
+
+        $officers = $this->buildOfficers($club->creator, $data);
+
+        $club->fill([
+            'name' => trim($data['name']),
+            'city' => trim($data['city']),
+            'focus' => $data['focus'],
+            'membership_mode' => $fee > 0 ? 'approval' : $data['membership_mode'],
+            'fee_monthly' => $fee,
+            'bank_account' => $bankAccount !== '' ? $bankAccount : null,
+            'proposed_officers' => $officers,
+        ])->save();
+
+        return $club->refresh();
+    }
+
+    /** Tarik pengajuan: status `withdrawn` (bukan dihapus) agar jejak tetap ada. */
+    public function withdraw(Club $club): Club
+    {
+        $club->fill([
+            'status' => 'withdrawn',
+            'reject_reason' => null,
+        ])->save();
+
+        return $club->refresh();
+    }
+
     /** Satu pengguna hanya boleh menjadi ketua pada satu klub aktif. */
     private function guardSingleLeadership(UserPublic $user): void
     {
@@ -68,13 +113,15 @@ class ClubRegistrationService
         }
     }
 
-    private function guardUniqueName(string $name): void
+    private function guardUniqueName(string $name, ?int $ignoreClubId = null): void
     {
-        $exists = Club::query()
-            ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($name))])
-            ->exists();
+        $query = Club::query()->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($name))]);
 
-        if ($exists) {
+        if ($ignoreClubId) {
+            $query->whereKeyNot($ignoreClubId);
+        }
+
+        if ($query->exists()) {
             throw ValidationException::withMessages([
                 'name' => 'Nama klub sudah dipakai.',
             ]);
