@@ -340,9 +340,9 @@ Modul klub komunitas — Fase A. **T2 baru menyediakan endpoint baca**; endpoint
 
 | Endpoint | Metode | Auth | Dipakai di | Keterangan |
 |---|---|---|---|---|
-| `/community/clubs` | GET | publik | `CommunityView` (T3, menyusul) | Parameter `focus`, `city`, `q`, `sort` (`rating` default, `anggota`, `baru`), `page`, `per_page`. Hanya klub `verified`. Dengan Bearer token respons menambah `my_status` (`active`/`pending`/null), `btn_label` (`Gabung`/`Menunggu admin`/`Anggota ✓`), `btn_state`, `can_manage`. |
-| `/community/clubs/{id}` | GET | publik | `ClubDetailView` (T3) | Detail klub: `meta_text`, `mode_text`, `fee_text`, `rating`, `reviews_count`, `aspects` (4 aspek: `org`, `safety`, `cost`, `punctuality`), `reviews_preview` (5 terbaru), `my_membership`. Klub belum `verified` hanya terbuka untuk pembuat/pengurus; pengguna lain mendapat 404. `bank_account` & `proposed_officers` hanya untuk pengurus/pembuat. |
-| `/community/clubs/{id}/reviews` | GET | publik | `ClubDetailView` (T3) | Ulasan berstatus `approved` berhalaman (`items` + `meta`). |
+| `/community/clubs` | GET | publik | `CommunityView` | Parameter `focus`, `city`, `q`, `sort` (`rating` default, `anggota`, `baru`), `page`, `per_page`. Hanya klub `verified`. Dengan Bearer token respons menambah `my_status` (`active`/`pending`/null), `btn_label` (`Gabung`/`Menunggu admin`/`Anggota ✓`), `btn_state`, `can_manage`. |
+| `/community/clubs/{id}` | GET | publik | `ClubDetailView` | Detail klub: `meta_text`, `mode_text`, `fee_text`, `rating`, `reviews_count`, `aspects` (4 aspek: `org`, `safety`, `cost`, `punctuality`), `reviews_preview` (5 terbaru), `my_membership`. Klub belum `verified` hanya terbuka untuk pembuat/pengurus; pengguna lain mendapat 404. `bank_account` & `proposed_officers` hanya untuk pengurus/pembuat. |
+| `/community/clubs/{id}/reviews` | GET | publik | `ClubDetailView` (T9 memakainya) | Ulasan berstatus `approved` berhalaman (`items` + `meta`). |
 
 Data: tabel `clubs`, `club_members`, `club_activities`, `club_activity_participants`, `club_reviews`, `club_admin_change_requests`. Contoh lokal: `php artisan db:seed --class=CommunityDemoSeeder`. Feature gate untuk endpoint tulis: `feature:theta_komunitas`.
 
@@ -387,8 +387,8 @@ Data: tabel `clubs`, `club_members`, `club_activities`, `club_activity_participa
 | Detail Rumah Makan | `/culinary/places/{id}`, `/culinary/places/{id}/reviews` |
 | Ulas tempat & menu | `/culinary/reviews`, `/culinary/map-resolve` |
 | Ulasan Saya (kuliner) | `/culinary/reviews/mine` |
-| Komunitas — daftar klub (T3, menyusul) | `/community/clubs` |
-| Komunitas — detail klub (T3, menyusul) | `/community/clubs/{id}`, `/community/clubs/{id}/reviews` |
+| Komunitas — daftar klub | `/community/clubs` |
+| Komunitas — detail klub | `/community/clubs/{id}`, `/community/clubs/{id}/reviews` |
 | Scan konsumen | `/qr/scan` |
 | Panel kasir | `/voucher-scans` |
 | Riwayat kasir | `/voucher-scans` |

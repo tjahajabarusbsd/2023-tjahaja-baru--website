@@ -621,7 +621,7 @@ Catatan pengujian: jangan membuat klub/acara uji di data pengguna; pakai `Commun
 | **Fase A — Klub (rilis 1)** | | |
 | T1 — skema, model, config, feature flag, seeder | **Selesai** | Migrasi `2026_12_13_100100`–`100700` (6 tabel + seed `theta_komunitas`), model `Club/ClubMember/ClubActivity/ClubActivityParticipant/ClubReview/ClubAdminChangeRequest`, `config/community.php`, `CommunityDemoSeeder` |
 | T2 — API baca klub | **Selesai** | `Services\Community\CommunityService` + `Api\v1\Community\ClubController` (index/show/reviews) + 3 route publik di `routes/api.php`. Teruji: daftar 4 klub, `focus=maxi` → 1, `q=bugis` → 0, detail + 4 aspek kosong, `/reviews` kosong, 404 id tak ada, token → `my_status=active`/`can_manage`, klub `pending` 404 untuk tamu & 200 untuk pembuat |
-| T3 — PWA tab Komunitas + detail klub | Belum | `/consumer/komunitas` masih `ComingSoonView` |
+| T3 — PWA tab Komunitas + detail klub | **Selesai** | `CommunityView.vue` (3 segmen, `?seg=` di URL, kartu klub persis Draft), `ClubDetailView.vue` (identitas, 4 bar aspek, ulasan, `hide-nav`), `lib/community.js`, `community.css`. Terverifikasi 360px: `hScroll` 0, meta tidak terpotong, chip `Anggota ✓` muncul saat login, klub `pending` tampil badge krem untuk pembuat, tamu tidak melihat chip. Tombol `Kelola klub saya` (T7), `+ Daftarkan klub baru` (T5), CTA gabung (T5), `Tulis ulasan` (T9) sengaja belum dirender. Segmen awal dibuka di **Klub** selama Fase B belum ada; kembalikan ke `touring` di T8 |
 | T4 — API daftar klub + gabung klub | Belum | |
 | T5 — PWA form daftar klub + sheet gabung klub | Belum | |
 | T6 — Backpack verifikasi klub | Belum | |
