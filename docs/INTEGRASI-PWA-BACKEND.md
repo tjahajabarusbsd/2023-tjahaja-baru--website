@@ -391,8 +391,8 @@ Data: tabel `clubs`, `club_members`, `club_activities`, `club_activity_participa
 | Ulasan Saya (kuliner) | `/culinary/reviews/mine` |
 | Komunitas — daftar klub | `/community/clubs` |
 | Komunitas — detail klub | `/community/clubs/{id}`, `/community/clubs/{id}/reviews` |
-| Komunitas — daftarkan klub (T5) | `/community/clubs` (POST) |
-| Komunitas — gabung klub (T5) | `/community/clubs/{id}/join` |
+| Komunitas — daftarkan klub | `/community/clubs` (POST) |
+| Komunitas — gabung klub | `/community/clubs/{id}/join` |
 | Scan konsumen | `/qr/scan` |
 | Panel kasir | `/voucher-scans` |
 | Riwayat kasir | `/voucher-scans` |

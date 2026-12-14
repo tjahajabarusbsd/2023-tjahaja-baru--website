@@ -18,7 +18,7 @@ Sumber: hasil dekode Draft (`<sc-if value="{{ isKomunitas }}">`, `renderVals()` 
 | Elemen | Perilaku di prototipe |
 |---|---|
 | Header `Komunitas` (24px, bold) + tombol `Kelola klub saya` di kanan | Tombol membuka halaman kelola klub (hanya berarti bagi admin klub) |
-| Segmen 3: **Touring / Klub / Event** (`.theta-segmented` 3 kolom) | Tab default `Touring` |
+| Segmen 3: **Klub / Touring / Event** (`.theta-segmented` 3 kolom) | Urutan tab sesuai permintaan Anda: **Klub paling kiri**, Touring tengah, Event kanan. Tab default `Klub` selama Fase B belum ada |
 | Tombol `+ Buat touring atau event` | Hanya tampil bila pengguna admin klub terverifikasi; kalau tidak, tombol tidak dirender |
 | Catatan kaki tab Touring | "Touring diselenggarakan oleh komunitas masing-masing. Theta hanya menyediakan platform informasi dan pendaftaran." |
 | Tombol `+ Daftarkan klub baru` | Selalu tampil |
@@ -437,7 +437,7 @@ Tambahan: notifikasi kategori baru `Komunitas` (klub diverifikasi/ditolak, permi
 | `src/views/MyClubView.vue` | Kelola klub: chip pemilih klub, 3 kartu tab (Anggota/Menunggu/Rating), acara klub, admin, riwayat pengajuan, pengaturan (`hide-nav`) |
 | `src/views/CreateClubView.vue` | Form daftarkan klub baru (`meta.role: 'consumer'`, `hide-nav`) |
 | `src/views/CreateActivityView.vue` | Form buat touring/event (`meta.role: 'consumer'`, `hide-nav`) |
-| `src/components/JoinSheet.vue` | Sheet gabung klub/acara: ringkasan, T&C, checkbox, unggah bukti transfer, label progres, layar sukses |
+| `src/components/JoinClubSheet.vue` | Sheet gabung klub: ringkasan, 5 butir T&C Draft, 1 checkbox, label progres, layar sukses (`JoinSheet` versi acara menyusul di T8) |
 | `src/components/ClubReviewSheet.vue` | Sheet ulasan: pilih acara, 5 baris bintang, teks, kirim |
 | `src/components/AdminChangeSheet.vue` | Sheet ajukan perubahan admin |
 | `src/components/MonthCalendar.vue` | Kalender rentang tanggal untuk form acara (dipakai ulang bila modul lain butuh) |
@@ -622,9 +622,9 @@ Catatan pengujian: jangan membuat klub/acara uji di data pengguna; pakai `Commun
 | **Fase A — Klub (rilis 1)** | | |
 | T1 — skema, model, config, feature flag, seeder | **Selesai** | Migrasi `2026_12_13_100100`–`100700` (6 tabel + seed `theta_komunitas`), model `Club/ClubMember/ClubActivity/ClubActivityParticipant/ClubReview/ClubAdminChangeRequest`, `config/community.php`, `CommunityDemoSeeder` |
 | T2 — API baca klub | **Selesai** | `Services\Community\CommunityService` + `Api\v1\Community\ClubController` (index/show/reviews) + 3 route publik di `routes/api.php`. Teruji: daftar 4 klub, `focus=maxi` → 1, `q=bugis` → 0, detail + 4 aspek kosong, `/reviews` kosong, 404 id tak ada, token → `my_status=active`/`can_manage`, klub `pending` 404 untuk tamu & 200 untuk pembuat |
-| T3 — PWA tab Komunitas + detail klub | **Selesai** | `CommunityView.vue` (3 segmen, `?seg=` di URL, kartu klub persis Draft), `ClubDetailView.vue` (identitas, 4 bar aspek, ulasan, `hide-nav`), `lib/community.js`, `community.css`. Terverifikasi 360px: `hScroll` 0, meta tidak terpotong, chip `Anggota ✓` muncul saat login, klub `pending` tampil badge krem untuk pembuat, tamu tidak melihat chip. Tombol `Kelola klub saya` (T7), `+ Daftarkan klub baru` (T5), CTA gabung (T5), `Tulis ulasan` (T9) sengaja belum dirender. Segmen awal dibuka di **Klub** selama Fase B belum ada; kembalikan ke `touring` di T8 |
+| T3 — PWA tab Komunitas + detail klub | **Selesai** | `CommunityView.vue` (3 segmen, `?seg=` di URL, kartu klub persis Draft), `ClubDetailView.vue` (identitas, 4 bar aspek, ulasan, `hide-nav`), `lib/community.js`, `community.css`. Terverifikasi 360px: `hScroll` 0, meta tidak terpotong, chip `Anggota ✓` muncul saat login, klub `pending` tampil badge krem untuk pembuat, tamu tidak melihat chip. Tombol `Kelola klub saya` (T7), `+ Daftarkan klub baru` (T5), CTA gabung (T5), `Tulis ulasan` (T9) sengaja belum dirender. Segmen awal dibuka di **Klub** (tab paling kiri, sesuai permintaan Anda) |
 | T4 — API daftar klub + gabung klub | **Selesai** | `ClubRegistrationService`, `ClubMembershipService`, `Requests\Community\{StoreClubRequest,JoinClubRequest}`, `ClubController@store`, `ClubMembershipController@join`, 2 route auth (`throttle:5,1` / `20,1`). Teruji: 401 tamu, 422 iuran tanpa rekening / pernyataan kurang / nama duplikat / ketua kedua / nomor HP kembar / HP sendiri, 201 klub `pending` dengan `proposed_officers` (sekretaris tertaut ke akun, bendahara belum), gabung `open` → `active` (count naik, ulang → 409), gabung `approval` → `pending` (count tetap) + notifikasi admin, approve → `active` + notifikasi, klub belum verified → 403, id tak ada → 404. Data uji dibersihkan (`clubs=4`, `members=1`, notifikasi Komunitas 0) |
-| T5 — PWA form daftar klub + sheet gabung klub | Belum | |
+| T5 — PWA form daftar klub + sheet gabung klub | **Selesai** | `CreateClubView.vue` (klub+kota, 6 chip fokus, keanggotaan, iuran + rekening, ketua = pengguna, sekretaris/bendahara nama+HP, 5 pernyataan, label tombol progres, panel sukses + `Lihat klub`), `JoinClubSheet.vue` (ringkasan, 5 butir T&C Draft, 1 checkbox, label `Centang persetujuan dulu` → `Gabung sekarang`/`Kirim permintaan bergabung`, layar sukses, error server apa adanya), `CommunityView` tombol `+ Daftarkan klub baru` + chip gabung per kartu, `ClubDetailView` CTA gabung + chip `Menunggu verifikasi` untuk klub belum verified, redirect login untuk tamu. Uji 360px: form submit 201 `pending`, gabung `open` → `Anggota ✓` dan `members_count` langsung 2, sheet 360×100% tanpa h-scroll |
 | T6 — Backpack verifikasi klub | Belum | |
 | T7 — PWA Kelola klub (anggota & menunggu) | Belum | |
 | **Fase B — Acara (rilis 2)** | | |

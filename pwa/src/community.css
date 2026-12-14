@@ -18,8 +18,35 @@
     border-radius: var(--radius);
     background: #fff;
     color: var(--text);
+    text-align: left;
+}
+
+.kom-open {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
     font-family: inherit;
     text-align: left;
+    cursor: pointer;
+}
+
+.kom-add-club {
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 12px;
+    border: 1px dashed #c9ced6;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
     cursor: pointer;
 }
 
@@ -94,23 +121,28 @@
 .kom-state {
     flex: 0 0 auto;
     padding: 8px 9px;
+    border: 0;
     border-radius: 10px;
     background: var(--navy);
     color: #fff;
+    font-family: inherit;
     font-size: 11px;
     font-weight: 700;
     line-height: 1.2;
     white-space: nowrap;
+    cursor: pointer;
 }
 
 .kom-state.is-member {
     background: var(--success-soft);
     color: var(--success);
+    cursor: default;
 }
 
 .kom-state.is-pending {
     background: var(--accent-soft);
     color: var(--warning);
+    cursor: default;
 }
 
 .kom-note {
@@ -302,5 +334,282 @@
     margin: 0;
     color: var(--muted);
     font-size: 12px;
+    line-height: 1.55;
+}
+
+.kom-cta {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.kom-btn-join {
+    flex: 1;
+    padding: 14px 10px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--navy);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kom-btn-join.is-member {
+    background: var(--success-soft);
+    color: var(--success);
+    cursor: default;
+}
+
+.kom-btn-join.is-pending {
+    background: var(--accent-soft);
+    color: var(--warning);
+    cursor: default;
+}
+
+/* ---------- Chip pilihan & form daftar klub ---------- */
+
+.kom-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.kom-chip {
+    padding: 8px 12px;
+    border: 1px solid #e3e6eb;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.kom-chip.is-active {
+    border-color: var(--navy);
+    background: var(--navy-soft);
+    color: var(--navy);
+    font-weight: 700;
+}
+
+.kom-chip.is-wide {
+    flex: 1;
+    text-align: center;
+}
+
+.kom-section-label {
+    display: block;
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.45px;
+}
+
+.kom-check {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
+}
+
+.kom-check .kom-box {
+    display: grid;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    place-items: center;
+    margin-top: 1px;
+    border: 1.5px solid #c9ced6;
+    border-radius: 5px;
+    background: #fff;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.kom-check.is-checked .kom-box {
+    border-color: var(--navy);
+    background: var(--navy);
+}
+
+.kom-terms {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.kom-terms p {
+    margin: 0;
+}
+
+.kom-submit {
+    width: 100%;
+    margin-top: 14px;
+    padding: 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--navy);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kom-submit:disabled {
+    background: #9aa6b5;
+    cursor: default;
+}
+
+.kom-success {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: var(--success-soft);
+    color: #14512f;
+}
+
+.kom-success strong {
+    font-size: 15px;
+}
+
+.kom-success p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+/* ---------- Sheet gabung ---------- */
+
+.kom-sheet-backdrop {
+    position: fixed;
+    z-index: 60;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(15, 27, 45, 0.45);
+}
+
+.kom-sheet {
+    display: flex;
+    width: 100%;
+    max-width: 430px;
+    max-height: 88vh;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    background: #fff;
+}
+
+.kom-sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.kom-sheet-head h2 {
+    margin: 2px 0 0;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.kom-sheet-head button {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #f3f4f7;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.kom-eyebrow {
+    margin: 0;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.kom-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #f3f4f7;
+    font-size: 13px;
+}
+
+.kom-summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.kom-summary-row span {
+    color: var(--muted);
+}
+
+.kom-summary-row b {
+    text-align: right;
+}
+
+.kom-success-icon {
+    display: grid;
+    width: 64px;
+    height: 64px;
+    place-items: center;
+    margin: 6px auto 0;
+    border-radius: 50%;
+    background: var(--success-soft);
+    color: var(--success);
+}
+
+.kom-sheet-done {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 0 2px;
+    text-align: center;
+}
+
+.kom-sheet-done strong {
+    font-size: 18px;
+}
+
+.kom-sheet-done p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
     line-height: 1.55;
 }

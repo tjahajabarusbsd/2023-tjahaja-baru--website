@@ -1,15 +1,21 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
+import JoinClubSheet from '../components/JoinClubSheet.vue'
 import { api } from '../lib/api'
-import { badgeClass, stateClass, stateLabel } from '../lib/community'
+import { session } from '../lib/session'
+import { badgeClass, stateClass } from '../lib/community'
 
 const route = useRoute()
+const router = useRouter()
 
 const club = ref(null)
 const loading = ref(true)
 const error = ref('')
+const sheetOpen = ref(false)
+
+const loggedIn = computed(() => Boolean(session.token))
 
 const clubId = computed(() => route.params.id)
 const subtitle = computed(() => (club.value ? club.value.meta_text : ''))
@@ -36,6 +42,32 @@ onMounted(load)
 watch(clubId, (value) => {
   if (value) load()
 })
+
+function openJoin() {
+  if (!club.value) return
+  if (club.value.btn_state === 'member' || club.value.btn_state === 'pending') return
+
+  if (!loggedIn.value) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+
+  sheetOpen.value = true
+}
+
+/** Status tombol langsung diperbarui dari respons gabung. */
+function onJoined(data) {
+  if (!club.value) return
+
+  club.value.my_status = data?.status ?? club.value.my_status
+  club.value.btn_label = data?.btn_label ?? club.value.btn_label
+  club.value.btn_state = data?.btn_state ?? club.value.btn_state
+  club.value.members_count = data?.members_count ?? club.value.members_count
+  club.value.meta_text = String(club.value.meta_text || '').replace(
+    /\d+ anggota$/,
+    `${club.value.members_count} anggota`,
+  )
+}
 </script>
 
 <template>
@@ -64,9 +96,6 @@ watch(clubId, (value) => {
           Keanggotaan {{ club.mode_text }}<template v-if="club.fee_monthly > 0">
             · iuran {{ club.fee_text }}</template>
         </p>
-        <span v-if="stateLabel(club)" class="kom-state kom-state-line" :class="stateClass(club.btn_state)">
-          {{ stateLabel(club) }}
-        </span>
       </div>
 
       <div class="kom-block">
@@ -104,10 +133,39 @@ watch(clubId, (value) => {
         Belum ada ulasan. Ulasan muncul setelah anggota mengikuti acara klub.
       </p>
 
-      <!-- CTA gabung klub menyusul di T5 (sheet + POST /community/clubs/{id}/join);
-           tombol "Tulis ulasan" menyusul di T9. -->
+      <div class="kom-cta">
+        <button
+          v-if="club.status !== 'verified'"
+          type="button"
+          class="kom-btn-join is-pending"
+          disabled
+        >
+          Menunggu verifikasi
+        </button>
+        <button
+          v-else-if="club.btn_state === 'member' || club.btn_state === 'pending'"
+          type="button"
+          class="kom-btn-join"
+          :class="stateClass(club.btn_state)"
+          disabled
+        >
+          {{ club.btn_label }}
+        </button>
+        <button v-else type="button" class="kom-btn-join" @click="openJoin">
+          {{ club.btn_label }}
+        </button>
+      </div>
+
+      <!-- Tombol "Tulis ulasan" menyusul di T9. -->
 
       <p class="kom-note">Ulasan hanya dari anggota yang mengikuti acara klub.</p>
+
+      <JoinClubSheet
+        :club="club"
+        :open="sheetOpen"
+        @close="sheetOpen = false"
+        @joined="onJoined"
+      />
     </template>
   </AppShell>
 </template>
