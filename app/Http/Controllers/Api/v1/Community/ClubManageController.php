@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\v1\Community;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Models\Club;
+use App\Models\ClubActivityParticipant;
 use App\Models\ClubMember;
 use App\Models\UserPublic;
+use App\Services\Community\ClubActivityService;
 use App\Services\Community\ClubManageService;
 use App\Services\Community\ClubMembershipService;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +26,7 @@ class ClubManageController extends Controller
     public function __construct(
         private ClubManageService $manage,
         private ClubMembershipService $membership,
+        private ClubActivityService $activities,
     ) {
     }
 
@@ -143,6 +146,81 @@ class ClubManageController extends Controller
         }
 
         return $club;
+    }
+
+    /** POST /api/v1/community/manage/clubs/{id}/participants/{participant}/approve */
+    public function approveParticipant(int $id, int $participantId): JsonResponse
+    {
+        $club = $this->guardClub($id);
+
+        if ($club instanceof JsonResponse) {
+            return $club;
+        }
+
+        $participant = $this->guardParticipant($club, $participantId);
+
+        if ($participant instanceof JsonResponse) {
+            return $participant;
+        }
+
+        $participant = $this->activities->approveParticipant($participant, auth()->user());
+
+        return ApiResponse::success('Pendaftaran acara disetujui', [
+            'participant_id' => $participant->id,
+            'status' => $participant->status,
+            'participants_count' => (int) $participant->activity?->participants_count,
+            'participants_text' => $participant->activity?->participants_text,
+        ]);
+    }
+
+    /** POST /api/v1/community/manage/clubs/{id}/participants/{participant}/reject */
+    public function rejectParticipant(Request $request, int $id, int $participantId): JsonResponse
+    {
+        $club = $this->guardClub($id);
+
+        if ($club instanceof JsonResponse) {
+            return $club;
+        }
+
+        $participant = $this->guardParticipant($club, $participantId);
+
+        if ($participant instanceof JsonResponse) {
+            return $participant;
+        }
+
+        $reason = trim((string) $request->input('reason', ''));
+
+        $participant = $this->activities->rejectParticipant(
+            $participant,
+            auth()->user(),
+            $reason !== '' ? $reason : null
+        );
+
+        return ApiResponse::success('Pendaftaran acara ditolak', [
+            'participant_id' => $participant->id,
+            'status' => $participant->status,
+            'participants_count' => (int) $participant->activity?->participants_count,
+            'participants_text' => $participant->activity?->participants_text,
+        ]);
+    }
+
+    /** Peserta acara harus milik acara klub ini dan masih menunggu. */
+    private function guardParticipant(Club $club, int $participantId): ClubActivityParticipant|JsonResponse
+    {
+        $participant = ClubActivityParticipant::query()
+            ->whereKey($participantId)
+            ->whereHas('activity', fn ($query) => $query->where('club_id', $club->id))
+            ->first();
+
+        if (! $participant) {
+            return ApiResponse::error('Pendaftaran tidak ditemukan', 404);
+        }
+
+        if ($participant->status !== 'pending') {
+            return ApiResponse::error('Pendaftaran ini sudah diproses.', 409);
+        }
+
+        return $participant;
     }
 
     /** Baris anggota harus milik klub ini dan masih menunggu. */

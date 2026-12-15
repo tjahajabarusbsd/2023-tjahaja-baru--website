@@ -46,18 +46,21 @@ return [
     'routes' => [
         [
             'title' => 'Padang – Bukittinggi via Lembah Anai',
+            'distance_km' => 95,
             'sub' => '± 95 km',
             'stops' => ['Sentral Yamaha Padang', 'Lembah Anai', 'Padang Panjang', 'Jam Gadang'],
             'bg' => '#3F6B5A',
         ],
         [
             'title' => 'Padang – Danau Singkarak – Solok',
+            'distance_km' => 70,
             'sub' => '± 70 km',
             'stops' => ['Sentral Yamaha Padang', 'Sitinjau Lauik', 'Danau Singkarak', 'Solok'],
             'bg' => '#2F5F86',
         ],
         [
             'title' => 'Padang – Mandeh (Pesisir Selatan)',
+            'distance_km' => 56,
             'sub' => '± 56 km',
             'stops' => ['Sentral Yamaha Padang', 'Bungus', 'Bukit Mandeh'],
             'bg' => '#2C7A7B',

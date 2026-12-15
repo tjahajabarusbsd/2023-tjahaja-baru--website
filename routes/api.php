@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\v1\CreditSimulationController;
 use App\Http\Controllers\Api\v1\CulinaryController;
 use App\Http\Controllers\Api\v1\CulinaryReviewController;
 use App\Http\Controllers\Api\v1\Community\ClubController as CommunityClubController;
+use App\Http\Controllers\Api\v1\Community\ClubActivityController as CommunityClubActivityController;
 use App\Http\Controllers\Api\v1\Community\ClubMembershipController as CommunityClubMembershipController;
 use App\Http\Controllers\Api\v1\Community\ClubManageController as CommunityClubManageController;
 use App\Http\Controllers\Api\v1\DealerController;
@@ -108,6 +109,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/community/clubs', [CommunityClubController::class, 'index']);
         Route::get('/community/clubs/{id}', [CommunityClubController::class, 'show'])->whereNumber('id');
         Route::get('/community/clubs/{id}/reviews', [CommunityClubController::class, 'reviews'])->whereNumber('id');
+        Route::get('/community/activities', [CommunityClubActivityController::class, 'index']);
 
         // Simulasi Kredit (publik, tidak perlu login)
         Route::prefix('credit-simulation')->group(function () {
@@ -184,6 +186,22 @@ Route::prefix('v1')->group(function () {
             ->whereNumber('id')
             ->middleware(['feature:theta_komunitas', 'throttle:20,1,community-join']);
 
+        // Komunitas: acara (touring/event)
+        Route::get('/community/activity-options', [CommunityClubActivityController::class, 'options']);
+        Route::post('/community/activities', [CommunityClubActivityController::class, 'store'])
+            ->middleware(['feature:theta_komunitas', 'throttle:10,1,community-activity']);
+        Route::post('/community/activities/{id}/join', [CommunityClubActivityController::class, 'join'])
+            ->whereNumber('id')
+            ->middleware(['feature:theta_komunitas', 'throttle:20,1,community-join']);
+        Route::get('/community/activities/{id}/manage', [CommunityClubActivityController::class, 'manage'])
+            ->whereNumber('id');
+        Route::put('/community/activities/{id}', [CommunityClubActivityController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware(['feature:theta_komunitas', 'throttle:10,1,community-activity']);
+        Route::post('/community/activities/{id}/cancel', [CommunityClubActivityController::class, 'cancel'])
+            ->whereNumber('id')
+            ->middleware(['feature:theta_komunitas', 'throttle:20,1,community-activity']);
+
         // Komunitas: kelola klub (khusus pengurus klub)
         Route::middleware('throttle:30,1,community-manage')->group(function () {
             Route::get('/community/manage/clubs', [CommunityClubManageController::class, 'clubs']);
@@ -195,6 +213,10 @@ Route::prefix('v1')->group(function () {
                 ->whereNumber(['id', 'member']);
             Route::post('/community/manage/clubs/{id}/requests/{member}/reject', [CommunityClubManageController::class, 'reject'])
                 ->whereNumber(['id', 'member']);
+            Route::post('/community/manage/clubs/{id}/participants/{participant}/approve', [CommunityClubManageController::class, 'approveParticipant'])
+                ->whereNumber(['id', 'participant']);
+            Route::post('/community/manage/clubs/{id}/participants/{participant}/reject', [CommunityClubManageController::class, 'rejectParticipant'])
+                ->whereNumber(['id', 'participant']);
         });
 
         // Booking Servis

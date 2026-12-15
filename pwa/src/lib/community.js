@@ -8,9 +8,9 @@ export const COMMUNITY_SEGMENTS = [
   { id: 'event', label: 'Event' },
 ]
 
-// Fase A belum punya acara (touring/event baru dibuat di Fase B), jadi tab
-// awal dibuka di Klub. Kembalikan ke 'touring' saat T8 merilis daftar acara.
-export const DEFAULT_SEGMENT = 'klub'
+// Fase B (T8) sudah merilis daftar acara, jadi tab awal kembali ke Touring
+// seperti prototipe. Urutan tab tetap Klub (paling kiri) sesuai permintaan.
+export const DEFAULT_SEGMENT = 'touring'
 
 export function readSegment(value) {
   return COMMUNITY_SEGMENTS.some((segment) => segment.id === value) ? value : DEFAULT_SEGMENT
@@ -73,4 +73,64 @@ export const CLUB_STATEMENTS = [
 
 export function rupiah(value) {
   return 'Rp ' + Number(value || 0).toLocaleString('id-ID')
+}
+
+/** Syarat & ketentuan gabung acara — 5 butir Draft (§1.3). */
+export const ACTIVITY_JOIN_TERMS = [
+  'Acara diselenggarakan oleh klub terverifikasi (atau Tjahaja Baru). Theta (CV. Tjahaja Baru) hanya menyediakan platform informasi dan pendaftaran.',
+  'Peserta wajib memiliki SIM, STNK aktif, helm SNI, dan motor yang layak jalan.',
+  'Patuhi lalu lintas dan arahan road captain maupun sweeper selama acara.',
+  'Biaya pendaftaran dibayar langsung ke penyelenggara. Theta tidak menerima, menyimpan atau menjamin pengembalian dana.',
+  'Nama, nomor HP dan kontak daruratmu dibagikan ke penyelenggara untuk keperluan acara.',
+]
+
+/** Pernyataan penyelenggara — 4 checkbox, +1 bila berbayar (Draft). */
+export function activityStatements(kind, paid) {
+  const base = [
+    'Saya admin klub ini yang ditunjuk Tjahaja Baru, dan membuat acara atas nama klub.',
+    kind === 'tour'
+      ? 'Klub bertanggung jawab penuh atas pelaksanaan acara, termasuk keselamatan peserta, rute, road captain dan sweeper.'
+      : 'Klub bertanggung jawab penuh atas pelaksanaan acara, termasuk keselamatan peserta dan tempat acara.',
+    'Klub mengurus pemberitahuan atau izin ke pihak berwenang bila diperlukan (konvoi, keramaian, undian).',
+    'Informasi acara benar. Theta (CV. Tjahaja Baru) hanya menyediakan platform dan tidak bertanggung jawab atas acara klub.',
+  ]
+
+  if (paid) {
+    base.push('Dana pendaftaran hanya dipakai untuk keperluan acara, dan saya akan melaporkan penggunaannya ke peserta setelah acara.')
+  }
+
+  return base
+}
+
+/* ---------- Tanggal (kalender acara) ---------- */
+
+export const MONTHS_ID = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+]
+
+export const WEEKDAYS_ID = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+
+export function isoDate(date) {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+export function parseIso(value) {
+  const [y, m, d] = String(value || '').split('-').map(Number)
+  return new Date(y, (m || 1) - 1, d || 1)
+}
+
+/** "SAB 5 DES" — label chip tanggal kartu touring. */
+export function dayMonthLabel(value) {
+  const date = parseIso(value)
+  const weekday = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'][date.getDay()]
+  const month = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'][date.getMonth()]
+  return `${weekday} ${date.getDate()} ${month}`
+}
+
+export function daysBetween(start, end) {
+  return Math.round((parseIso(end) - parseIso(start)) / 86400000) + 1
 }

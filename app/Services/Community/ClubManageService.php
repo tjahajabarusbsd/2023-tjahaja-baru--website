@@ -8,6 +8,7 @@ use App\Models\ClubMember;
 use App\Models\NomorRangka;
 use App\Models\UserPublic;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Data halaman "Kelola klub saya" (pengurus klub).
@@ -58,6 +59,7 @@ class ClubManageService
                     'my_role_label' => ClubMember::ROLE[$myRole] ?? null,
                     'aspects' => $this->aspects($club),
                     'admins' => $this->admins($club),
+                    'activities' => $this->activities($club),
                 ];
             });
     }
@@ -101,23 +103,81 @@ class ClubManageService
         ];
     }
 
-    /** Permintaan bergabung yang menunggu keputusan pengurus. */
+    /** Permintaan bergabung yang menunggu keputusan pengurus (klub + acara). */
     public function requests(Club $club): Collection
     {
-        return $club->members()
+        $memberRows = $club->members()
             ->where('status', 'pending')
             ->with('user')
             ->orderBy('created_at')
             ->get()
             ->map(fn (ClubMember $member) => [
+                'type' => 'member',
                 'member_id' => $member->id,
                 'user_public_id' => $member->user_public_id,
                 'name' => $member->user?->name ?? 'Anggota',
                 'what' => 'Gabung klub',
+                'meta' => null,
+                'has_proof' => false,
+                'proof_url' => null,
                 'created_label' => $member->created_at
                     ? $member->created_at->copy()->locale('id')->isoFormat('D MMM YYYY')
                     : null,
             ]);
+
+        $activityRows = ClubActivityParticipant::query()
+            ->where('status', 'pending')
+            ->whereHas('activity', fn ($query) => $query
+                ->where('club_id', $club->id)
+                ->where('status', 'published'))
+            ->with(['activity', 'user'])
+            ->orderBy('created_at')
+            ->get()
+            ->map(fn (ClubActivityParticipant $participant) => [
+                'type' => 'activity',
+                'participant_id' => $participant->id,
+                'activity_id' => $participant->club_activity_id,
+                'user_public_id' => $participant->user_public_id,
+                'name' => $participant->user?->name ?? 'Peserta',
+                'what' => $participant->activity?->route_title ?: 'Daftar acara',
+                'meta' => $participant->activity?->needsPayment()
+                    ? $participant->activity->fee_text
+                    : 'Gratis',
+                'has_proof' => (bool) $participant->proof_path,
+                'proof_url' => $participant->proof_path
+                    ? URL::temporarySignedRoute('community.proof', now()->addMinutes(30), [
+                        'participant' => $participant->id,
+                    ])
+                    : null,
+                'created_label' => $participant->created_at
+                    ? $participant->created_at->copy()->locale('id')->isoFormat('D MMM YYYY')
+                    : null,
+            ]);
+
+        return $memberRows->concat($activityRows)->values();
+    }
+
+    /** Acara klub untuk panel "Acara klub" di halaman Kelola. */
+    private function activities(Club $club): Collection
+    {
+        return $club->activities()
+            ->where('status', 'published')
+            ->whereDate('end_date', '>=', now()->toDateString())
+            ->orderBy('start_date')
+            ->orderBy('meet_time')
+            ->get()
+            ->map(fn ($activity) => [
+                'id' => $activity->id,
+                'kind' => $activity->kind,
+                'title' => $activity->route_title ?: 'Acara',
+                'date_label' => $activity->date_label,
+                'participants_text' => $activity->participants_text,
+                'fee_text' => $activity->fee_text,
+                'fund_text' => $activity->needsPayment()
+                    ? 'Dana masuk ke rekening klub · laporkan penggunaan setelah acara'
+                    : 'Gratis',
+            ])
+            ->values();
     }
 
     private function aspects(Club $club): array

@@ -139,6 +139,19 @@ Route::get('/promo/{uri}', [PromoController::class, 'detail'])
     ->name('promo.detail');
 
 // --- THETA PWA ---
+// Bukti transfer acara klub (disk privat, hanya lewat URL bertanda tangan).
+Route::get('/community/proof/{participant}', function (int $participant) {
+    $row = \App\Models\ClubActivityParticipant::find($participant);
+
+    abort_unless($row && $row->proof_path, 404);
+
+    $disk = \Illuminate\Support\Facades\Storage::disk((string) config('community.proof_disk', 'local'));
+
+    abort_unless($disk->exists($row->proof_path), 404);
+
+    return $disk->response($row->proof_path);
+})->whereNumber('participant')->middleware('signed')->name('community.proof');
+
 // Frontend dibangun dari folder `pwa/` ke `public/app`.
 Route::get('/app/{any?}', function () {
     $index = public_path('app/index.html');

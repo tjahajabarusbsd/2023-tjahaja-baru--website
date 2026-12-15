@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
+import ActivityOwnerSheet from '../components/ActivityOwnerSheet.vue'
 import { api } from '../lib/api'
 import { badgeClass } from '../lib/community'
 
@@ -97,6 +98,20 @@ function refreshTab() {
   if (tab.value === 'menunggu') loadRequests()
 }
 
+function goCreateActivity(kind = 'tour') {
+  if (!activeClub.value) return
+  router.push({
+    path: '/consumer/komunitas/acara-baru',
+    query: { kind, club: activeClub.value.id },
+  })
+}
+
+const ownerActivity = ref(null)
+
+function onOwnerChanged() {
+  loadClubs(true)
+}
+
 async function loadSubmissions() {
   submissionsLoading.value = true
 
@@ -139,19 +154,26 @@ function pickClub(id) {
   refreshTab()
 }
 
+function requestKey(request) {
+  return request.type === 'activity' ? `a-${request.participant_id}` : `m-${request.member_id}`
+}
+
 async function decide(member, action) {
   if (!activeClub.value || actingId.value) return
 
-  actingId.value = member.member_id
+  const key = requestKey(member)
+
+  actingId.value = key
   actionError.value = ''
 
   try {
-    await api(
-      `/community/manage/clubs/${activeClub.value.id}/requests/${member.member_id}/${action}`,
-      { method: 'POST', body: action === 'reject' ? { reason: '' } : {} },
-    )
+    const path = member.type === 'activity'
+      ? `/community/manage/clubs/${activeClub.value.id}/participants/${member.participant_id}/${action}`
+      : `/community/manage/clubs/${activeClub.value.id}/requests/${member.member_id}/${action}`
 
-    requests.value = requests.value.filter((item) => item.member_id !== member.member_id)
+    await api(path, { method: 'POST', body: action === 'reject' ? { reason: '' } : {} })
+
+    requests.value = requests.value.filter((item) => requestKey(item) !== key)
     await loadClubs(true)
 
     if (tab.value === 'anggota') await loadMembers()
@@ -352,11 +374,24 @@ function memberMeta(member) {
         <div v-if="requestsLoading" class="theta-loading">Memuat permintaan...</div>
 
         <template v-else>
-          <div v-for="request in requests" :key="request.member_id" class="kom-request">
+          <div v-for="request in requests" :key="requestKey(request)" class="kom-request">
             <div class="kom-row">
               <span class="kom-row-main">
                 <span class="kom-row-name">{{ request.name }}</span>
-                <span class="kom-row-meta">{{ request.what }} · {{ request.created_label }}</span>
+                <span class="kom-row-meta">
+                  {{ request.type === 'activity' ? `Daftar acara · ${request.what}` : request.what }}
+                  · {{ request.created_label }}
+                </span>
+                <span v-if="request.meta" class="kom-row-meta">{{ request.meta }}</span>
+                <a
+                  v-if="request.proof_url"
+                  class="kom-btn-link"
+                  :href="request.proof_url"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Lihat bukti transfer
+                </a>
               </span>
             </div>
 
@@ -364,7 +399,7 @@ function memberMeta(member) {
               <button
                 type="button"
                 class="kom-btn-reject"
-                :disabled="actingId === request.member_id"
+                :disabled="actingId === requestKey(request)"
                 @click="decide(request, 'reject')"
               >
                 Tolak
@@ -372,7 +407,7 @@ function memberMeta(member) {
               <button
                 type="button"
                 class="kom-btn-approve"
-                :disabled="actingId === request.member_id"
+                :disabled="actingId === requestKey(request)"
                 @click="decide(request, 'approve')"
               >
                 Setujui
@@ -409,9 +444,25 @@ function memberMeta(member) {
 
       <div class="kom-block">
         <span class="kom-section-label">ACARA KLUB</span>
-        <p class="kom-empty-line">
-          Belum ada acara. Pembuatan touring dan event tersedia bersama rilis acara klub.
-        </p>
+
+        <div v-if="activeClub.activities && activeClub.activities.length" class="kom-rows">
+          <div v-for="activity in activeClub.activities" :key="activity.id" class="kom-row kom-act-row">
+            <span class="kom-row-main">
+              <span class="kom-row-name">{{ activity.title }}</span>
+              <span class="kom-row-meta">{{ activity.date_label }} · {{ activity.participants_text }}</span>
+              <span class="kom-row-meta">{{ activity.fund_text }}</span>
+            </span>
+            <span class="kom-row-actions">
+              <button type="button" class="kom-btn-link" @click="ownerActivity = activity">Kelola</button>
+            </span>
+          </div>
+        </div>
+
+        <p v-else class="kom-empty-line">Belum ada acara untuk klub ini.</p>
+
+        <button type="button" class="kom-add-club" style="margin-top: 10px" @click="goCreateActivity('tour')">
+          + Buat touring atau event untuk klub ini
+        </button>
       </div>
 
       <div class="kom-block">
@@ -442,5 +493,12 @@ function memberMeta(member) {
       </div>
       </template>
     </template>
+
+    <ActivityOwnerSheet
+      :activity="ownerActivity"
+      :open="Boolean(ownerActivity)"
+      @close="ownerActivity = null"
+      @changed="onOwnerChanged"
+    />
   </AppShell>
 </template>

@@ -88,6 +88,10 @@ class CommunityDemoSeeder extends Seeder
             $club->refreshMembersCount();
             $club->refreshRatings();
 
+            if ($row['name'] === 'Theta Riders') {
+                $this->seedActivities($club, $user);
+            }
+
             $created[] = $club;
         }
 
@@ -99,6 +103,74 @@ class CommunityDemoSeeder extends Seeder
             $user->phone_number
         ));
         $this->command?->line('Jumlah anggota dihitung dari club_members, bukan angka contoh prototipe.');
+    }
+
+    /**
+     * Contoh acara untuk Theta Riders (T8): satu touring rute contoh dan
+     * satu event. Tanggal selalu di depan supaya kartu tidak kedaluwarsa.
+     */
+    private function seedActivities(Club $club, UserPublic $user): void
+    {
+        $routes = array_values((array) config('community.routes', []));
+        $route = $routes[0] ?? null;
+        $tourStart = now()->addDays(7)->toDateString();
+        $eventDate = now()->addDays(10)->toDateString();
+
+        if ($route) {
+            \App\Models\ClubActivity::updateOrCreate(
+                [
+                    'club_id' => $club->id,
+                    'kind' => 'tour',
+                    'route_name' => $route['title'],
+                    'start_date' => $tourStart,
+                ],
+                [
+                    'route_distance_km' => (int) ($route['distance_km'] ?? 0) ?: null,
+                    'route_stops' => array_values((array) ($route['stops'] ?? [])),
+                    'custom_route' => null,
+                    'title' => null,
+                    'location' => null,
+                    'end_date' => $tourStart,
+                    'meet_time' => '07.00',
+                    'quota' => 30,
+                    'fee' => 0,
+                    'registration_mode' => 'open',
+                    'bank_account' => null,
+                    'bank_holder' => null,
+                    'fee_usage' => null,
+                    'refund_policy' => null,
+                    'status' => 'published',
+                    'created_by' => $user->id,
+                ]
+            );
+        }
+
+        \App\Models\ClubActivity::updateOrCreate(
+            [
+                'club_id' => $club->id,
+                'kind' => 'event',
+                'title' => 'Kopdar akhir tahun',
+                'start_date' => $eventDate,
+            ],
+            [
+                'location' => 'Kinol Padang',
+                'route_name' => null,
+                'route_distance_km' => null,
+                'route_stops' => null,
+                'custom_route' => null,
+                'end_date' => $eventDate,
+                'meet_time' => '15.00',
+                'quota' => 40,
+                'fee' => 0,
+                'registration_mode' => 'open',
+                'bank_account' => null,
+                'bank_holder' => null,
+                'fee_usage' => null,
+                'refund_policy' => null,
+                'status' => 'published',
+                'created_by' => $user->id,
+            ]
+        );
     }
 
     private function resolveOwner(): ?UserPublic

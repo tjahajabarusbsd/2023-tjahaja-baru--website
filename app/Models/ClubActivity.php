@@ -151,15 +151,50 @@ class ClubActivity extends Model
         return (string) ($this->route_name ?: $this->custom_route ?: $this->title ?: '');
     }
 
-    /** "SAB 5 DES · 07.00" */
+    /**
+     * Label jarak di kartu touring: "± 97 km" bila terisi, atau
+     * "Rute dari penyelenggara" (persis prototipe untuk rute bebas).
+     */
+    public function getRouteSubAttribute(): ?string
+    {
+        if (! $this->isTour()) {
+            return null;
+        }
+
+        return $this->route_distance_km
+            ? '± ' . (int) $this->route_distance_km . ' km'
+            : 'Rute dari penyelenggara';
+    }
+
+    /** "SEN 22 DES 2026 · 07.00" */
     public function getDateLabelAttribute(): string
     {
         if (! $this->start_date) {
             return '';
         }
 
-        return mb_strtoupper($this->start_date->copy()->locale('id')->isoFormat('ddd D MMM'))
+        return mb_strtoupper($this->start_date->copy()->locale('id')->isoFormat('ddd D MMM Y'))
             . ' · ' . $this->meet_time;
+    }
+
+    /** "Sen, 22 Des 2026" — tanggal mulai di detail acara. */
+    public function getStartLabelAttribute(): string
+    {
+        return $this->start_date ? $this->fullDate($this->start_date) : '';
+    }
+
+    /** "Rab, 23 Des 2026" — tanggal selesai di detail acara. */
+    public function getEndLabelAttribute(): string
+    {
+        return $this->end_date ? $this->fullDate($this->end_date) : '';
+    }
+
+    /** "Sen, 22 Des 2026" (kapital di awal, tanpa titik singkat). */
+    private function fullDate($date): string
+    {
+        $text = $date->copy()->locale('id')->isoFormat('ddd, D MMM Y');
+
+        return mb_strtoupper(mb_substr($text, 0, 1)) . mb_substr($text, 1);
     }
 
     /** "7 DES" — kartu event memakai blok tanggal. */

@@ -810,3 +810,536 @@
     margin: 0 0 8px;
     color: var(--muted);
 }
+
+/* ---------- Acara klub: touring & event (T8) ---------- */
+
+.kom-state.is-primary {
+    background: var(--navy);
+    color: #fff;
+}
+
+.kom-state.is-muted {
+    background: #eef1f5;
+    color: var(--muted);
+}
+
+.kom-tour {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+}
+
+.kom-tour-head {
+    position: relative;
+    height: 70px;
+    overflow: hidden;
+}
+
+.kom-tour-hills {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.kom-tour-date,
+.kom-tour-fee {
+    position: absolute;
+    top: 10px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.kom-tour-date {
+    left: 10px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #13202e;
+}
+
+.kom-tour-fee {
+    right: 10px;
+    background: #0f1b2d;
+    color: #fff;
+}
+
+.kom-tour-fee.is-paid {
+    background: #f28c28;
+    color: #0f1b2d;
+}
+
+.kom-tour-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px 14px;
+}
+
+.kom-tour-title {
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+.kom-tour-meta {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.kom-stops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.kom-stop {
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: #f1f4f8;
+    font-size: 11px;
+    font-weight: 600;
+    color: #33465f;
+}
+
+.kom-tour-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.kom-tour-count {
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.35;
+}
+
+.kom-prep {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #fff3e6;
+    font-size: 12px;
+    color: #8a4b0b;
+}
+
+.kom-prep button {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: #8a4b0b;
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kom-event {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+}
+
+.kom-event-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.kom-event-day {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 52px;
+    border-radius: 12px;
+    background: #0f1b2d;
+    color: #fff;
+    line-height: 1.1;
+}
+
+.kom-event-day strong {
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.kom-event-day span {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+.kom-event-body {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.kom-event-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.3;
+}
+
+.kom-event-meta {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.kom-event-line {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.kom-event-btn {
+    width: 100%;
+    padding: 11px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--navy);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kom-event-btn.is-member {
+    background: #e4f3eb;
+    color: #1e6b45;
+}
+
+.kom-event-btn.is-pending {
+    background: #fff3e6;
+    color: #8a4b0b;
+}
+
+.kom-event-btn.is-muted {
+    background: #eef1f5;
+    color: var(--muted);
+}
+
+/* ---------- Form buat acara ---------- */
+
+.kom-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.kom-opt {
+    padding: 10px 11px;
+    border: 2px solid #c9ced6;
+    border-radius: 12px;
+    background: #fff;
+    color: #13202e;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.kom-opt.is-active {
+    border-color: var(--navy);
+    background: #eef2fb;
+}
+
+.kom-opt:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.kom-opt-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.kom-opt-sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.kom-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #c9ced6;
+    border-radius: 12px;
+    background: #fff;
+    color: #13202e;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.kom-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kom-field-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.3px;
+}
+
+.kom-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.kom-stepper strong {
+    font-size: 14px;
+}
+
+.kom-stepper button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: #eef2fb;
+    color: var(--navy);
+    cursor: pointer;
+}
+
+.kom-stepper button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.kom-label-warn {
+    color: #8a4b0b;
+}
+
+.kom-note-warn {
+    margin: 0;
+    color: #8a4b0b;
+    font-size: 11px;
+}
+
+/* ---------- Kalender bulanan ---------- */
+
+.kom-cal {
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.kom-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.kom-cal-head strong {
+    font-size: 13px;
+}
+
+.kom-cal-head button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 9px;
+    background: #f1f4f8;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.kom-cal-head button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.kom-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.kom-cal-week {
+    margin-bottom: 4px;
+}
+
+.kom-cal-week span {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.kom-cal-day {
+    height: 38px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.kom-cal-day.in-range {
+    background: #e8eefc;
+    border-radius: 0;
+}
+
+.kom-cal-day.is-start,
+.kom-cal-day.is-end,
+.kom-cal-day.is-single {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 800;
+}
+
+.kom-cal-day:disabled {
+    color: #b8c0cb;
+    cursor: default;
+}
+
+.kom-cal-label {
+    margin: 8px 0 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+/* ---------- Sheet gabung acara (pembayaran) ---------- */
+
+.kom-pay {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #fff3e6;
+    color: #8a4b0b;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.kom-pay strong {
+    font-size: 13px;
+}
+
+.kom-pay p {
+    margin: 0;
+}
+
+.kom-proof {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 10px;
+    border: 1px dashed #c25e0a;
+    border-radius: 10px;
+    background: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kom-proof.is-uploaded {
+    border-color: #1e7a4c;
+    color: #1e7a4c;
+}
+
+.kom-proof input {
+    display: none;
+}
+
+.kom-proof span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.kom-act-row {
+    align-items: flex-start;
+}
+
+/* ---------- T8.2: tanggal lengkap, spasi form, acara milik sendiri ---------- */
+
+.kom-form .kom-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.kom-form .kom-opt {
+    width: 100%;
+}
+
+.kom-form .kom-field .kom-input,
+.kom-form > .kom-block > .kom-input {
+    width: 100%;
+}
+
+.kom-state.is-mine {
+    background: #eef2fb;
+    color: var(--navy);
+}
+
+.kom-event-btn.is-mine {
+    background: #eef2fb;
+    color: var(--navy);
+}
+
+.kom-event-date {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.kom-submit.kom-submit-outline {
+    margin-top: 8px;
+    border: 1px solid var(--danger);
+    background: #fff;
+    color: var(--danger);
+}
+
+.kom-status-badge {
+    white-space: nowrap;
+}

@@ -299,6 +299,10 @@ Semua aturan di bawah ditegakkan di server; teks prototipe hanya copy di klien.
 1. Pembuat wajib admin (`ketua|sekretaris|bendahara`) dengan `club_members.status='active'` pada klub yang dipilih **dan** klub `verified`; selain itu 403.
 2. `start_date ≥ hari ini`; `end_date ≥ start_date`; `meet_time` termasuk 4 opsi; `quota` 5–200.
 3. Touring wajib salah satu: rute contoh (dari config) **atau** `custom_route` terisi. Event wajib `title` + `location`.
+   - **Rute contoh**: server mengisi `route_name`, `route_stops`, dan `route_distance_km` dari `config('community.routes')`; klien mengirim `route_index` saja.
+   - **Rute sendiri**: `custom_route` wajib (teks, maks 120), `route_distance_km` **opsional** (integer 1–3000), `route_stops` = `null`. Tidak ada perhitungan jarak otomatis di server.
+   - **Tampilan kartu**: `sub` = `± {route_distance_km} km` bila terisi, selain itu `Rute dari penyelenggara`; meta kartu = `{sub} · {durasi hari} · oleh {nama klub}`; chip titik singgah hanya dirender bila `route_stops` ada.
+   - Validasi: `route_distance_km` hanya boleh bila `custom_route` terisi atau `route_index` valid; nilai 0/? ditolak 422 `Jarak rute 1–3000 km.`.
 4. `fee > 0` wajib `bank_account`, `bank_holder`, `fee_usage`, `refund_policy` dan memaksa `registration_mode='approval'`. 422 `Lengkapi nominal dan rekening` sesuai label prototipe.
 5. Pernyataan penyelenggara: 4 checkbox wajib + 1 tambahan bila berbayar; server memvalidasi `agree_*` boolean, bukan hanya UI.
 6. Kuota dihitung dari `participants_count` (`active` saja, `pending` tidak memblokir kursi — dicatat sebagai risiko di §11 keputusan H).
@@ -402,8 +406,9 @@ Route::get('/community/my-submissions', [ClubController::class, 'mySubmissions']
 Route::put('/community/clubs/{id}', [ClubController::class, 'update'])->middleware(['feature:theta_komunitas','throttle:20,1,community-submission']);
 Route::post('/community/clubs/{id}/withdraw', [ClubController::class, 'withdraw'])->middleware(['feature:theta_komunitas','throttle:20,1,community-submission']);
 Route::post('/community/clubs/{id}/join', [ClubMembershipController::class, 'join'])->middleware(['feature:theta_komunitas','throttle:20,1,community-join']);
-Route::post('/community/activities', [ClubActivityController::class, 'store'])->middleware(['feature:theta_komunitas','throttle:20,1,community-activity']);
-Route::post('/community/activities/{id}/join', [ClubActivityController::class, 'join'])->middleware('throttle:20,1,community-join');
+Route::get('/community/activity-options', [ClubActivityController::class, 'options']);
+Route::post('/community/activities', [ClubActivityController::class, 'store'])->middleware(['feature:theta_komunitas','throttle:10,1,community-activity']);
+Route::post('/community/activities/{id}/join', [ClubActivityController::class, 'join'])->middleware(['feature:theta_komunitas','throttle:20,1,community-join']);
 Route::post('/community/clubs/{id}/reviews', [ClubReviewController::class, 'store'])->middleware(['feature:theta_komunitas','throttle:20,1,community-review']);
 Route::get('/community/mine', [ClubController::class, 'mine']);
 // kelola klub (admin klub)
@@ -412,8 +417,10 @@ Route::get('/community/manage/clubs/{id}/members', [ClubManageController::class,
 Route::get('/community/manage/clubs/{id}/requests', [ClubManageController::class, 'requests']);
 Route::post('/community/manage/clubs/{id}/requests/{member}/approve', [ClubManageController::class, 'approve']);
 Route::post('/community/manage/clubs/{id}/requests/{member}/reject', [ClubManageController::class, 'reject']);
+Route::post('/community/manage/clubs/{id}/participants/{participant}/approve', [ClubManageController::class, 'approveParticipant']);
+Route::post('/community/manage/clubs/{id}/participants/{participant}/reject', [ClubManageController::class, 'rejectParticipant']);
 Route::post('/community/manage/clubs/{id}/admin-requests', [ClubManageController::class, 'storeAdminRequest']);
-Route::get('/community/manage/proofs/{participant}', [ClubManageController::class, 'proof']); // signed URL
+// Bukti transfer: route web bertanda tangan `community.proof` (bukan /api, tanpa token)
 ```
 
 ### 6.8 Admin Backpack (`app/Http/Controllers/Admin/` + `routes/backpack/custom.php`)
@@ -457,7 +464,7 @@ Route:
 { path: '/consumer/komunitas/klub/:id', component: ClubDetailView },
 { path: '/consumer/komunitas/kelola', component: MyClubView, meta: { role: 'consumer' } },
 { path: '/consumer/komunitas/klub-baru', component: CreateClubView, meta: { role: 'consumer' } },
-{ path: '/consumer/komunitas/buat-acara', component: CreateActivityView, meta: { role: 'consumer' } },
+{ path: '/consumer/komunitas/acara-baru', component: CreateActivityView, meta: { role: 'consumer' } },
 ```
 
 Perbedaan dari Draft yang disengaja (dan alasannya):
@@ -583,6 +590,7 @@ Catatan umum: semua respons memakai `ApiResponse` (`status/code/message/data`), 
 | 7 | **Event resmi dipisah** dari acara klub; pintu masuknya disiapkan, tidak dibangun sekarang | Kartu acara memakai kontrak seragam (`source`, `join_kind`), endpoint punya `include_theta` (default mati). Menyalakan butuh layar detail event + UI check-in → T11 |
 | 8 | Iuran & biaya acara: transfer manual ke penyelenggara | Rekening sebagai teks + bukti transfer di disk privat; tanpa gateway/invoice/refund otomatis |
 | 9 | Tidak ada poin komunitas di rilis 1 | Tidak ada pemanggilan `PointService` di alur klub/acara |
+| 10 | **Jarak rute touring (T8): opsi A** — rute contoh berjarak dari config; rute ketik-sendiri pakai kolom `Jarak (km)` opsional yang diisi penyelenggara, tanpa hitung otomatis | `route_distance_km` nullable (1–3000); preset mengisi dari `config('community.routes')`; rute sendiri kosong → kartu menampilkan `Rute dari penyelenggara` (persis Draft). Tidak ada panggilan OSRM/ORS saat runtime, tidak ada API key. Angka referensi OSRM (Padang–Bukittinggi 97 km, Singkarak 78 km, Mandeh 61 km) hanya jadi acuan saat mengisi config |
 
 ### 11.2 Rekomendasi yang saya jalankan kecuali Anda bilang lain
 
@@ -632,10 +640,12 @@ Catatan pengujian: jangan membuat klub/acara uji di data pengguna; pakai `Commun
 | T7 — PWA Kelola klub (anggota & menunggu) | **Selesai** | `ClubManageService` + `Api\v1\Community\ClubManageController` (5 endpoint: klub yang dikelola, anggota + cari, permintaan, approve, reject; non-pengurus 403), `MyClubView.vue` (chip pemilih klub, 3 kartu tab Anggota/Menunggu/Rating, daftar anggota + pencarian, setujui/tolak langsung, panel acara & admin & pengaturan), tombol header `Kelola klub saya` di `CommunityView`. Teruji 360px: stats 2/1/★ baru → setujui → 3/0, anggota tampil peran & `hadir 0 acara`, pencarian "Tes" menyaring nama, non-pengurus dapat empty state "Kamu belum mengelola klub", `hScroll` 0, bottom nav hilang |
 | T7.1 — pengajuan: lihat status, ubah, batalkan | **Selesai** | `GET /community/my-submissions`, `PUT /community/clubs/{id}`, `POST /community/clubs/{id}/withdraw` (+ `UpdateClubRequest`, status baru `withdrawn`, `guardUniqueName` mengabaikan klub sendiri). PWA: seksi **Pengajuan klub saya** di Kelola (badge status, alasan tolak, `Ubah`/`Batalkan` dengan konfirmasi inline), mode ubah pada `CreateClubView` (`?id=`, pernyataan tidak diulang), banner sukses di detail. **Perbaikan history**: setelah simpan, form diganti `router.replace` ke detail (`?baru=1`/`?diubah=1`) sehingga tombol kembali mendarat di halaman sebelumnya, bukan membuka form lagi. Teruji: ubah kota → detail `?diubah=1` → back ke Kelola; buat klub → detail `?baru=1` → back ke daftar Komunitas; batalkan → status `Ditarik pendaftar` dan boleh daftar lagi |
 | **Fase B — Acara (rilis 2)** | | |
-| T8 — Acara touring/event + ikut acara | Belum | |
+| T8 — Acara touring/event + ikut acara | **Selesai** | Backend: `ClubActivityService` + `Api\v1\Community\ClubActivityController` (daftar, opsi form, terbitkan, ikut) + `StoreActivityRequest`/`JoinActivityRequest` + `ClubActivity::route_sub` + `config('community.routes').distance_km`; route publik `GET /community/activities`, auth `GET /community/activity-options`, `POST /community/activities`, `POST /community/activities/{id}/join`; kelola: `requests` kini menggabungkan permintaan gabung klub + pendaftar acara (`type: member|activity`, `proof_url` signed 30 mnt), endpoint `participants/{id}/approve|reject`, `clubs.activities[]` untuk panel Acara klub; route bertanda tangan `GET /community/proof/{participant}` (disk privat, tanpa tanda tangan 403). **Jarak (keputusan §11 no. 10 / opsi A)**: rute contoh mengisi `route_distance_km` dari config; rute sendiri punya kolom `Jarak (km)` opsional; kosong → kartu `Rute dari penyelenggara`. PWA: `CommunityView` tab Touring & Event berisi kartu nyata (kartu touring dengan chip tanggal/biaya/titik singgah, chip status `Ikut`/`Menunggu admin`/`Terdaftar ✓`/`Rencanamu`, strip `Persiapan: cek motor H-3` + `Booking servis`), `+ Buat touring atau event` hanya untuk pengurus klub terverifikasi, `CreateActivityView` (9 seksi Draft, `MonthCalendar` rentang tanggal, stepper kuota ±5, blok berbayar + refund + 5 pernyataan), `JoinActivitySheet` (5 T&C, 2 checkbox, panel pembayaran + unggah bukti, label progres), `MyClubView` panel Acara klub + tombol buat. Setelah terbit form diganti `router.replace` ke daftar `?baru=1` (banner), tombol back tidak membuka form lagi. Teruji 360px: `hScroll` 0, guest → tombol Ikut mengarah login, gabung gratis → `Terdaftar ✓`, gabung berbayar tanpa bukti → 422 `Unggah bukti transfer dulu`, upload bukti via CDP → `Kirim permintaan bergabung` → `Permintaan terkirim`, Kelola setujui → `1/30 peserta`, bukti signed 200 / tanpa tanda tangan 403, non-admin buat acara 403, kuota bukan kelipatan 5 → 422, tamu tidak menerima `bank_account` (hanya pengguna login) dan tidak ada `proof_path` di respons |
+| T8.1 — Backpack audit acara & peserta | Belum | `ClubActivityCrudController` + `ClubActivityParticipantCrudController` (lihat daftar acara, batalkan + alasan, antrean peserta, buka bukti transfer) |
+| T8.2 — tanggal lengkap, ubah/batal acara, daftar peserta | **Selesai** | **Tanggal**: `ClubActivity::date_label` kini `SEN 22 DES 2026 · 07.00` (kartu touring, kartu event, panel Kelola), `start_label`/`end_label` (`Sen, 22 Des 2026`) di sheet gabung & sheet acara (baris Dari / Sampai). **Form**: blok form dibungkus `.kom-form` (flex kolom, `gap: 10px`) sehingga tombol rute, input rute sendiri, input jarak, label & catatan tidak lagi menempel; semua `.kom-opt`/`.kom-input` lebar penuh sama (290 px di 360). **Ubah/batal/peserta**: `GET /community/activities/{id}/manage` (pembuat saja; `form` untuk prefill, `participants[]` nama + status, `can_edit`, `can_cancel`), `PUT /community/activities/{id}` (validasi sama dengan terbitkan; 409 bila dibatalkan, 422 bila sudah berlangsung), `POST /community/activities/{id}/cancel` (status `cancelled`, peserta `active`/`pending` dapat notifikasi). PWA: `ActivityOwnerSheet` dibuka dari tombol `Rencanamu` (kartu) atau `Kelola` (panel Acara klub): ringkasan Dari/Sampai/Penyelenggara/Biaya/Peserta, daftar nama peserta + status, tombol `Ubah acara` → `CreateActivityView?id=` (terisi otomatis, judul `Ubah acara`, tombol `Simpan perubahan`) dan `Batalkan acara` dengan konfirmasi inline; setelah simpan `router.replace` ke daftar `?diubah=1` (banner "Acara diperbarui"). Teruji: manage acara orang lain 403, update 200 + kartu `0/40 peserta` + banner, update/cancel ulang 409, batal dari UI → peserta dihapus dari daftar & notifikasi terkirim, `hScroll` 0 |
 | T9 — Ulasan klub | Belum | |
 | **Fase C — Lanjutan** | | |
 | T10 — Perubahan admin | Belum | |
 | T11 — Event resmi di tab Event, KTP opsional, check-in QR, laporan dana, poin | Belum | opsional |
 
-Data contoh lokal: `php artisan db:seed --class=CommunityDemoSeeder` (4 klub sesuai Draft: Klub Maxi Padang, Theta Riders, Fazzio Ladies Sumbar, Gear Ultima Pekerja). Ketua Theta Riders memakai `COMMUNITY_DEMO_PHONE` bila diset, kalau tidak pengguna aktif pertama. Jumlah anggota dihitung dari `club_members` dan rating dibiarkan kosong ("baru") — angka 312/540/186/95 dan bintang di prototipe **tidak** disalin karena belum ada acara/ulasan nyata.
+Data contoh lokal: `php artisan db:seed --class=CommunityDemoSeeder` (4 klub sesuai Draft: Klub Maxi Padang, Theta Riders, Fazzio Ladies Sumbar, Gear Ultima Pekerja, plus 1 touring rute contoh dan 1 event "Kopdar akhir tahun" untuk Theta Riders sejak T8 — tanggal selalu di depan). Ketua Theta Riders memakai `COMMUNITY_DEMO_PHONE` bila diset, kalau tidak pengguna aktif pertama. Jumlah anggota dihitung dari `club_members` dan rating dibiarkan kosong ("baru") — angka 312/540/186/95 dan bintang di prototipe **tidak** disalin karena belum ada acara/ulasan nyata.

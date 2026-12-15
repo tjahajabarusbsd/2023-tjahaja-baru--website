@@ -430,6 +430,13 @@ Admin Backpack: **Komunitas → Klub & Verifikasi** (`admin/community-club`, gru
 | Komunitas — kelola klub (anggota, permintaan) | `/community/manage/clubs`, `/community/manage/clubs/{id}/members`, `/community/manage/clubs/{id}/requests` |
 | Komunitas — setujui/tolak permintaan | `/community/manage/clubs/{id}/requests/{member}/approve`, `.../reject` |
 | Komunitas — pengajuan saya (ubah/batalkan) | `/community/my-submissions`, `PUT /community/clubs/{id}`, `/community/clubs/{id}/withdraw` |
+| Komunitas — daftar acara (touring/event) | `GET /community/activities?kind=tour\|event` (publik, token opsional untuk status & detail pembayaran) |
+| Komunitas — opsi buat acara | `GET /community/activity-options` (rute contoh, jam kumpul, kuota, refund, klub yang dikelola) |
+| Komunitas — terbitkan acara | `POST /community/activities` (pengurus klub terverifikasi) |
+| Komunitas — ikut acara + bukti transfer | `POST /community/activities/{id}/join` (multipart `agree_1`, `agree_2`, `proof`) |
+| Komunitas — kelola pendaftar acara | `POST /community/manage/clubs/{id}/participants/{participant}/approve\|reject`, `GET /community/manage/clubs/{id}/requests` (kini `type: member\|activity`) |
+| Komunitas — bukti transfer (signed) | `GET /community/proof/{participant}?expires=…&signature=…` (dibuka dari `proof_url` di Kelola) |
+| Komunitas — acara saya (peserta, ubah, batal) | `GET /community/activities/{id}/manage`, `PUT /community/activities/{id}`, `POST /community/activities/{id}/cancel` (pembuat acara saja) |
 | Scan konsumen | `/qr/scan` |
 | Tukar voucher (sementara, milik sendiri) | `/vouchers/redeem` |
 | Panel kasir | `/voucher-scans` |
