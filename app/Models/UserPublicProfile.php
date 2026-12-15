@@ -17,10 +17,18 @@ class UserPublicProfile extends Model
         'tgl_lahir',
         'alamat',
         'jenis_kelamin',
+        'identity_status',
+        'identity_verified_at',
+        'identity_consent_at',
         'total_points',
         'foto_profil',
         'foto_ktp',
         'foto_kk',
+    ];
+
+    protected $casts = [
+        'identity_verified_at' => 'datetime',
+        'identity_consent_at' => 'datetime',
     ];
 
     public function userPublic()

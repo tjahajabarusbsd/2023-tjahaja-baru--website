@@ -70,6 +70,13 @@ return [
             'root' => public_path('uploads'),
         ],
 
+        // Dokumen identitas (KTP/KK/swafoto): privat, tidak bisa diakses lewat URL.
+        'identity' => [
+            'driver' => 'local',
+            'root' => storage_path('app/identity'),
+            'throw' => false,
+        ],
+
     ],
 
     /*

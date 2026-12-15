@@ -6,6 +6,8 @@ use App\Http\Requests\NomorRangkaRequest;
 use App\Models\NomorRangka;
 use App\Models\Notification;
 use App\Services\Notification\FcmService;
+use App\Models\IdentityDocumentAccessLog;
+use App\Services\Identity\IdentityDocumentService;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 use Illuminate\Support\Facades\Storage;
@@ -105,17 +107,7 @@ class NomorRangkaCrudController extends CrudController
             'value' => '<p style="margin-bottom:0"><strong>Nomor Handphone yang tercatat saat pembelian: </strong>' . $this->crud->getCurrentEntry()->phone_number . '</p>',
         ]);
 
-        $this->crud->addField([
-            'name' => 'ktp',
-            'type' => 'custom_html',
-            'value' => '<p style="margin-bottom:0"><strong>KTP: </strong><br/><img src="' . asset($this->crud->getCurrentEntry()->ktp) . '">',
-        ]);
-
-        $this->crud->addField([
-            'name' => 'kk',
-            'type' => 'custom_html',
-            'value' => '<p style="margin-bottom:0"><strong>KK: </strong><br/><img src="' . asset($this->crud->getCurrentEntry()->kk) . '">',
-        ]);
+        $this->addDocumentFields();
 
         CRUD::field('warna')
             ->type('text')
@@ -248,5 +240,60 @@ class NomorRangkaCrudController extends CrudController
     protected function setupUpdateOperation()
     {
         $this->setupCreateOperation();
+    }
+
+    /**
+     * Tampilkan foto KTP/KK lewat rute terlindungi, atau catatan bila
+     * berkasnya memang tidak tersedia (mis. sudah dihapus).
+     */
+    private function addDocumentFields(): void
+    {
+        $entry = $this->crud->getCurrentEntry();
+
+        if (!$entry) {
+            return;
+        }
+
+        $documents = app(IdentityDocumentService::class);
+
+        foreach (['ktp' => 'KTP', 'kk' => 'KK'] as $jenis => $label) {
+            $url = backpack_url('motor-document/' . $entry->id . '/' . $jenis);
+
+            $value = $documents->motorDocument($entry, $jenis) !== null
+                ? sprintf(
+                    '<p style="margin-bottom:0"><strong>%s: </strong><br/><a href="%s" target="_blank" rel="noopener"><img src="%s" style="max-width:520px;border-radius:8px"></a></p>',
+                    $label,
+                    $url,
+                    $url
+                )
+                : sprintf('<p style="margin-bottom:0"><strong>%s: </strong><br/><em>Dokumen tidak tersedia.</em></p>', $label);
+
+            $this->crud->addField([
+                'name' => $jenis,
+                'type' => 'custom_html',
+                'value' => $value,
+            ]);
+        }
+    }
+
+    /**
+     * Stream foto KTP/KK dari disk privat. Setiap pembukaan dicatat.
+     */
+    public function document(int $id, string $jenis)
+    {
+        abort_unless(in_array($jenis, ['ktp', 'kk'], true), 404);
+
+        $motor = NomorRangka::findOrFail($id);
+
+        IdentityDocumentAccessLog::create([
+            'admin_user_id' => backpack_user()?->id,
+            'subject_type' => NomorRangka::class,
+            'subject_id' => $motor->id,
+            'jenis' => $jenis,
+            'ip' => request()->ip(),
+            'created_at' => now(),
+        ]);
+
+        return app(IdentityDocumentService::class)->motorDocumentResponse($motor, $jenis);
     }
 }

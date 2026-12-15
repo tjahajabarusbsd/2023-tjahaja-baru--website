@@ -45,6 +45,10 @@ Route::group([
         'middleware' => ['can:can_manage_menu_mobile'],
     ], function () {
         Route::crud('nomor-rangka', 'NomorRangkaCrudController');
+        // Dokumen KTP/KK motor disimpan privat; admin membukanya lewat rute ini.
+        Route::get('motor-document/{id}/{jenis}', 'NomorRangkaCrudController@document')
+            ->whereNumber('id')
+            ->where('jenis', 'ktp|kk');
         Route::crud('booking-service', 'BookingServiceCrudController');
         Route::get('event/{id}/qr', 'EventQrController@show');
         Route::crud('event', 'EventCrudController');

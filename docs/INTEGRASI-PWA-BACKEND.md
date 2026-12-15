@@ -122,7 +122,7 @@ Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lam
 | `/credit-simulation/variants/{id}` | GET | Publik | `CreditSimulationView` | OTR, DP minimal, dan nama varian. |
 | `/credit-simulation/calculate` | POST | Publik | `CreditSimulationView` | `variant_id`, `tenor_id`, `dp`; hasil angsuran dan disclaimer. |
 | `/user-motor` | GET | `user_public` | `ConsumerHome`, `MyMotorView`, `BookingServiceView` | Motor milik user dan riwayat servis. |
-| `/motor-registration` | POST | `user_public` | `AddMotorView` | Multipart `nomor_rangka`, `phone_number`, `ktp`, `kk`; membuat motor status `pending`. |
+| `/motor-registration` | POST | `user_public` | `AddMotorView` | Multipart `nomor_rangka`, `phone_number`, `ktp`, `kk`; membuat motor status `pending`. Sejak T1 verifikasi identitas, foto KTP/KK motor disimpan di disk **privat** `identity` (bukan `public/uploads`); admin membukanya lewat `GET /admin/motor-document/{id}/{ktp\|kk}` yang dicatat di `identity_document_access_logs`. Syarat upload **tidak berubah**. |
 | `/services/{nomorRangka}/{svsId}` | GET | `user_public` | `ServiceDetailView` | Detail satu riwayat servis: invoice, dealer, mekanik, paket, part, total biaya. |
 | `/dealers?feature=service` | GET | Publik | `BookingServiceView` | Dealer yang tersedia untuk booking servis. |
 | `/dealers?feature=sky` | GET | Publik | `BookingServiceView` | Dealer SKY tunggal: Sentral Yamaha Padang beserta koordinatnya. |
