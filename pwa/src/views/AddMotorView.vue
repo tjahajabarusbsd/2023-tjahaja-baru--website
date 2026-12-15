@@ -146,6 +146,8 @@ onBeforeUnmount(() => {
         Silahkan masukkan nomor rangka motor Anda yang dapat ditemukan di STNK atau motor Anda.
       </p>
 
+      <p class="theta-add-copy">Hanya motor pembelian di Tjahaja Baru Sumatera Barat.</p>
+
       <label class="theta-field">
         <span>Nomor Rangka</span>
         <div class="theta-field-row">
