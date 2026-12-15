@@ -72,6 +72,23 @@ class IdentityDocumentService
         return $path;
     }
 
+    /**
+     * Path absolut berkas lama (`uploads/...`) mengikuti disk `uploads` yang
+     * dikonfigurasi. Di cPanel disk itu menunjuk ke public_html/uploads, bukan
+     * public_path('uploads'), jadi jangan hardcode public_path().
+     */
+    public function legacyAbsolutePath(?string $value): ?string
+    {
+        if (!$value || !Str::startsWith($value, 'uploads/')) {
+            return null;
+        }
+
+        $relative = Str::replaceFirst('uploads/', '', $value);
+        $absolute = Storage::disk('uploads')->path($relative);
+
+        return is_file($absolute) ? $absolute : null;
+    }
+
     /** Hapus berkas dokumen; aman untuk path lama di disk publik maupun baru. */
     public function deleteDocument(?string $value): void
     {
@@ -80,9 +97,9 @@ class IdentityDocumentService
         }
 
         if (Str::startsWith($value, 'uploads/')) {
-            $absolute = public_path($value);
+            $absolute = $this->legacyAbsolutePath($value);
 
-            if (is_file($absolute)) {
+            if ($absolute !== null) {
                 @unlink($absolute);
             }
 
@@ -108,9 +125,9 @@ class IdentityDocumentService
         }
 
         if (Str::startsWith($value, 'uploads/')) {
-            $absolute = public_path($value);
+            $absolute = $this->legacyAbsolutePath($value);
 
-            return is_file($absolute)
+            return $absolute !== null
                 ? ['legacy' => true, 'absolute' => $absolute, 'path' => $value, 'disk' => null]
                 : null;
         }

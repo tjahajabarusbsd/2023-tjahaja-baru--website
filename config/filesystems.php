@@ -64,10 +64,13 @@ return [
             'url' => env('AWS_URL'),
         ],
 
+        // Root uploads bisa berbeda per server: di cPanel docroot-nya
+        // public_html, jadi path diatur lewat UPLOADS_ROOT di .env.
         'uploads' => [
             'driver' => 'local',
-            'path' => 'uploads/',
-            'root' => public_path('uploads'),
+            'root' => env('UPLOADS_ROOT', public_path('uploads')),
+            'url' => env('UPLOADS_URL', env('APP_URL')),
+            'visibility' => 'public',
         ],
 
         // Dokumen identitas (KTP/KK/swafoto): privat, tidak bisa diakses lewat URL.

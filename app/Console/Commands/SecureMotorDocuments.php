@@ -44,9 +44,9 @@ class SecureMotorDocuments extends Command
                             continue;
                         }
 
-                        $absolute = public_path($value);
+                        $absolute = $documents->legacyAbsolutePath($value);
 
-                        if (!is_file($absolute)) {
+                        if ($absolute === null) {
                             $missing++;
                             $this->warn("Motor #{$motor->id}: berkas {$jenis} tidak ditemukan ({$value})");
                             continue;
@@ -105,7 +105,7 @@ class SecureMotorDocuments extends Command
         $pruned = 0;
 
         foreach (['ktp', 'kk'] as $jenis) {
-            $directory = public_path('uploads/users/' . $jenis . '/thumbnail');
+            $directory = Storage::disk('uploads')->path('users/' . $jenis . '/thumbnail');
 
             if (!is_dir($directory)) {
                 continue;
