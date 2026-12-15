@@ -1,15 +1,18 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import QrcodeVue from 'qrcode.vue'
+import { RouterLink } from 'vue-router'
 import { ChevronRight, Ticket, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
+import { isVoucherSelfRedeemEnabled } from '../lib/appConfig'
 
 const claims = ref([])
 const loading = ref(true)
 const error = ref('')
 const selected = ref(null)
 const filter = ref('aktif')
+const selfRedeemEnabled = ref(false)
 
 const filters = [
   { key: 'aktif', label: 'Aktif' },
@@ -80,7 +83,12 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  isVoucherSelfRedeemEnabled().then((enabled) => {
+    selfRedeemEnabled.value = enabled
+  })
+})
 </script>
 
 <template>
@@ -88,11 +96,16 @@ onMounted(load)
     role="consumer"
     title="Voucher Saya"
     :subtitle="activeCount > 0
-      ? `${activeCount} voucher aktif · dipakai otomatis saat Scan QR`
-      : 'Voucher aktif terpakai otomatis saat Scan QR di unit yang sesuai'"
+      ? `${activeCount} voucher aktif · tunjukkan QR ke kasir untuk ditukarkan`
+      : 'Tukar Point menjadi voucher lalu tunjukkan QR-nya ke kasir'"
     hide-nav
   >
     <p v-if="error" class="alert">{{ error }}</p>
+
+    <p v-if="selfRedeemEnabled" class="voucher-self-note">
+      Belum ada akun kasir? Buka <RouterLink :to="{ path: '/consumer/scan', query: { mode: 'voucher' } }">Scan → Tukar Voucher</RouterLink>
+      untuk menukarkan voucher milikmu sendiri.
+    </p>
 
     <div class="theta-segmented theta-voucher-tabs" role="tablist" aria-label="Status voucher">
       <button
@@ -166,11 +179,43 @@ onMounted(load)
 
         <strong v-if="selected.kodeVoucher" class="theta-voucher-code">{{ selected.kodeVoucher }}</strong>
         <p class="theta-sheet-note">
-          Tunjukkan QR ini ke kasir. Voucher aktif juga terpakai otomatis saat kamu Scan QR
-          di unit yang sesuai.
+          Tunjukkan QR ini ke kasir untuk ditukarkan. Setelah ditukar, status voucher berubah
+          menjadi Terpakai.
         </p>
+        <RouterLink
+          v-if="selfRedeemEnabled"
+          class="theta-outline-button voucher-self-link"
+          :to="{ path: '/consumer/scan', query: { mode: 'voucher' } }"
+          @click="selected = null"
+        >
+          Tukar lewat Scan QR
+        </RouterLink>
         <button class="theta-primary-button" type="button" @click="selected = null">Tutup</button>
       </div>
     </div>
   </AppShell>
 </template>
+
+<style scoped>
+.voucher-self-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eef2fb;
+  color: #1d3557;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.voucher-self-note a {
+  color: #002e8a;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.voucher-self-link {
+  display: block;
+  margin-bottom: 8px;
+  text-align: center;
+}
+</style>

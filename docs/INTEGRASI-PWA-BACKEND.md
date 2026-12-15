@@ -188,6 +188,7 @@ QR event dengan prefix `EVT-` ditangani backend melalui `EventCheckinService` pa
 |---|---|---|---|---|
 | `/reward-claims` | GET | `user_public` | `VouchersView` | Daftar voucher aktif/terpakai/kedaluwarsa. |
 | `/reward/{id}/claim` | POST | `user_public` | `PointView` | Tukar Point menjadi voucher. |
+| `/vouchers/redeem` | POST | `user_public` | `ConsumerScan` (mode Voucher) | Body `kode_voucher`; penukaran voucher milik sendiri selama `VOUCHER_SELF_REDEEM_ENABLED=true`. Response sama dengan `/voucher-scans` (`is_valid`, `voucher_name`, `merchant_name`, `user_name`, `expired_at`, `voucher_code`). Saat flag dimatikan menjawab 403. |
 | `/rewards` | GET | Publik | `PointView` | Katalog reward yang bisa ditukar. |
 | `/activity` | GET | `user_public` | `PointView` | Riwayat transaksi Point. |
 
@@ -201,14 +202,16 @@ Belum dibuat di PWA:
 
 | Endpoint | Metode | Auth | Dipakai di | Keterangan |
 |---|---|---|---|---|
-| `/voucher-scans` | GET | `user_merchant` | `CashierHome`, `CashierHistory` | Riwayat scan voucher merchant. |
-| `/voucher-scans` | POST | `user_merchant` | `CashierScan` | Body `kode_voucher`; validasi dan pemakaian voucher. |
+| `/voucher-scans` | GET | `user_merchant` | `CashierHome`, `CashierHistory` | Riwayat scan voucher merchant (hanya log `scan_mode = cashier` milik merchant tersebut). |
+| `/voucher-scans` | POST | `user_merchant` | `CashierScan` | Body `kode_voucher`; validasi dan pemakaian voucher oleh kasir merchant pemilik reward. |
+
+Scan konsumen dan scan kasir memakai `VoucherRedemptionService` yang sama. Log `voucher_scan_logs` mencatat `scan_mode` (`cashier` / `consumer_self`), `scanned_by_merchant_id` (kasir) dan `scanned_by_user_id` (konsumen). Penukaran oleh konsumen sendiri bersifat sementara dan dimatikan lewat `VOUCHER_SELF_REDEEM_ENABLED=false` setelah akun kasir tersedia.
 
 ### 2.9 Endpoint publik yang tersedia tetapi belum dipakai UI PWA
 
 | Endpoint | Keterangan |
 |---|---|
-| `/app-config` | Konfigurasi aplikasi/feature flag. |
+| `/app-config` | Konfigurasi aplikasi/feature flag; PWA membaca `voucher_self_redeem` untuk menampilkan mode Tukar Voucher. |
 | `/onboarding` | Data onboarding. |
 | `/promos/banner` | Banner promo. Saat ini section ini juga dinonaktifkan di aplikasi Android. |
 | `/events`, `/events/{id}` | Event dan detail event. Section event diganti Deal Hari Ini di Android. |
@@ -428,6 +431,7 @@ Admin Backpack: **Komunitas → Klub & Verifikasi** (`admin/community-club`, gru
 | Komunitas — setujui/tolak permintaan | `/community/manage/clubs/{id}/requests/{member}/approve`, `.../reject` |
 | Komunitas — pengajuan saya (ubah/batalkan) | `/community/my-submissions`, `PUT /community/clubs/{id}`, `/community/clubs/{id}/withdraw` |
 | Scan konsumen | `/qr/scan` |
+| Tukar voucher (sementara, milik sendiri) | `/vouchers/redeem` |
 | Panel kasir | `/voucher-scans` |
 | Riwayat kasir | `/voucher-scans` |
 

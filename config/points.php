@@ -11,6 +11,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Scan voucher oleh konsumen (sementara)
+    |--------------------------------------------------------------------------
+    | Selama belum ada akun kasir, pemilik voucher boleh memindai QR
+    | voucher miliknya sendiri. Matikan (false) saat akun kasir merchant
+    | sudah tersedia supaya voucher hanya bisa dipakai oleh kasir merchant.
+    */
+    'voucher_self_redeem_enabled' => (bool) env('VOUCHER_SELF_REDEEM_ENABLED', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Batas perolehan Point aktivitas per hari
     |--------------------------------------------------------------------------
     | Berlaku untuk check-in, scan QR, hadiah event, dan aktivitas lain.

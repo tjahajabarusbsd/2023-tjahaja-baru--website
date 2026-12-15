@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\v1\OtpController;
 use App\Http\Controllers\Api\v1\RewardController;
 use App\Http\Controllers\Api\v1\UserController;
 use App\Http\Controllers\Api\v1\VoucherController;
+use App\Http\Controllers\Api\v1\VoucherRedeemController;
 
 /*
 |--------------------------------------------------------------------------
@@ -224,6 +225,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/checkin', [CheckinController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/vouchers', [VoucherController::class, 'index']);
         Route::get('/voucher/{id}', [RewardClaimController::class, 'show']);
+        Route::post('/vouchers/redeem', [VoucherRedeemController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/loyalty-tiers', [LoyaltyTierController::class, 'index']);
 
         Route::get('/qr-scan-logs/{id}', [QrScanLogController::class, 'show']);

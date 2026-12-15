@@ -12,6 +12,8 @@ class VoucherScanLog extends Model
     protected $fillable = [
         'reward_claim_id',
         'scanned_by_merchant_id',
+        'scanned_by_user_id',
+        'scan_mode',
         'result_status',
         'scan_time',
     ];

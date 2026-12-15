@@ -20,6 +20,9 @@ class AppConfigController extends Controller
             ])
             ->values();
 
-        return ApiResponse::success('OK', ['features' => $features]);
+        return ApiResponse::success('OK', [
+            'features' => $features,
+            'voucher_self_redeem' => (bool) config('points.voucher_self_redeem_enabled'),
+        ]);
     }
 }
