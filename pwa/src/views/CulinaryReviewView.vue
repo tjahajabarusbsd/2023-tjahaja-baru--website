@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { Camera, CheckCircle2, MapPin, Plus, Trash2, X } from 'lucide-vue-next'
+import { Camera, CheckCircle2, Image as ImageIcon, MapPin, Plus, Trash2, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import PlaceLocationPicker from '../components/PlaceLocationPicker.vue'
 import StarRating from '../components/StarRating.vue'
@@ -535,9 +535,13 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="review-receipt-actions">
-          <label class="theta-outline-button review-file-button">
-            {{ receiptFile ? 'Ganti foto struk' : 'Unggah foto struk' }}
+          <label class="theta-outline-button review-file-button" title="Buka kamera">
+            <Camera :size="15" /> Ambil foto
             <input type="file" accept="image/*" capture="environment" @change="pilihStruk">
+          </label>
+          <label class="theta-outline-button review-file-button" title="Pilih dari galeri">
+            <ImageIcon :size="15" /> Galeri
+            <input type="file" accept="image/*" @change="pilihStruk">
           </label>
           <button v-if="receiptFile" type="button" class="review-icon-button" aria-label="Hapus foto struk" @click="hapusStruk">
             <X :size="16" />
@@ -627,9 +631,13 @@ onBeforeUnmount(() => {
             <img v-if="row.photoPreview" :src="row.photoPreview" :alt="row.name || 'Foto makanan'">
             <div v-else class="review-menu-photo-empty"><Camera :size="18" /></div>
             <div class="review-menu-photo-actions">
-              <label class="theta-outline-button review-file-button">
-                {{ row.photo ? 'Ganti foto' : 'Foto makanan (+10)' }}
+              <label class="theta-outline-button review-file-button" title="Buka kamera">
+                <Camera :size="14" /> Ambil
                 <input type="file" accept="image/*" capture="environment" @change="pilihFotoMenu(row, $event)">
+              </label>
+              <label class="theta-outline-button review-file-button" title="Pilih dari galeri">
+                <ImageIcon :size="14" /> Galeri
+                <input type="file" accept="image/*" @change="pilihFotoMenu(row, $event)">
               </label>
               <button v-if="row.photo" type="button" class="review-icon-button" aria-label="Hapus foto makanan" @click="hapusFotoMenu(row)">
                 <X :size="15" />
@@ -1003,6 +1011,16 @@ onBeforeUnmount(() => {
   display: flex;
   flex: 1;
   gap: 8px;
+}
+
+.review-menu-photo-actions .review-file-button {
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.review-menu-photo-actions .review-file-button svg {
+  flex-shrink: 0;
 }
 
 .review-add-menu {
