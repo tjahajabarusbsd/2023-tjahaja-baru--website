@@ -193,8 +193,9 @@ onMounted(load)
       <div class="theta-info-card">
         <small class="theta-label">CHECK-IN HARIAN</small>
         <p>
-          Check-in harian dan misi belum dibuka. Saldo Point yang ada sekarang berasal
-          dari transaksi dan aktivitas yang sudah tercatat.
+          Check-in harian sudah aktif: satu kali per hari, +5 Point, dan streak bertambah
+          bila dilakukan berturut-turut. Point aktivitas dibatasi 1.000 per hari; Point
+          belanja dan reward iklan tidak terkena batas itu.
         </p>
       </div>
     </template>
