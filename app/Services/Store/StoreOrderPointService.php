@@ -7,18 +7,21 @@ use App\Models\ApparelOrder;
 use App\Models\Notification;
 use App\Services\PointService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Point 1% dari total pesanan toko, diberikan sekali ketika admin menetapkan
- * status "completed" (Selesai). Mengikuti pola MokasAdPointService: nominal
- * dihitung server, idempotent per pesanan, dan tidak dibatasi cap harian
- * aktivitas karena ini reward transaksi.
+ * Point 1% dari nilai transaksi toko (1 Point per Rp1.000), diberikan sekali
+ * ketika admin menetapkan status "completed" (Selesai). Transaksi di bawah
+ * Rp50.000 tidak dapat Point. Nominal dihitung server dari total_price yang
+ * tersimpan, bukan dari input klien; idempotent per pesanan dan tidak
+ * dibatasi cap harian aktivitas karena ini reward transaksi.
  */
 class StoreOrderPointService
 {
-    public const RATE_PERCENT = 1;
+    public const MIN_PURCHASE_FOR_POINTS = 50_000;
+    public const POINTS_PER_RUPIAH = 1_000;
     public const RULE_KEY = 'store_order_completed';
 
     public function __construct(private PointService $points)
@@ -27,67 +30,85 @@ class StoreOrderPointService
 
     public function pointsFor(int $totalPrice): int
     {
-        return intdiv(max(0, $totalPrice) * self::RATE_PERCENT, 100);
+        if ($totalPrice < self::MIN_PURCHASE_FOR_POINTS) {
+            return 0;
+        }
+
+        return intdiv($totalPrice, self::POINTS_PER_RUPIAH);
     }
 
     public function awardIfEligible(Model $order): bool
     {
-        if ($order->status !== 'completed' || $order->poin_diberikan) {
-            return false;
-        }
+        // Kunci baris pesanan agar dua proses admin tidak memberi Point dua
+        // kali. Kegagalan dilepas ke pemanggil agar transisi status dibatalkan,
+        // bukan menyisakan pesanan Selesai tanpa Point.
+        return DB::transaction(function () use ($order) {
+            $locked = $order->newQuery()
+                ->whereKey($order->getKey())
+                ->lockForUpdate()
+                ->first();
 
-        $user = $order->user;
+            if (!$locked) {
+                return false;
+            }
 
-        if (!$user) {
-            Log::warning('Pesanan toko selesai tapi user tidak ditemukan', ['order_id' => $order->id]);
+            if ($locked->status !== 'completed' || $locked->poin_diberikan) {
+                return false;
+            }
 
-            return false;
-        }
+            $user = $locked->user;
 
-        $poin = $this->pointsFor((int) $order->total_price);
+            if (!$user) {
+                Log::warning('Pesanan toko selesai tapi user tidak ditemukan', ['order_id' => $locked->id]);
 
-        if ($poin <= 0) {
-            return false;
-        }
+                return false;
+            }
 
-        $jenis = $order instanceof AccessoryOrder ? 'aksesoris' : 'apparel';
-        $itemName = (string) (($order instanceof AccessoryOrder ? $order->accessory : $order->apparel)?->name ?? 'produk');
+            $poin = $this->pointsFor((int) $locked->total_price);
 
-        try {
-            $this->points->award($user, $poin, self::RULE_KEY, [
-                'source' => $order,
-                'idempotency_key' => 'store_order:' . $jenis . ':' . $order->id,
-                'count_toward_cap' => false,
-                'title' => 'Pembelian ' . $itemName . ' selesai',
-                'note' => 'Point 1% dari pesanan ' . $order->order_no . '.',
-                'activity_type' => 'Belanja',
+            if ($poin <= 0) {
+                return false;
+            }
+
+            $jenis = $locked instanceof AccessoryOrder ? 'aksesoris' : 'apparel';
+            $itemName = (string) (($locked instanceof AccessoryOrder ? $locked->accessory : $locked->apparel)?->name ?? 'produk');
+
+            try {
+                $this->points->award($user, $poin, self::RULE_KEY, [
+                    'source' => $locked,
+                    'idempotency_key' => 'store_order:' . $jenis . ':' . $locked->id,
+                    'count_toward_cap' => false,
+                    'title' => 'Pembelian ' . $itemName . ' selesai',
+                    'note' => 'Point 1% dari pesanan ' . $locked->order_no . '.',
+                    'activity_type' => 'Belanja',
+                ]);
+            } catch (Throwable $e) {
+                Log::error('Gagal memberi Point pesanan toko', [
+                    'order_id' => $locked->id,
+                    'message' => $e->getMessage(),
+                ]);
+
+                throw $e;
+            }
+
+            $locked->forceFill([
+                'poin' => $poin,
+                'poin_diberikan' => true,
+                'poin_diberikan_at' => now(),
+            ])->saveQuietly();
+
+            Notification::create([
+                'user_public_id' => $locked->user_public_id,
+                'source_type' => $locked instanceof AccessoryOrder ? AccessoryOrder::class : ApparelOrder::class,
+                'source_id' => $locked->id,
+                'category' => $jenis === 'aksesoris' ? 'Aksesoris' : 'Apparel',
+                'title' => 'Point pembelian masuk',
+                'description' => '+' . number_format($poin, 0, ',', '.') . ' Point dari pesanan '
+                    . $locked->order_no . ' (' . $itemName . ').',
+                'is_read' => false,
             ]);
-        } catch (Throwable $e) {
-            Log::error('Gagal memberi Point pesanan toko', [
-                'order_id' => $order->id,
-                'message' => $e->getMessage(),
-            ]);
 
-            return false;
-        }
-
-        $order->forceFill([
-            'poin' => $poin,
-            'poin_diberikan' => true,
-            'poin_diberikan_at' => now(),
-        ])->saveQuietly();
-
-        Notification::create([
-            'user_public_id' => $order->user_public_id,
-            'source_type' => $order instanceof AccessoryOrder ? AccessoryOrder::class : ApparelOrder::class,
-            'source_id' => $order->id,
-            'category' => $jenis === 'aksesoris' ? 'Aksesoris' : 'Apparel',
-            'title' => 'Point pembelian masuk',
-            'description' => '+' . number_format($poin, 0, ',', '.') . ' Point dari pesanan '
-                . $order->order_no . ' (' . $itemName . ').',
-            'is_read' => false,
-        ]);
-
-        return true;
+            return true;
+        });
     }
 }

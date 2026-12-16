@@ -88,10 +88,11 @@ confirmed -> cancelled                (admin; stok dikembalikan)
 - **Stok**: dipotong saat admin menetapkan `confirmed` memakai
   `stock >= qty` + `lockForUpdate()`; bila stok sudah tidak cukup, admin dapat
   422 “stok tidak cukup, sisa N” dan status tidak berubah.
-- **Point**: `poin = floor(total_price * 0.01)` diberikan **saat status menjadi
-  `completed`**, sekali per pesanan (`idempotency_key = 'store_order:{acc|apr}:{id}'`,
-  `count_toward_cap = false` seperti reward Mokas), lalu `poin_diberikan = true`.
-  Nominal 0 tidak membuat transaksi Point.
+- **Point**: `poin = floor(total_price / 1000)` (1 Point per Rp1.000) diberikan
+  **saat status menjadi `completed`**, sekali per pesanan
+  (`idempotency_key = 'store_order:{acc|apr}:{id}'`, `count_toward_cap = false`
+  seperti reward Mokas), lalu `poin_diberikan = true`. Transaksi di bawah
+  Rp50.000 tidak mendapat Point; hasil 0 tidak membuat transaksi Point.
 - **Notifikasi** dikirim tiap perubahan status (`confirmed`, `completed`,
   `cancelled`), memakai `Notification` yang sudah dipakai saat pesan dibuat.
 - Semua endpoint memastikan pesanan milik `auth()->user()`; pesanan user lain
@@ -105,7 +106,7 @@ confirmed -> cancelled                (admin; stok dikembalikan)
 | `database/migrations/2026_12_14_*_add_status_columns_to_apparel_orders_table.php` | Idem |
 | `app/Models/AccessoryOrder.php`, `app/Models/ApparelOrder.php` | Tambah `fillable`, `casts`, konstanta `STATUS` (kunci + label Indonesia), relasi tetap |
 | `app/Services/Store/StoreOrderStatusService.php` | Satu pintu transisi status (validasi transisi, stok, batal, catatan admin) untuk kedua jenis |
-| `app/Services/Store/StoreOrderPointService.php` | Hitung & beri Point 1% saat `completed`, idempotent |
+| `app/Services/Store/StoreOrderPointService.php` | Hitung & beri Point 1% (1 per Rp1.000, min Rp50.000) saat `completed`, idempotent |
 | `app/Services/Store/StoreOrderPresenter.php` | Format respons pesanan (dipakai list & detail & admin) |
 | `app/Http/Controllers/Api/v1/AccessoryController.php` | Tambah `orders()`, `updateOrder()`, `cancelOrder()` |
 | `app/Http/Controllers/Api/v1/ApparelController.php` | Idem |
@@ -215,7 +216,7 @@ tidak menyusun label atau menebak hak akses sendiri.
 **T4**
 - [ ] Admin melihat kedua daftar pesanan dengan filter status & pencarian nomor.
 - [ ] Admin ubah `pending`→`confirmed` memotong stok tepat sekali.
-- [ ] Admin `confirmed`→`completed` memberi Point 1% dan menandai `poin_diberikan`.
+- [ ] Admin `confirmed`→`completed` memberi Point sesuai formula (1 per Rp1.000, min Rp50.000) dan menandai `poin_diberikan`.
 - [ ] Mengubah status bolak-balik tidak menggandakan Point.
 - [ ] Admin batal dari `confirmed` mengembalikan stok.
 - [ ] Transisi terlarang ditolak dengan pesan status asal → tujuan.
@@ -235,7 +236,7 @@ diubah.
 
 | # | Keputusan | Konsekuensi teknis |
 |---|---|---|
-| A | Point = `floor(total_price / 100)` (1%) diberikan saat status **`completed`**, sekali per pesanan, tanpa cap harian | `StoreOrderPointService` memakai `PointService::award()` dengan `idempotency_key = store_order:{aksesoris\|apparel}:{id}` dan `count_toward_cap = false`; kolom `poin`, `poin_diberikan`, `poin_diberikan_at` |
+| A | Point = `floor(total_price / 1000)` (1 Point per Rp1.000), minimal transaksi Rp50.000, diberikan saat status **`completed`**, sekali per pesanan, tanpa cap harian | `StoreOrderPointService` memakai `PointService::award()` dengan `idempotency_key = store_order:{aksesoris\|apparel}:{id}` dan `count_toward_cap = false`; kolom `poin`, `poin_diberikan`, `poin_diberikan_at` |
 | B | User hanya bisa ubah/batal saat `pending` | `present()` mengirim `can_edit`/`can_cancel`; server tetap menolak 422 bila dipaksa lewat API |
 | C | Stok dipotong saat admin `confirmed`, dikembalikan bila dibatalkan dari `confirmed` | `stok_dipotong` sebagai penjaga idempotensi + `lockForUpdate()` saat memotong |
 | D | Satu halaman **Pesanan Saya** dengan tab Aksesoris/Apparel | `/consumer/pesanan?seg=apparel`, detail di `/consumer/pesanan/{jenis}/{id}` |
@@ -269,5 +270,5 @@ diubah.
 | T1 — migrasi + endpoint baca | Selesai (`2026_12_14_090000`, `2026_12_14_090100`, endpoint `orders`/`showOrder`) |
 | T2 — ubah & batal (API) | Selesai (`updateOrder`, `cancelOrder`, `StoreOrderService`) |
 | T3 — PWA Pesanan Saya | Selesai (`StoreOrdersView`, `StoreOrderDetailView`, menu Akun, tombol di kartu sukses) |
-| T4 — admin verifikasi + status + Point | Selesai (`admin/accessory-order`, `admin/apparel-order`, `StoreOrderPointService`) |
+| T4 — admin verifikasi + status + Point | Selesai, dikoreksi fase 1: formula `/1000` + min Rp50.000, lock/idempoten (`admin/accessory-order`, `admin/apparel-order`, `StoreOrderPointService`) |
 | T5 — dokumentasi & deploy | Selesai (INTEGRASI doc, build + ZIP); `migrate --force` menunggu deploy |

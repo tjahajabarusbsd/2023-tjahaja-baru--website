@@ -15,8 +15,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Transisi status: pending -> confirmed -> completed; pending/confirmed ->
  * cancelled. Stok dipotong saat admin mengonfirmasi dan dikembalikan bila
- * pesanan dibatalkan setelah dipotong. Point diberikan di StoreOrderPointService
- * ketika status menjadi completed.
+ * pesanan dibatalkan setelah dipotong. Point 1% (1 Point per Rp1.000, minimal
+ * transaksi Rp50.000) diberikan di StoreOrderPointService saat completed.
  */
 class StoreOrderService
 {

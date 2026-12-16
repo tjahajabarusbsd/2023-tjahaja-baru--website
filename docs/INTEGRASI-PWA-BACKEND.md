@@ -267,7 +267,7 @@ Status pesanan (kedua tabel, ditangani `App\Services\Store\StoreOrderService`):
 |---|---|---|---|
 | `pending` | Menunggu verifikasi | ubah qty/catatan, batalkan | — |
 | `confirmed` | Dikonfirmasi | lihat saja | stok produk dipotong sekali (`stok_dipotong`) |
-| `completed` | Selesai | lihat saja | Point 1% (`floor(total_price/100)`) masuk sekali lewat `StoreOrderPointService` |
+| `completed` | Selesai | lihat saja | Point 1% (`floor(total_price/1000)`, min Rp50.000) masuk sekali lewat `StoreOrderPointService` |
 | `cancelled` | Dibatalkan | lihat saja | stok dikembalikan bila sempat dipotong |
 
 `present()` mengirim `status_label`, `status_tone`, `can_edit`, `can_cancel` supaya PWA tidak menyusun label atau menebak hak aksi. Transisi hanya `pending→confirmed→completed`, `pending→cancelled`, `confirmed→cancelled`; selain itu dibalas 422 dengan pesan status asal dan tujuan.
