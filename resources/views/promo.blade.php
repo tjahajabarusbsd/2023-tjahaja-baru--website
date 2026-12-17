@@ -87,12 +87,16 @@
 
             {{-- CTA WhatsApp --}}
             <div class="text-center mt-5 mb-3 p-4 rounded promo-cta">
-                <h4 class="fw-bold mb-2">Ada pertanyaan tentang promo ini?</h4>
-                <p class="mb-3">Hubungi kami langsung melalui WhatsApp untuk informasi lebih lanjut.</p>
-                <a href="https://wa.me/6283177985090?text={{ urlencode('Halo, saya ingin bertanya tentang promo Beli Motor Gratis Motor Yamaha.') }}"
+                <h4 class="fw-bold mb-2">Jangan tunda lagi, motor impianmu menunggu!</h4>
+                <p class="mb-2">Kuota undian terbatas, dan setiap pembelian punya kesempatan memenangkan 2 unit motor
+                    Yamaha.</p>
+                <p class="mb-3">Chat kami sekarang untuk cek syarat pembelian, konfirmasi keikutsertaan, atau langsung
+                    pesan motor pilihanmu.</p>
+                <a href="https://wa.me/6283177985090?text={{ urlencode('Halo, saya tertarik dengan promo Beli Motor Gratis Motor Yamaha. Boleh saya tanya detailnya?') }}"
                     class="btn btn-success btn-lg" target="_blank" rel="noopener noreferrer">
-                    <i class="bi bi-whatsapp me-2"></i>Chat WhatsApp: +62 831-7798-5090
+                    <i class="bi bi-whatsapp me-2"></i>Chat Sekarang via WhatsApp
                 </a>
+                <p class="small text-muted mt-3 mb-0">+62 831-7798-5090</p>
             </div>
 
             <p class="text-center"><em>*Syarat & ketentuan berlaku.</em></p>
