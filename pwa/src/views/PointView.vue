@@ -2,7 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import {
   BadgeCheck,
+  Check,
   ChevronRight,
+  Circle,
   Flame,
   Gift,
   History,
@@ -25,6 +27,8 @@ const error = ref('')
 const selectedReward = ref(null)
 const redeemLoading = ref(false)
 const toast = ref('')
+const missions = ref([])
+const missionsLoading = ref(true)
 
 const points = computed(() => Number(user.value?.points || 0))
 const currentTier = computed(() => tierData.value?.current_tier || null)
@@ -100,9 +104,23 @@ async function loadRewards() {
   }
 }
 
+async function loadMissions() {
+  missionsLoading.value = true
+  try {
+    // Cache dimatikan karena GET /missions bisa memberi Point (state berubah).
+    const response = await api('/missions', { cache: false })
+    missions.value = Array.isArray(response.data?.missions) ? response.data.missions : []
+  } catch {
+    missions.value = []
+  } finally {
+    missionsLoading.value = false
+  }
+}
+
 async function load() {
   loading.value = true
   error.value = ''
+  await loadMissions()
   await Promise.all([loadUser(), loadTier(), loadHistory(), loadRewards()])
   loading.value = false
 }
@@ -179,17 +197,60 @@ onMounted(load)
     </div>
 
     <template v-if="tab === 0">
-      <div class="theta-info-card">
-        <div class="theta-info-head">
-          <span class="theta-info-icon amber"><Flame :size="18" /></span>
-          <strong>Misi mingguan</strong>
-          <span class="theta-pill">Segera hadir</span>
+      <div v-if="missionsLoading" class="theta-loading">Memuat misi...</div>
+      <template v-else>
+        <div v-for="mission in missions" :key="mission.key" class="theta-info-card mission-card">
+          <div class="theta-info-head">
+            <span class="theta-info-icon amber"><Flame :size="18" /></span>
+            <strong>{{ mission.title }}</strong>
+            <span v-if="mission.rewarded" class="theta-pill">Selesai</span>
+            <span v-else class="theta-pill">+{{ mission.points }} Point</span>
+          </div>
+          <p>{{ mission.description }}</p>
+          <div class="mission-steps">
+            <div
+              v-for="step in mission.steps"
+              :key="step.key"
+              class="mission-step"
+              :class="{ done: step.done }"
+            >
+              <span class="mission-check">
+                <Check v-if="step.done" :size="14" />
+                <Circle v-else :size="14" />
+              </span>
+              <span>{{ step.label }}</span>
+              <small>{{ step.done ? 'Selesai' : 'Belum' }}</small>
+            </div>
+          </div>
+          <small v-if="mission.rewarded" class="mission-note">
+            Point {{ mission.points }} sudah diterima.
+          </small>
+          <small v-else-if="mission.completed" class="mission-note">
+            Semua langkah selesai. Point akan masuk saat batas Point harian tersedia.
+          </small>
+          <small v-else class="mission-note">
+            Selesaikan kedua langkah untuk mendapatkan {{ mission.points }} Point (sekali saja).
+          </small>
         </div>
-        <p>
-          Tiga misi ringan terbit setiap Senin: ulas 2 menu baru, belanja di Theta Mart,
-          atau ajak 1 teman daftar. Progres dihitung otomatis dari aktivitas nyata.
-        </p>
-      </div>
+        <div v-if="!missions.length" class="theta-info-card">
+          <div class="theta-info-head">
+            <span class="theta-info-icon amber"><Flame :size="18" /></span>
+            <strong>Belum ada misi</strong>
+          </div>
+          <p>Misi akan muncul di sini.</p>
+        </div>
+        <div class="theta-info-card">
+          <div class="theta-info-head">
+            <span class="theta-info-icon amber"><Flame :size="18" /></span>
+            <strong>Misi mingguan</strong>
+            <span class="theta-pill">Segera hadir</span>
+          </div>
+          <p>
+            Tiga misi ringan terbit setiap Senin: ulas 2 menu baru, belanja di Theta Mart,
+            atau ajak 1 teman daftar. Progres dihitung otomatis dari aktivitas nyata.
+          </p>
+        </div>
+      </template>
       <div class="theta-info-card">
         <small class="theta-label">CHECK-IN HARIAN</small>
         <p>
@@ -270,3 +331,56 @@ onMounted(load)
     <div v-if="toast" class="theta-toast">{{ toast }}</div>
   </AppShell>
 </template>
+
+
+<style scoped>
+.mission-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mission-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.mission-step.done {
+  color: #0f7a4b;
+  font-weight: 600;
+}
+
+.mission-step small {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.mission-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #eef1f5;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.mission-step.done .mission-check {
+  background: #e6f6ee;
+  color: #0f7a4b;
+}
+
+.mission-note {
+  display: block;
+  margin-top: 10px;
+  color: #6b7280;
+  font-size: 12px;
+}
+</style>

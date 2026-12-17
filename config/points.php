@@ -53,6 +53,10 @@ return [
             'points' => 300,
             'max_per_year' => 4,
         ],
+        'profile_complete' => [
+            'label' => 'Lengkapi profil + tambah motor',
+            'points' => 200,
+        ],
         'culinary_review' => [
             'label' => 'Ulasan kuliner berstruk',
             // Dinamis: 50 + 10 per menu tambahan + 10 per foto + 10 ulasan tempat.

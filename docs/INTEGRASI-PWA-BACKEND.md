@@ -195,6 +195,9 @@ Check-in QR event resmi mencatat kehadiran sekaligus memberi **100 Point** (`con
 | `/vouchers/redeem` | POST | `user_public` | `ConsumerScan` (mode Voucher) | Body `kode_voucher`; penukaran voucher milik sendiri selama `VOUCHER_SELF_REDEEM_ENABLED=true`. Response sama dengan `/voucher-scans` (`is_valid`, `voucher_name`, `merchant_name`, `user_name`, `expired_at`, `voucher_code`). Saat flag dimatikan menjawab 403. |
 | `/rewards` | GET | Publik | `PointView` | Katalog reward yang bisa ditukar. |
 | `/activity` | GET | `user_public` | `PointView` | Riwayat transaksi Point. |
+| `/missions` | GET | `user_public` | `PointView` (tab Misi) | Misi sekali "Lengkapi profil + tambah motor": `missions[].steps[].done`, `completed`, `rewarded`; otomatis memberi 200 Point bila syarat terpenuhi. |
+
+Point `profile_complete` (200, sekali): profil dianggap lengkap bila nama, tanggal lahir, dan jenis kelamin terisi (tanpa foto) dan user punya minimal satu motor terdaftar (status bukan `rejected`). `GET /missions` menghitung progres dan otomatis memberi Point saat kedua syarat terpenuhi (idempotency `profile_complete:{user_id}`, masuk cap aktivitas 1.000/hari). Point juga dicek saat profil diperbarui dan saat motor didaftarkan.
 
 Belum dibuat di PWA:
 

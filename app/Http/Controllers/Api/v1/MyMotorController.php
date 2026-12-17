@@ -10,6 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Log;
 use App\Models\NomorRangka;
 use App\Models\MasterPart;
+use App\Services\Account\ProfileCompletionPointService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
@@ -41,6 +42,12 @@ class MyMotorController extends Controller
 
         if (!$nomorRangka) {
             return ApiResponse::error('Gagal mendaftarkan motor. Silakan coba lagi.', 500);
+        }
+
+        try {
+            app(ProfileCompletionPointService::class)->awardIfEligible($user);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal memberi Point lengkapi profil user_id=' . $user->id . ': ' . $e->getMessage());
         }
 
         return ApiResponse::success('Motor berhasil didaftarkan', [

@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\v1\DealerController;
 use App\Http\Controllers\Api\v1\EventController;
 use App\Http\Controllers\Api\v1\LoyaltyTierController;
 use App\Http\Controllers\Api\v1\MerchantController;
+use App\Http\Controllers\Api\v1\MissionController;
 use App\Http\Controllers\Api\v1\MyMotorController;
 use App\Http\Controllers\Api\v1\NotificationController;
 use App\Http\Controllers\Api\v1\OnboardingController;
@@ -245,6 +246,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/activity', [ActivityController::class, 'index']);
         Route::get('/checkin', [CheckinController::class, 'status']);
         Route::post('/checkin', [CheckinController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/missions', [MissionController::class, 'index']);
         Route::get('/vouchers', [VoucherController::class, 'index']);
         Route::get('/voucher/{id}', [RewardClaimController::class, 'show']);
         Route::post('/vouchers/redeem', [VoucherRedeemController::class, 'store'])->middleware('throttle:10,1');

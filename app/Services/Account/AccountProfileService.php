@@ -9,6 +9,7 @@ use App\Models\UserPublicProfile;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Penanganan perubahan data profil user publik.
@@ -22,7 +23,7 @@ final class AccountProfileService
      */
     public function update(UserPublic $user, array $data, ?UploadedFile $photo = null): UserPublicProfile
     {
-        return DB::transaction(function () use ($user, $data, $photo): UserPublicProfile {
+        $profile = DB::transaction(function () use ($user, $data, $photo): UserPublicProfile {
             $user->update([
                 'name' => $data['full_name'],
             ]);
@@ -49,5 +50,13 @@ final class AccountProfileService
 
             return $profile;
         });
+
+        try {
+            app(ProfileCompletionPointService::class)->awardIfEligible($user);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal memberi Point lengkapi profil user_id=' . $user->id . ': ' . $e->getMessage());
+        }
+
+        return $profile;
     }
 }

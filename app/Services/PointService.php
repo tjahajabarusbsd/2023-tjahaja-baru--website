@@ -23,6 +23,7 @@ class PointService
     public const RULE_REDEEM = 'voucher_redeem';
     public const RULE_EVENT_CHECKIN = 'event_checkin';
     public const RULE_SERVICE_ONTIME = 'ontime_service';
+    public const RULE_PROFILE_COMPLETE = 'profile_complete';
 
     public function award(UserPublic $user, int $points, string $ruleKey, array $options = []): array
     {
@@ -336,6 +337,7 @@ class PointService
             self::RULE_QR_SCAN => 'QR Scan',
             self::RULE_EVENT_CHECKIN => 'Hadir Event',
             self::RULE_SERVICE_ONTIME => 'Servis',
+            self::RULE_PROFILE_COMPLETE => 'Profil',
             default => 'Point',
         };
     }
@@ -347,6 +349,7 @@ class PointService
             self::RULE_QR_SCAN => 'Scan QR merchant',
             self::RULE_EVENT_CHECKIN => 'Hadir event',
             self::RULE_SERVICE_ONTIME => 'Servis tepat waktu',
+            self::RULE_PROFILE_COMPLETE => 'Lengkapi profil + tambah motor',
             default => 'Point masuk',
         };
     }
