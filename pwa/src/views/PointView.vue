@@ -29,6 +29,15 @@ const redeemLoading = ref(false)
 const toast = ref('')
 const missions = ref([])
 const missionsLoading = ref(true)
+const historyPage = ref(1)
+const historyMeta = ref({
+  current_page: 1,
+  last_page: 1,
+  per_page: 10,
+  total: 0,
+  from: null,
+  to: null,
+})
 
 const points = computed(() => Number(user.value?.points || 0))
 const currentTier = computed(() => tierData.value?.current_tier || null)
@@ -80,16 +89,51 @@ async function loadTier() {
   }
 }
 
-async function loadHistory() {
+async function loadHistory(page = 1) {
+  const targetPage = Math.max(1, Number(page) || 1)
+  historyPage.value = targetPage
   historyLoading.value = true
   try {
-    const response = await api('/activity')
-    history.value = Array.isArray(response.data) ? response.data : []
+    const response = await api('/activity', { query: { page: targetPage, per_page: 10 } })
+    const payload = response.data
+
+    if (Array.isArray(payload)) {
+      // Fallback untuk backend lama yang belum mengembalikan { items, meta }.
+      history.value = payload
+      historyMeta.value = {
+        current_page: 1,
+        last_page: 1,
+        per_page: payload.length,
+        total: payload.length,
+        from: payload.length ? 1 : null,
+        to: payload.length ? payload.length : null,
+      }
+    } else {
+      history.value = Array.isArray(payload?.items) ? payload.items : []
+      const meta = payload?.meta || {}
+      historyMeta.value = {
+        current_page: Number(meta.current_page || targetPage),
+        last_page: Math.max(1, Number(meta.last_page || 1)),
+        per_page: Number(meta.per_page || 10),
+        total: Number(meta.total || 0),
+        from: meta.from ?? null,
+        to: meta.to ?? null,
+      }
+    }
   } catch {
     history.value = []
+    historyMeta.value = { current_page: 1, last_page: 1, per_page: 10, total: 0, from: null, to: null }
   } finally {
     historyLoading.value = false
   }
+}
+
+function goHistoryPage(page) {
+  if (historyLoading.value) return
+  const last = Number(historyMeta.value.last_page || 1)
+  const next = Math.min(Math.max(1, page), last)
+  if (next === historyPage.value) return
+  loadHistory(next)
 }
 
 async function loadRewards() {
@@ -262,22 +306,46 @@ onMounted(load)
     </template>
 
     <template v-else-if="tab === 1">
-      <div v-if="historyLoading" class="theta-loading">Memuat riwayat Point...</div>
+      <div v-if="historyLoading && history.length === 0" class="theta-loading">Memuat riwayat Point...</div>
       <div v-else-if="history.length === 0" class="theta-empty-card">
         <ReceiptText :size="30" />
         <strong>Belum ada riwayat Point</strong>
         <span>Aktivitas yang menghasilkan atau memakai Point akan tampil di sini.</span>
       </div>
-      <div v-else class="theta-history-list">
-        <div v-for="item in history" :key="item.id" class="theta-history-item">
-          <span class="theta-history-icon"><History :size="17" /></span>
-          <div>
-            <strong>{{ item.title }}</strong>
-            <small>{{ item.date || '-' }}<template v-if="item.description"> · {{ item.description }}</template></small>
+      <template v-else>
+        <div class="theta-history-list" :class="{ 'is-loading': historyLoading }">
+          <div v-for="item in history" :key="item.id" class="theta-history-item">
+            <span class="theta-history-icon"><History :size="17" /></span>
+            <div>
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.date || '-' }}<template v-if="item.description"> · {{ item.description }}</template></small>
+            </div>
+            <span class="theta-history-points" :class="{ plus: String(item.points).startsWith('+') }">{{ pointLabel(item.points) }}</span>
           </div>
-          <span class="theta-history-points" :class="{ plus: String(item.points).startsWith('+') }">{{ pointLabel(item.points) }}</span>
         </div>
-      </div>
+        <div class="history-pagination">
+          <small>Menampilkan {{ historyMeta.from ?? 0 }}–{{ historyMeta.to ?? 0 }} dari {{ historyMeta.total }} riwayat</small>
+          <div class="history-pager">
+            <button
+              class="history-page-btn"
+              type="button"
+              :disabled="historyLoading || historyPage <= 1"
+              @click="goHistoryPage(historyPage - 1)"
+            >
+              Sebelumnya
+            </button>
+            <span>Halaman {{ historyPage }} dari {{ historyMeta.last_page }}</span>
+            <button
+              class="history-page-btn"
+              type="button"
+              :disabled="historyLoading || historyPage >= historyMeta.last_page"
+              @click="goHistoryPage(historyPage + 1)"
+            >
+              Berikutnya
+            </button>
+          </div>
+        </div>
+      </template>
     </template>
 
     <template v-else>
@@ -382,5 +450,53 @@ onMounted(load)
   margin-top: 10px;
   color: #6b7280;
   font-size: 12px;
+}
+.history-pagination {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-pagination small {
+  color: #6b7280;
+  font-size: 12px;
+  text-align: center;
+}
+
+.history-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.history-pager span {
+  font-size: 12px;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.history-page-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #002E8A;
+  cursor: pointer;
+}
+
+.history-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.theta-history-list.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
 }
 </style>
