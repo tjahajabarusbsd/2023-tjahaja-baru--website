@@ -88,9 +88,7 @@
             {{-- CTA WhatsApp --}}
             <div class="text-center mt-5 mb-3 p-4 rounded promo-cta">
                 <h4 class="fw-bold mb-2">Jangan tunda lagi, motor impianmu menunggu!</h4>
-                <p class="mb-2">Kuota undian terbatas, dan setiap pembelian punya kesempatan memenangkan 2 unit motor
-                    Yamaha.</p>
-                <p class="mb-3">Chat kami sekarang untuk cek syarat pembelian, konfirmasi keikutsertaan, atau langsung
+                <p class="mb-2">Chat kami sekarang untuk cek syarat pembelian, konfirmasi keikutsertaan, atau langsung
                     pesan motor pilihanmu.</p>
                 <a href="https://wa.me/6283177985090?text={{ urlencode('Halo, saya tertarik dengan promo Beli Motor Gratis Motor Yamaha. Boleh saya tanya detailnya?') }}"
                     class="btn btn-success btn-lg" target="_blank" rel="noopener noreferrer">
