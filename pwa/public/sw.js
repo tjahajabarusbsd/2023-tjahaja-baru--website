@@ -1,4 +1,4 @@
-const CACHE = 'theta-pwa-v4'
+const CACHE = 'theta-pwa-v5'
 const SHELL = ['/app/', '/app/manifest.webmanifest', '/app/icons/icon-192.png']
 
 self.addEventListener('install', (event) => {

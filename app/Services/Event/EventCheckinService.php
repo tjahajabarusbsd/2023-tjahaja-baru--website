@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventCheckin;
 use App\Models\FeatureStatus;
 use App\Models\UserPublic;
+use App\Services\PointService;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,10 @@ use Illuminate\Support\Facades\Schema;
 
 class EventCheckinService
 {
+    public function __construct(private readonly PointService $points)
+    {
+    }
+
     /**
      * Cek apakah kode QR yang di-scan adalah QR event (bukan QR promo).
      */
@@ -32,7 +37,7 @@ class EventCheckinService
 
         $code = trim($code);
 
-        [$event, $checkin] = DB::transaction(function () use ($user, $code) {
+        [$event, $checkin, $pointResult] = DB::transaction(function () use ($user, $code) {
             $event = Event::where('checkin_token', $code)
                 ->lockForUpdate()
                 ->first();
@@ -70,7 +75,19 @@ class EventCheckinService
                 throw $e;
             }
 
-            return [$event, $checkin];
+            $pointResult = $this->points->award(
+                $user,
+                (int) config('points.rules.event_checkin.points', 100),
+                PointService::RULE_EVENT_CHECKIN,
+                [
+                    'source' => $checkin,
+                    'idempotency_key' => 'event_checkin:' . $event->id . ':' . $user->id,
+                    'count_toward_cap' => true,
+                    'note' => 'Check-in event ' . $event->name,
+                ]
+            );
+
+            return [$event, $checkin, $pointResult];
         });
 
         return [
@@ -82,6 +99,11 @@ class EventCheckinService
             'checkin_code' => $checkin->checkin_code,
             'checked_in_at' => $checkin->checked_in_at->format('d/m/Y H:i'),
             'total_checkins' => EventCheckin::where('event_id', $event->id)->count(),
+            'points_awarded' => $pointResult['awarded'],
+            'points_capped' => $pointResult['capped'],
+            'points_balance' => $pointResult['balance'],
+            'daily_used' => $pointResult['daily_used'],
+            'daily_cap' => $pointResult['daily_cap'],
         ];
     }
 

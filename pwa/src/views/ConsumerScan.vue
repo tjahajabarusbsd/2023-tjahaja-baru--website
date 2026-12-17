@@ -27,7 +27,11 @@ const resultTitle = computed(() => {
 
 const resultDescription = computed(() => {
   if (!result.value) return ''
-  if (result.value.type === 'event_checkin') return 'Kehadiran kamu sudah tercatat.'
+  if (result.value.type === 'event_checkin') {
+    return result.value.points_capped
+      ? 'Kehadiran tercatat, tetapi batas Point aktivitas harian sudah tercapai.'
+      : 'Kehadiran kamu sudah tercatat.'
+  }
   if (result.value.type === 'link') return 'Buka tautan di bawah untuk melanjutkan.'
   return `QR ${result.value.nama_qrcode || 'merchant'} berhasil diproses.`
 })

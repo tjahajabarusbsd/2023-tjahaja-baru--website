@@ -226,7 +226,15 @@ class QrScanController extends Controller
                 $data = app(EventCheckinService::class)
                     ->checkin(Auth::user(), $request->qr_code);
 
-                return ApiResponse::success('Check-in event berhasil.', $data);
+                if (($data['points_awarded'] ?? 0) > 0) {
+                    $message = 'Check-in event berhasil. +' . $data['points_awarded'] . ' Point.';
+                } elseif (! empty($data['points_capped'])) {
+                    $message = 'Check-in event berhasil, tetapi batas Point aktivitas harian sudah tercapai.';
+                } else {
+                    $message = 'Check-in event berhasil.';
+                }
+
+                return ApiResponse::success($message, $data);
             } catch (Exception $e) {
                 return ApiResponse::error(
                     $e->getMessage() ?: 'Terjadi kesalahan',

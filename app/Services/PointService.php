@@ -21,6 +21,7 @@ class PointService
     public const RULE_CHECKIN = 'daily_checkin';
     public const RULE_QR_SCAN = 'qr_scan';
     public const RULE_REDEEM = 'voucher_redeem';
+    public const RULE_EVENT_CHECKIN = 'event_checkin';
 
     public function award(UserPublic $user, int $points, string $ruleKey, array $options = []): array
     {
@@ -332,6 +333,7 @@ class PointService
         return match ($ruleKey) {
             self::RULE_CHECKIN => 'Check-in',
             self::RULE_QR_SCAN => 'QR Scan',
+            self::RULE_EVENT_CHECKIN => 'Hadir Event',
             default => 'Point',
         };
     }
@@ -341,6 +343,7 @@ class PointService
         return match ($ruleKey) {
             self::RULE_CHECKIN => 'Check-in harian',
             self::RULE_QR_SCAN => 'Scan QR merchant',
+            self::RULE_EVENT_CHECKIN => 'Hadir event',
             default => 'Point masuk',
         };
     }
