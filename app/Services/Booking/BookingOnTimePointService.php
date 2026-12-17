@@ -72,7 +72,7 @@ class BookingOnTimePointService
             // Kunci profil agar dua booking selesai bersamaan tidak lolos batas tahunan.
             UserPublicProfile::where('user_public_id', $user->id)->lockForUpdate()->first();
 
-            $maxPerYear = (int) config('points.rules.service_ontime.max_per_year', 4);
+            $maxPerYear = (int) config('points.rules.ontime_service.max_per_year', 4);
             $year = $completedDate->year;
 
             $usedThisYear = PointTransaction::where('user_public_id', $user->id)
@@ -88,7 +88,7 @@ class BookingOnTimePointService
 
             $result = $this->points->award(
                 $user,
-                (int) config('points.rules.service_ontime.points', 300),
+                (int) config('points.rules.ontime_service.points', 300),
                 PointService::RULE_SERVICE_ONTIME,
                 [
                     'source' => $locked,

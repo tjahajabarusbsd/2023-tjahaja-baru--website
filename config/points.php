@@ -48,7 +48,7 @@ return [
             'label' => 'Hadir event',
             'points' => 100,
         ],
-        'service_ontime' => [
+        'ontime_service' => [
             'label' => 'Servis tepat waktu di dealer',
             'points' => 300,
             'max_per_year' => 4,

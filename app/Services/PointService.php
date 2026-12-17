@@ -22,7 +22,7 @@ class PointService
     public const RULE_QR_SCAN = 'qr_scan';
     public const RULE_REDEEM = 'voucher_redeem';
     public const RULE_EVENT_CHECKIN = 'event_checkin';
-    public const RULE_SERVICE_ONTIME = 'service_ontime';
+    public const RULE_SERVICE_ONTIME = 'ontime_service';
 
     public function award(UserPublic $user, int $points, string $ruleKey, array $options = []): array
     {

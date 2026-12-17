@@ -131,7 +131,7 @@ Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lam
 | `/booking-servis/status` | GET | `user_public` | `BookingStatusView` | Pagination status booking; `can_cancel` dan `cancel_reason` dari backend. |
 | `/booking-servis/batal` | POST | `user_public` | `BookingStatusView` | Body `booking_id`; dealer memakai DPACK, SKY hanya ubah database lokal. |
 
-**Point servis tepat waktu:** booking dealer (`type=dealer`) yang berstatus selesai (`done`/`completed`) mendapat **300 Point** bila tanggal selesai (`completed_at`) tidak melewati `tanggal` booking. Rule `service_ontime`, idempotency `booking_service:{id}`, masuk batas aktivitas 1.000 Point/hari, dan maksimal **4 kali per tahun kalender** (servis ke-5 di tahun yang sama tidak mendapat Point). Booking SKY tidak mendapat Point ini. `completed_at` diisi saat status berubah menjadi `done`/`completed`, baik dari admin maupun sinkron DPACK.
+**Point servis tepat waktu:** booking dealer (`type=dealer`) yang berstatus selesai (`done`/`completed`) mendapat **300 Point** bila tanggal selesai (`completed_at`) tidak melewati `tanggal` booking. Rule `ontime_service`, idempotency `booking_service:{id}`, masuk batas aktivitas 1.000 Point/hari, dan maksimal **4 kali per tahun kalender** (servis ke-5 di tahun yang sama tidak mendapat Point). Booking SKY tidak mendapat Point ini. `completed_at` diisi saat status berubah menjadi `done`/`completed`, baik dari admin maupun sinkron DPACK.
 
 Belum dibuat di PWA:
 
