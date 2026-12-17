@@ -14,7 +14,7 @@
         ['label' => 'About Us', 'url' => '/profile', 'match' => 'profile*'],
         ['type' => 'products'],
         ['label' => 'Parts', 'url' => 'https://www.yamaha-motor.co.id/part-accessories/ygp/', 'external' => true],
-        // ['label' => 'Promo', 'url' => '/promo', 'match' => 'promo*'],
+        ['label' => 'Promo', 'url' => '/promo', 'match' => 'promo*'],
         ['label' => 'Contact Us', 'url' => '/contact', 'match' => 'contact*'],
         ['label' => 'Locations', 'url' => '/dealers', 'match' => 'dealers*'],
         ['label' => 'News', 'url' => '/news', 'match' => 'news*'],
