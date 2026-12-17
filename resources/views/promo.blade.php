@@ -1,11 +1,11 @@
 @extends('layouts.master')
 
-@section('title', 'Promo | Tjahaja Baru')
+@section('title', 'Promo Beli Motor Gratis Motor | Tjahaja Baru')
 
 @section('meta_og')
-    <meta property="og:title" content="Promo | Tjahaja Baru">
+    <meta property="og:title" content="Promo Beli Motor Gratis Motor | Tjahaja Baru">
     <meta property="og:description"
-        content="Website Resmi Yamaha Sumatera Barat: CV. Tjahaja Baru. Official Website for Yamaha motor West Sumatra, Indonesia.">
+        content="Beli motor Yamaha di CV. Tjahaja Baru dan menangkan 2 unit motor Yamaha. Periode 1-25 Desember 2026.">
     <meta property="og:type" content="website">
 @endsection
 
@@ -19,43 +19,83 @@
     <div class="promo-container py-5">
         {{-- Gambar Promo di Atas --}}
         <div class="text-center mb-4">
-            <img src="{{ asset('images/promo_banner_semangat.jpeg') }}" alt="Promo September Tjahaja Baru"
-                class="img-fluid">
+            <img src="{{ asset('images/promo_beli_motor_gratis_motor.jpg') }}"
+                alt="Promo Beli Motor Gratis Motor Yamaha Periode Desember 2026 - CV. Tjahaja Baru" class="img-fluid">
         </div>
 
         {{-- Konten Promo --}}
         <div class="container">
-            <h2 class="text-center fw-bold mb-4">Bikin motor impian jadi kenyataan itu nggak pernah semudah ini!</h2>
+            <h2 class="text-center fw-bold mb-2">Beli Motor, Gratis Motor!</h2>
+            <p class="text-center text-muted mb-4">Periode Desember 2026</p>
 
-            <p>Buat kamu yang mendambakan motor sporty dan modern seperti <strong>Yamaha Aerox</strong> atau motor elegan
-                dan nyaman seperti <strong>Yamaha Nmax</strong>, sekarang saatnya untuk meraihnya. Kami punya penawaran
-                istimewa yang akan bikin kamu langsung tertarik!</p>
+            <p>Sebagai apresiasi kepada pelanggan setia Yamaha, CV. Tjahaja Baru menghadirkan program promosi
+                <strong>"Beli Motor, Gratis Motor!"</strong>. Setiap pembelian motor Yamaha <strong>semua tipe</strong>
+                di jaringan dealer CV. Tjahaja Baru wilayah Sumatera Barat selama periode promo berkesempatan
+                memenangkan <strong>2 (dua) unit motor Yamaha</strong> melalui program undian.
+            </p>
 
-            <h3 class="mt-4">Promo Istimewa untuk Yamaha Aerox dan Nmax</h3>
-            <p>Punya motor baru sekarang bukan lagi mimpi. Dengan promo <strong>"Bayar 1 Bulan Angsuran, Gratis 10 Bulan
-                    Angsuran"</strong>, kamu bisa segera bawa pulang motor Yamaha Aerox atau Nmax idamanmu! Segera nikmati
-                promo ini, dari bayar 35 bulan angsuran, cukup kamu bayar jadi 25 bulan saja. Ini kesempatan langka yang
-                sangat sayang jika dilewatkan!</p>
+            <h3 class="mt-4">Periode Promo</h3>
+            <ul>
+                <li><strong>Periode pembelian:</strong> 1 – 25 Desember 2026</li>
+                <li><strong>Tanggal pengundian:</strong> 26 Desember 2026</li>
+                <li><strong>Lokasi pengundian:</strong> Sentral Yamaha Padang</li>
+            </ul>
 
-            <h3 class="mt-4">Tukar Tambah Motor Lama dengan Proses Super Gampang</h3>
-            <p>Punya motor lama dan ingin ganti yang baru? Manfaatkan program trade-in kami! Prosesnya sangat mudah, cepat,
-                dan tidak ribet. Tim kami akan membantu setiap langkahnya, sehingga kamu bisa mendapatkan motor baru dengan
-                harga yang lebih terjangkau. Tidak perlu pusing menjual motor lama, biar kami yang urus!</p>
+            <h3 class="mt-4">Cara Mengikuti Undian</h3>
+            <ol>
+                <li>Lakukan pembelian motor Yamaha semua tipe di dealer CV. Tjahaja Baru selama periode promo.</li>
+                <li>Pastikan transaksi pembelian sudah terkonfirmasi (fix).</li>
+                <li>Tunggu pesan WhatsApp resmi dari CV. Tjahaja Baru yang berisi kode unik peserta.</li>
+                <li>Buka pesan WhatsApp tersebut dan tekan tombol konfirmasi keikutsertaan.</li>
+                <li>Setelah konfirmasi berhasil, kamu terdaftar sebagai peserta undian.</li>
+            </ol>
 
-            <h3 class="mt-4">Dapatkan Performa Motor Terbaik dengan Harga Hemat</h3>
-            <p>Tak cuma motornya saja, kami juga punya promo khusus untuk perawatan. Setiap pembelian <strong>CVT
-                    Kit</strong>, kamu akan langsung mendapatkan diskon sebesar <strong>Rp30.000</strong>. Dengan CVT Kit
-                berkualitas, performa motor akan selalu optimal, tarikan makin responsif, dan konsumsi bahan bakar lebih
-                efisien. Motor selalu prima, perjalanan pun makin nyaman dan aman.</p>
+            <h3 class="mt-4">Syarat & Ketentuan Peserta</h3>
+            <ul>
+                <li>Promo berlaku khusus pembelian motor Yamaha semua tipe di seluruh jaringan dealer CV. Tjahaja Baru
+                    wilayah Sumatera Barat.</li>
+                <li>Pembelian harus dilakukan pada periode 1 – 25 Desember 2026.</li>
+                <li>Transaksi pembelian harus sudah terkonfirmasi atau berstatus fix.</li>
+                <li>Setiap peserta yang memenuhi ketentuan akan menerima WhatsApp resmi berisi kode unik.</li>
+                <li>Peserta wajib menekan tombol konfirmasi keikutsertaan pada pesan WhatsApp. Peserta yang belum konfirmasi
+                    belum terdaftar sebagai peserta undian.</li>
+            </ul>
 
-            <div class="mt-4">
-                <p><strong>Jadi, tunggu apa lagi?</strong> Ini adalah waktu terbaik untuk memiliki Yamaha Aerox atau Nmax.
-                    Gabungan promo angsuran, kemudahan tukar tambah, dan diskon perawatan ini bikin semuanya terasa lebih
-                    ringan. Segera kunjungi dealer Yamaha terdekat dan rasakan sendiri kemudahannya.</p>
-                <p><strong>Periode promo berlaku 16 - 30 September 2025.</strong></p>
-                <p><em>*Syarat & ketentuan berlaku.</em></p>
-                <p>Informasi lebih lanjut silahkan hubungi <strong>Customer Service</strong> kami.</p>
+            <h3 class="mt-4">Pelaksanaan Pengundian</h3>
+            <ul>
+                <li>Pengundian dilaksanakan pada Sabtu, 26 Desember 2026, di Sentral Yamaha Padang.</li>
+                <li>Peserta yang sudah terdaftar dipersilakan hadir langsung untuk menyaksikan proses pengundian.</li>
+                <li>Pemenang dipilih berdasarkan kode unik peserta yang sudah terdaftar.</li>
+                <li>Pemenang akan dihubungi oleh CV. Tjahaja Baru melalui WhatsApp atau panggilan telepon resmi.</li>
+            </ul>
+
+            <h3 class="mt-4">Konfirmasi Pemenang</h3>
+            <ul>
+                <li>Calon pemenang wajib merespons ketika dihubungi oleh pihak CV. Tjahaja Baru, baik melalui WhatsApp
+                    maupun panggilan telepon.</li>
+                <li>Pihak CV. Tjahaja Baru akan menghubungi calon pemenang maksimal 3 (tiga) kali.</li>
+                <li>Jika tidak ada respons setelah 3 kali upaya, kesempatan memperoleh hadiah dinyatakan hangus dan
+                    dilakukan pengundian ulang.</li>
+            </ul>
+
+            <h3 class="mt-4">Informasi Tambahan</h3>
+            <ul>
+                <li>Seluruh proses kode unik dan pemberitahuan dilakukan melalui WhatsApp resmi CV. Tjahaja Baru.</li>
+                <li>Pastikan nomor WhatsApp yang diberikan saat transaksi aktif dan dapat dihubungi.</li>
+                <li>Periksa pesan WhatsApp secara berkala agar tidak melewatkan informasi promo.</li>
+            </ul>
+
+            {{-- CTA WhatsApp --}}
+            <div class="text-center mt-5 mb-3 p-4 rounded promo-cta">
+                <h4 class="fw-bold mb-2">Ada pertanyaan tentang promo ini?</h4>
+                <p class="mb-3">Hubungi kami langsung melalui WhatsApp untuk informasi lebih lanjut.</p>
+                <a href="https://wa.me/6283177985090?text={{ urlencode('Halo, saya ingin bertanya tentang promo Beli Motor Gratis Motor Yamaha.') }}"
+                    class="btn btn-success btn-lg" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-whatsapp me-2"></i>Chat WhatsApp: +62 831-7798-5090
+                </a>
             </div>
+
+            <p class="text-center"><em>*Syarat & ketentuan berlaku.</em></p>
         </div>
     </div>
 @endsection
