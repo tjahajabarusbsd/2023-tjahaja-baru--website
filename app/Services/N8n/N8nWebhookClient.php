@@ -3,6 +3,7 @@
 namespace App\Services\N8n;
 
 use App\Models\BookingService;
+use App\Services\Booking\BookingOnTimePointService;
 use App\Services\N8n\N8nBookingPayloadFactory;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -138,6 +139,10 @@ class N8nWebhookClient
 
     $statusChanged = $booking->isDirty('status');
 
+    if ($statusChanged && in_array($booking->status, ['done', 'completed'], true) && ! $booking->completed_at) {
+      $booking->completed_at = now();
+    }
+
     $booking->save();
     $booking->refresh();
 
@@ -149,6 +154,17 @@ class N8nWebhookClient
           $oldStatus,
           $booking->status
         );
+
+      if (in_array($booking->status, ['done', 'completed'], true)) {
+        try {
+          app(BookingOnTimePointService::class)->awardIfEligible($booking);
+        } catch (Throwable $e) {
+          $this->log()->error('[N8N] Gagal memberi Point servis tepat waktu', [
+            'booking_id' => $booking->id,
+            'error' => $e->getMessage(),
+          ]);
+        }
+      }
 
       $this->log()->info('[N8N] Status booking berubah dari dpack', [
         'booking_id' => $booking->id,

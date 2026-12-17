@@ -14,6 +14,7 @@ use App\Models\NomorRangka;
 use App\Models\UserPublicProfile;
 use App\Models\Notification;
 use App\Models\UserPublic;
+use App\Services\Booking\BookingOnTimePointService;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -357,40 +358,29 @@ class BookingServiceCrudController extends CrudController
             }
 
             if ($newStatus === 'completed') {
-                $points = 0; // sudah tidak pakai poin lagi
+                DB::transaction(function () use ($user, $booking, $motor) {
+                    if (! $booking->completed_at) {
+                        $booking->forceFill(['completed_at' => now()])->saveQuietly();
+                    }
 
-                DB::transaction(function () use ($user, $booking, $motor, $points) {
+                    $pointResult = ['awarded' => 0];
+                    if ($user) {
+                        try {
+                            $pointResult = app(BookingOnTimePointService::class)
+                                ->awardIfEligible($booking->fresh());
+                        } catch (\Throwable $e) {
+                            Log::error('Gagal memberi Point servis tepat waktu booking_id=' . $booking->id . ': ' . $e->getMessage());
+                        }
+                    }
+
                     if (!$user) {
                         return;
                     }
 
-                    // if (!is_null($booking->points_awarded_at)) {
-                    //     Log::info("Poin sudah pernah diberikan untuk booking_id={$booking->id}");
-                    //     return;
-                    // }
-
-                    // ActivityLog::create([
-                    //     'user_public_id' => $user->id,
-                    //     'source_type' => BookingService::class,
-                    //     'source_id' => $booking->id,
-                    //     'type' => 'services',
-                    //     'title' => 'Servis selesai',
-                    //     'description' => 'Booking servis untuk motor ' . ($motor ? $motor->nama_model : '-'),
-                    //     'points' => $points,
-                    //     'activity_date' => now(),
-                    // ]);
-
-                    // Ambil profile + lock for update untuk mencegah race condition
-                    // $profile = UserPublicProfile::where('user_public_id', $user->id)
-                    //     ->lockForUpdate()
-                    //     ->first();
-
-                    // if ($profile) {
-                    //     $profile->increment('total_points', $points);
-                    //     $profile->increment('lifetime_points', $points);
-                    // } else {
-                    //     Log::warning("UserPublicProfile not found for user_public_id={$user->id} when awarding points for booking {$booking->id}");
-                    // }
+                    $description = 'Servis motor Anda telah selesai.';
+                    if (($pointResult['awarded'] ?? 0) > 0) {
+                        $description .= ' +' . $pointResult['awarded'] . ' Point.';
+                    }
 
                     Notification::create([
                         'user_public_id' => $user->id,
@@ -398,15 +388,10 @@ class BookingServiceCrudController extends CrudController
                         'source_id' => $booking->id,
                         'category' => 'Booking Service',
                         'title' => 'Servis Selesai',
-                        'description' => 'Servis motor Anda telah selesai.',
+                        'description' => $description,
                         'is_read' => false,
                     ]);
-
-                    // $booking->update([
-                    //     'points_awarded_at' => now(),
-                    // ]);
                 });
-
                 if ($user && $user->fcm_token) {
                     $afterCommitJobs[] = function () use ($user, $motor) {
                         $this->sendFcmNotification(

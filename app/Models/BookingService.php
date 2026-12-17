@@ -22,6 +22,7 @@ class BookingService extends Model
         'jam',
         'status',
         'points_awarded_at',
+        'completed_at',
         'service_schedule_id',
         'serialized_product_id',
         'external_status',
@@ -41,6 +42,8 @@ class BookingService extends Model
         'location_lat' => 'float',
         'location_lng' => 'float',
         'distance_km' => 'float',
+        'completed_at' => 'datetime',
+        'points_awarded_at' => 'datetime',
     ];
 
 

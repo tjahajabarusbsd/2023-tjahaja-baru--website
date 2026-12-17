@@ -48,6 +48,11 @@ return [
             'label' => 'Hadir event',
             'points' => 100,
         ],
+        'service_ontime' => [
+            'label' => 'Servis tepat waktu di dealer',
+            'points' => 300,
+            'max_per_year' => 4,
+        ],
         'culinary_review' => [
             'label' => 'Ulasan kuliner berstruk',
             // Dinamis: 50 + 10 per menu tambahan + 10 per foto + 10 ulasan tempat.

@@ -131,6 +131,8 @@ Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lam
 | `/booking-servis/status` | GET | `user_public` | `BookingStatusView` | Pagination status booking; `can_cancel` dan `cancel_reason` dari backend. |
 | `/booking-servis/batal` | POST | `user_public` | `BookingStatusView` | Body `booking_id`; dealer memakai DPACK, SKY hanya ubah database lokal. |
 
+**Point servis tepat waktu:** booking dealer (`type=dealer`) yang berstatus selesai (`done`/`completed`) mendapat **300 Point** bila tanggal selesai (`completed_at`) tidak melewati `tanggal` booking. Rule `service_ontime`, idempotency `booking_service:{id}`, masuk batas aktivitas 1.000 Point/hari, dan maksimal **4 kali per tahun kalender** (servis ke-5 di tahun yang sama tidak mendapat Point). Booking SKY tidak mendapat Point ini. `completed_at` diisi saat status berubah menjadi `done`/`completed`, baik dari admin maupun sinkron DPACK.
+
 Belum dibuat di PWA:
 
 - order motor (`POST /products/order`, `GET /order-motor`),
@@ -181,6 +183,8 @@ Alur SKY:
 | `/qr-scan-logs/{id}` | GET | `user_public` | belum dipakai | Detail log scan. |
 
 QR event dengan prefix `EVT-` ditangani backend melalui `EventCheckinService` pada endpoint `/qr/scan`.
+
+Check-in QR event resmi mencatat kehadiran sekaligus memberi **100 Point** (`config('points.rules.event_checkin.points')`, rule `event_checkin`, idempotency `event_checkin:{event_id}:{user_id}`). Point ini masuk batas aktivitas **1.000 Point/hari**. Respons `data` menambahkan `points_awarded`, `points_capped`, `points_balance`, `daily_used`, dan `daily_cap`; bila batas harian tercapai, check-in tetap tercatat dengan `points_awarded = 0` dan `points_capped = true`. Check-in ganda tetap ditolak (400) oleh unique `(event_id, user_public_id)`.
 
 ### 2.7 Voucher dan Point
 
