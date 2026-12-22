@@ -254,8 +254,15 @@ class CulinaryModerationService
             ->where('rule_key', 'adjustment')
             ->count() + 1;
 
+        $sourceTransaction = PointTransaction::where('source_type', CulinaryReview::class)
+            ->where('source_id', $review->id)
+            ->where('type', 'earn')
+            ->latest('id')
+            ->first();
+
         $this->points->reverse($review->user, (int) $review->points_awarded, [
             'source' => $review,
+            'target_transaction_id' => $sourceTransaction?->id,
             'idempotency_key' => 'culinary_review_reverse:' . $review->id . ':' . $round,
             'title' => 'Pembatalan Point ulasan kuliner',
         ]);

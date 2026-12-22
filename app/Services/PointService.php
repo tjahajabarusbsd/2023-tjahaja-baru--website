@@ -72,6 +72,7 @@ class PointService
                     'type' => 'earn',
                     'status' => $status,
                     'points' => $awarded,
+                    'remaining_points' => $status === 'active' ? $awarded : 0,
                     'rule_key' => $ruleKey,
                     'source_type' => $source ? get_class($source) : null,
                     'source_id' => $source?->getKey(),
@@ -151,6 +152,29 @@ class PointService
                 throw new \RuntimeException('Poin tidak cukup', 400);
             }
 
+            $lots = $this->availableLots($user);
+            $available = (int) $lots->sum('remaining_points');
+
+            if ($available < $points) {
+                throw new \RuntimeException('Poin tidak cukup', 400);
+            }
+
+            $remainingToConsume = $points;
+            foreach ($lots as $lot) {
+                if ($remainingToConsume <= 0) {
+                    break;
+                }
+
+                $take = min((int) $lot->remaining_points, $remainingToConsume);
+
+                if ($take <= 0) {
+                    continue;
+                }
+
+                $lot->decrement('remaining_points', $take);
+                $remainingToConsume -= $take;
+            }
+
             $source = $options['source'] ?? null;
 
             try {
@@ -159,6 +183,7 @@ class PointService
                     'type' => 'redeem',
                     'status' => 'active',
                     'points' => -$points,
+                    'remaining_points' => 0,
                     'rule_key' => $options['rule_key'] ?? self::RULE_REDEEM,
                     'source_type' => $source ? get_class($source) : null,
                     'source_id' => $source?->getKey(),
@@ -234,10 +259,53 @@ class PointService
                 throw new \RuntimeException('Profil pengguna tidak ditemukan', 404);
             }
 
+            $target = null;
+            if (! empty($options['target_transaction_id'])) {
+                $target = PointTransaction::where('id', (int) $options['target_transaction_id'])
+                    ->where('user_public_id', $user->id)
+                    ->where('type', 'earn')
+                    ->lockForUpdate()
+                    ->first();
+
+                // Lot yang sudah kedaluwarsa tidak boleh memotong saldo baru.
+                if ($target && $target->status === 'expired') {
+                    return ['reversed' => 0, 'duplicate' => false, 'balance' => $this->balance($user)];
+                }
+            }
+
             $actual = min($points, max(0, (int) $profile->total_points));
 
             if ($actual <= 0) {
                 return ['reversed' => 0, 'duplicate' => false, 'balance' => 0];
+            }
+
+            $lots = collect();
+            if ($target && $target->status === 'active' && (int) $target->remaining_points > 0) {
+                $lots->push($target);
+            }
+            $lots = $lots->concat($this->availableLots($user, $target?->id));
+
+            $available = (int) $lots->sum('remaining_points');
+            $actual = min($actual, $available);
+
+            if ($actual <= 0) {
+                return ['reversed' => 0, 'duplicate' => false, 'balance' => $this->balance($user)];
+            }
+
+            $remainingToConsume = $actual;
+            foreach ($lots as $lot) {
+                if ($remainingToConsume <= 0) {
+                    break;
+                }
+
+                $take = min((int) $lot->remaining_points, $remainingToConsume);
+
+                if ($take <= 0) {
+                    continue;
+                }
+
+                $lot->decrement('remaining_points', $take);
+                $remainingToConsume -= $take;
             }
 
             $source = $options['source'] ?? null;
@@ -247,6 +315,7 @@ class PointService
                 'type' => 'adjustment',
                 'status' => 'active',
                 'points' => -$actual,
+                'remaining_points' => 0,
                 'rule_key' => $options['rule_key'] ?? 'adjustment',
                 'source_type' => $source ? get_class($source) : null,
                 'source_id' => $source?->getKey(),
@@ -311,6 +380,30 @@ class PointService
 
         $profile->increment('total_points', $points);
         $profile->increment('lifetime_points', $points);
+    }
+
+    /**
+     * Lot earn aktif yang belum kedaluwarsa, urut FIFO (kedaluwarsa terdekat).
+     *
+     * @return \Illuminate\Support\Collection<int, PointTransaction>
+     */
+    private function availableLots(UserPublic $user, ?int $excludeId = null)
+    {
+        return PointTransaction::query()
+            ->where('user_public_id', $user->id)
+            ->where('type', 'earn')
+            ->where('status', 'active')
+            ->where('remaining_points', '>', 0)
+            ->when($excludeId, fn ($query) => $query->where('id', '!=', $excludeId))
+            ->where(function ($query) {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->orderByRaw('CASE WHEN expires_at IS NULL THEN 1 ELSE 0 END ASC')
+            ->orderBy('expires_at')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
     }
 
     private function result(int $awarded, UserPublic $user, bool $capped, bool $duplicate, ?PointTransaction $transaction): array

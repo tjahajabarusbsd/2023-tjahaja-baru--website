@@ -201,6 +201,8 @@ Point `profile_complete` (200, sekali): profil dianggap lengkap bila nama, tangg
 
 Misi mingguan (`weekly`): 3 misi ringan per periode Senin 00.00–Minggu 23.59 WIB, diatur di `config/points.php` (`weekly_missions`). Misi yang tersedia: `review_2_menus` (2 menu dari ulasan kuliner `approved` dengan `moderated_at` di minggu berjalan), `store_order_1` (1 pesanan aksesoris/apparel `completed` minimal Rp 50.000, `poin_diberikan_at` di minggu berjalan), `checkin_3_days` (3 tanggal check-in berbeda). Point diberikan otomatis dengan idempotency `weekly_mission:{week_start}:{key}:{user_id}:{round}`, masuk cap aktivitas 1.000/hari; bila ulasan yang sudah disetujui lalu ditolak sehingga target tidak lagi terpenuhi, Point misi dibalik (`weekly_mission_reverse:...`). Progres juga dicek saat check-in, saat ulasan disetujui, dan saat pesanan selesai; `GET /missions` menjadi catch-up.
 
+Kedaluwarsa Point: setiap award aktif membentuk lot di `point_transactions.remaining_points`. Penukaran (`PointService::spend`) dan pembatalan (`PointService::reverse`) memotong lot secara FIFO (kedaluwarsa terdekat lebih dulu); reverse memakai `target_transaction_id` bila tersedia. Command `points:expire` (harian 00:15) membuat transaksi `type=expire` negatif + ActivityLog `Kedaluwarsa` untuk sisa lot yang lewat `expires_at`, mengurangi `total_points` tanpa mengurangi `lifetime_points`; `points:expire-reminder` (harian 08:00) membuat Notification kategori `Point Expiry` tahap H-30/H-7 (`reminder_stage = 30:YYYY-MM-DD` / `7:YYYY-MM-DD`) + FCM bila ada token; `points:audit` adalah pengecekan read-only saldo profil vs ledger vs sisa lot, activity log yatim, dan lot kedaluwarsa tertunda.
+
 Belum dibuat di PWA:
 
 - detail voucher (`GET /voucher/{id}`),

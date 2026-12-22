@@ -11,6 +11,7 @@ class PointTransaction extends Model
         'type',
         'status',
         'points',
+        'remaining_points',
         'rule_key',
         'source_type',
         'source_id',
@@ -23,6 +24,7 @@ class PointTransaction extends Model
 
     protected $casts = [
         'points' => 'integer',
+        'remaining_points' => 'integer',
         'count_toward_cap' => 'boolean',
         'expires_at' => 'datetime',
     ];

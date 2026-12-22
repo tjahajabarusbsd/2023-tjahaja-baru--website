@@ -43,6 +43,18 @@ class Kernel extends ConsoleKernel
             ->hourly()
             ->withoutOverlapping()
             ->onOneServer();
+
+        // Hanguskan sisa lot Point yang sudah melewati 12 bulan.
+        $schedule->command('points:expire')
+            ->dailyAt('00:15')
+            ->withoutOverlapping()
+            ->onOneServer();
+
+        // Pengingat Point akan hangus (H-30 dan H-7).
+        $schedule->command('points:expire-reminder')
+            ->dailyAt('08:00')
+            ->withoutOverlapping()
+            ->onOneServer();
     }
 
     /**

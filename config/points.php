@@ -108,4 +108,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'expiry_months' => 12,
+
+    // Pengingat Point akan hangus (hari sebelum tanggal kedaluwarsa).
+    'expiry_reminder_days' => [30, 7],
 ];

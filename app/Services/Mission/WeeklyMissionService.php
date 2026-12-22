@@ -125,6 +125,7 @@ class WeeklyMissionService
                 $result = $this->points->reverse($user, $points, [
                     'idempotency_key' => 'weekly_mission_reverse:' . $week['week_key']
                         . ':' . $mission['key'] . ':' . $user->id . ':' . $mission['active_round'],
+                    'target_transaction_id' => $mission['award_transaction_id'] ?? null,
                     'rule_key' => PointService::RULE_WEEKLY_MISSION,
                     'title' => 'Pembatalan Point misi mingguan',
                     'note' => 'Misi mingguan tidak lagi memenuhi target: ' . $mission['title'],
@@ -192,6 +193,7 @@ class WeeklyMissionService
                 'active_round' => $activeRound,
                 'award_count' => count($entry['awards']),
                 'award_points' => $activeAward ? (int) $activeAward->points : 0,
+                'award_transaction_id' => $activeAward?->id,
             ];
         }
 
