@@ -17,7 +17,7 @@ use App\Models\UserPublic;
 use App\Services\Account\AccountProfileService;
 use App\Services\Account\PhoneChangeException;
 use App\Services\Account\PhoneChangeService;
-use App\Services\LoyaltyService;
+use App\Services\Loyalty\LoyaltyLevelService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +36,7 @@ class UserController extends Controller
     public function __construct(
         private AccountProfileService $profileService,
         private PhoneChangeService $phoneChangeService,
+        private LoyaltyLevelService $loyaltyLevels,
     ) {
     }
 
@@ -51,9 +52,8 @@ class UserController extends Controller
     {
         $user = $this->currentUser($request);
 
-        // Level memakai Point yang didapat 12 bulan terakhir (PRD §11).
-        $earnedPoints = LoyaltyService::earnedLast12Months($user);
-        $membership = LoyaltyService::getTierByPoints($earnedPoints);
+        // Level memakai state level terjamin (PRD §11), bukan hitungan Point saja.
+        $membership = $this->loyaltyLevels->membershipFor($user);
 
         return ApiResponse::success(
             'Data akun berhasil dimuat',

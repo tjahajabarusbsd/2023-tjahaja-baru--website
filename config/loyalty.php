@@ -9,6 +9,21 @@ return [
     | saldo. Syarat transaksi memakai scan QR merchant terverifikasi; syarat
     | servis memakai booking yang selesai.
     */
+    // Sumber transaksi yang dihitung sebagai transaksi terverifikasi
+    // (syarat Gold). Ulasan kuliner disiapkan sebagai sumber opsional untuk
+    // tahap berikutnya, belum diaktifkan.
+    'verified_transaction_sources' => [
+        'qr_merchant' => true,
+        'store_order' => true,
+        'culinary_review' => false,
+    ],
+
+    // Minimal nilai pesanan toko yang dihitung sebagai transaksi terverifikasi.
+    'store_order_min_verified' => 50000,
+
+    // Peringatan sebelum review level (hari).
+    'level_review_warning_days' => [60, 30],
+
     'tiers' => [
         [
             'slug' => 'bronze',

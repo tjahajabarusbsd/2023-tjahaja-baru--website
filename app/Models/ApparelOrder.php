@@ -39,6 +39,7 @@ class ApparelOrder extends Model
         'catatan_admin',
         'cancel_reason',
         'cancelled_at',
+        'completed_at',
         'stok_dipotong',
         'poin',
         'poin_diberikan',
@@ -53,6 +54,7 @@ class ApparelOrder extends Model
         'poin' => 'integer',
         'poin_diberikan' => 'boolean',
         'cancelled_at' => 'datetime',
+        'completed_at' => 'datetime',
         'poin_diberikan_at' => 'datetime',
     ];
 
