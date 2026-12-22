@@ -5,6 +5,7 @@ namespace App\Services\Store;
 use App\Models\AccessoryOrder;
 use App\Models\ApparelOrder;
 use App\Models\Notification;
+use App\Services\Mission\WeeklyMissionService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,8 +21,10 @@ use Illuminate\Validation\ValidationException;
  */
 class StoreOrderService
 {
-    public function __construct(private StoreOrderPointService $points)
-    {
+    public function __construct(
+        private StoreOrderPointService $points,
+        private readonly WeeklyMissionService $weeklyMissions
+    ) {
     }
 
     /** Status yang boleh dicapai dari status saat ini. */
@@ -178,6 +181,18 @@ class StoreOrderService
 
             if ($status === 'completed') {
                 $this->points->awardIfEligible($order->refresh());
+                $order->refresh();
+
+                try {
+                    if ($order->user) {
+                        $this->weeklyMissions->awardIfEligible($order->user);
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Gagal memberi Point misi mingguan dari pesanan toko', [
+                        'order_id' => $order->id,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
             }
 
             $this->notifyStatus($order->refresh(), $status);

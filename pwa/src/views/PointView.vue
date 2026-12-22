@@ -28,6 +28,7 @@ const selectedReward = ref(null)
 const redeemLoading = ref(false)
 const toast = ref('')
 const missions = ref([])
+const weekly = ref(null)
 const missionsLoading = ref(true)
 const historyPage = ref(1)
 const historyMeta = ref({
@@ -69,6 +70,12 @@ function formatDate(value) {
 function pointLabel(value) {
   const number = Number(value || 0)
   return number > 0 ? `+${formatPoints(number)}` : formatPoints(number)
+}
+
+function progressPercent(item) {
+  const target = Math.max(1, Number(item?.target || 1))
+  const value = Math.max(0, Number(item?.progress || 0))
+  return Math.min(100, Math.round((value / target) * 100))
 }
 
 async function loadUser() {
@@ -154,8 +161,10 @@ async function loadMissions() {
     // Cache dimatikan karena GET /missions bisa memberi Point (state berubah).
     const response = await api('/missions', { cache: false })
     missions.value = Array.isArray(response.data?.missions) ? response.data.missions : []
+    weekly.value = response.data?.weekly || null
   } catch {
     missions.value = []
+    weekly.value = null
   } finally {
     missionsLoading.value = false
   }
@@ -283,7 +292,44 @@ onMounted(load)
           </div>
           <p>Misi akan muncul di sini.</p>
         </div>
-        <div class="theta-info-card">
+        <div v-if="weekly" class="theta-info-card weekly-card">
+          <div class="theta-info-head">
+            <span class="theta-info-icon amber"><Flame :size="18" /></span>
+            <strong>Misi mingguan</strong>
+            <span class="theta-pill">{{ weekly.label }}</span>
+          </div>
+          <p>
+            3 misi ringan tiap Senin. Progres dihitung otomatis dari aktivitas nyata.
+          </p>
+          <div class="weekly-list">
+            <div v-for="item in weekly.missions || []" :key="item.key" class="weekly-item">
+              <div class="weekly-item-head">
+                <span class="mission-check" :class="{ done: item.done }">
+                  <Check v-if="item.done" :size="14" />
+                  <Circle v-else :size="14" />
+                </span>
+                <strong>{{ item.title }}</strong>
+                <span class="weekly-reward" :class="{ done: item.rewarded }">
+                  {{ item.rewarded ? 'Diterima' : `+${item.points} Point` }}
+                </span>
+              </div>
+              <small>{{ item.description }}</small>
+              <div class="weekly-progress">
+                <div class="weekly-progress-track">
+                  <i :style="{ width: `${progressPercent(item)}%` }"></i>
+                </div>
+                <span>{{ item.progress }}/{{ item.target }}</span>
+              </div>
+              <small v-if="item.rewarded" class="mission-note">
+                Point {{ item.points }} sudah diterima.
+              </small>
+              <small v-else-if="item.done" class="mission-note">
+                Target tercapai. Point akan masuk saat batas Point harian tersedia.
+              </small>
+            </div>
+          </div>
+        </div>
+        <div v-else class="theta-info-card">
           <div class="theta-info-head">
             <span class="theta-info-icon amber"><Flame :size="18" /></span>
             <strong>Misi mingguan</strong>
@@ -498,5 +544,89 @@ onMounted(load)
 .theta-history-list.is-loading {
   opacity: 0.55;
   pointer-events: none;
+}
+
+.mission-check.done {
+  background: #e6f6ee;
+  color: #0f7a4b;
+}
+
+.weekly-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.weekly-item {
+  padding-top: 12px;
+  border-top: 1px solid #eef1f5;
+}
+
+.weekly-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.weekly-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.weekly-item-head strong {
+  flex: 1;
+  font-size: 13px;
+}
+
+.weekly-reward {
+  font-size: 11px;
+  font-weight: 600;
+  color: #002E8A;
+  white-space: nowrap;
+}
+
+.weekly-reward.done {
+  color: #0f7a4b;
+}
+
+.weekly-item > small {
+  display: block;
+  margin: 4px 0 0 30px;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.weekly-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0 30px;
+}
+
+.weekly-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #eef1f5;
+  overflow: hidden;
+}
+
+.weekly-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #002E8A;
+}
+
+.weekly-progress span {
+  min-width: 28px;
+  font-size: 11px;
+  color: #4b5563;
+  text-align: right;
+}
+
+.weekly-item .mission-note {
+  margin-left: 30px;
 }
 </style>

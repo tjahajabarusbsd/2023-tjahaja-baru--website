@@ -7,7 +7,9 @@ use App\Models\CulinaryPlace;
 use App\Models\CulinaryReview;
 use App\Models\Notification;
 use App\Models\PointTransaction;
+use App\Services\Mission\WeeklyMissionService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Moderasi ulasan kuliner: penyambungan menu, perhitungan ulang peringkat,
@@ -18,8 +20,10 @@ use Illuminate\Support\Facades\DB;
  */
 class CulinaryModerationService
 {
-    public function __construct(private PointService $points)
-    {
+    public function __construct(
+        private readonly PointService $points,
+        private readonly WeeklyMissionService $weeklyMissions
+    ) {
     }
 
     public function handle(CulinaryReview $review): void
@@ -48,6 +52,8 @@ class CulinaryModerationService
             foreach ($touchedMenuIds as $menuId) {
                 CulinaryMenuItem::find($menuId)?->refreshRatings();
             }
+
+            $this->awardWeeklyMissions($review);
         });
 
         Notification::create([
@@ -72,6 +78,8 @@ class CulinaryModerationService
             }
 
             $review->place?->refreshRatings();
+
+            $this->reverseWeeklyMissions($review);
         });
 
         Notification::create([
@@ -92,6 +100,34 @@ class CulinaryModerationService
         if ($review->points_awarded > 0) {
             $this->reversePoints($review);
             $review->place?->refreshRatings();
+        }
+    }
+
+    private function awardWeeklyMissions(CulinaryReview $review): void
+    {
+        try {
+            if ($review->user) {
+                $this->weeklyMissions->awardIfEligible($review->user);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gagal memberi Point misi mingguan dari ulasan kuliner', [
+                'review_id' => $review->id,
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    private function reverseWeeklyMissions(CulinaryReview $review): void
+    {
+        try {
+            if ($review->user) {
+                $this->weeklyMissions->reverseIfIneligible($review->user);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gagal membatalkan Point misi mingguan dari ulasan kuliner', [
+                'review_id' => $review->id,
+                'message' => $e->getMessage(),
+            ]);
         }
     }
 

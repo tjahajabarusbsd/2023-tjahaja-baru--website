@@ -57,10 +57,48 @@ return [
             'label' => 'Lengkapi profil + tambah motor',
             'points' => 200,
         ],
+        'weekly_mission' => [
+            'label' => 'Misi mingguan',
+            'points' => null, // mengikuti nominal tiap misi di weekly_missions
+        ],
         'culinary_review' => [
             'label' => 'Ulasan kuliner berstruk',
             // Dinamis: 50 + 10 per menu tambahan + 10 per foto + 10 ulasan tempat.
             'points' => null,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Misi mingguan
+    |--------------------------------------------------------------------------
+    | Periode Senin-Minggu. Tiga misi ringan di bawah ini dihitung otomatis
+    | dari aksi nyata. Nominal Point bebas diubah di sini.
+    */
+    'weekly_missions' => [
+        [
+            'key' => 'review_2_menus',
+            'title' => 'Ulas 2 menu kuliner',
+            'description' => 'Ulasan disetujui admin minggu ini',
+            'metric' => 'culinary_review_menus',
+            'target' => 2,
+            'points' => 25,
+        ],
+        [
+            'key' => 'store_order_1',
+            'title' => 'Belanja di Theta Mart',
+            'description' => '1 pesanan selesai minimal Rp 50.000',
+            'metric' => 'store_order_completed',
+            'target' => 1,
+            'points' => 25,
+        ],
+        [
+            'key' => 'checkin_3_days',
+            'title' => 'Check-in 3 hari',
+            'description' => 'Check-in di 3 hari berbeda minggu ini',
+            'metric' => 'daily_checkin_days',
+            'target' => 3,
+            'points' => 25,
         ],
     ],
 

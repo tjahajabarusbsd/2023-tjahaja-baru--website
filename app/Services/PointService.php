@@ -24,6 +24,7 @@ class PointService
     public const RULE_EVENT_CHECKIN = 'event_checkin';
     public const RULE_SERVICE_ONTIME = 'ontime_service';
     public const RULE_PROFILE_COMPLETE = 'profile_complete';
+    public const RULE_WEEKLY_MISSION = 'weekly_mission';
 
     public function award(UserPublic $user, int $points, string $ruleKey, array $options = []): array
     {
@@ -253,7 +254,7 @@ class PointService
                 'idempotency_key' => $idempotencyKey ?: $this->fallbackKey('adjustment', $user),
                 'count_toward_cap' => false,
                 'expires_at' => null,
-                'note' => $options['title'] ?? null,
+                'note' => $options['note'] ?? $options['title'] ?? null,
             ]);
 
             $profile->decrement('total_points', $actual);
@@ -338,6 +339,7 @@ class PointService
             self::RULE_EVENT_CHECKIN => 'Hadir Event',
             self::RULE_SERVICE_ONTIME => 'Servis',
             self::RULE_PROFILE_COMPLETE => 'Profil',
+            self::RULE_WEEKLY_MISSION => 'Misi',
             default => 'Point',
         };
     }
@@ -350,6 +352,7 @@ class PointService
             self::RULE_EVENT_CHECKIN => 'Hadir event',
             self::RULE_SERVICE_ONTIME => 'Servis tepat waktu',
             self::RULE_PROFILE_COMPLETE => 'Lengkapi profil + tambah motor',
+            self::RULE_WEEKLY_MISSION => 'Misi mingguan',
             default => 'Point masuk',
         };
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\v1;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Models\DailyCheckin;
+use App\Services\Mission\WeeklyMissionService;
 use App\Services\PointService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -14,8 +15,10 @@ use Illuminate\Support\Facades\DB;
 
 class CheckinController extends Controller
 {
-    public function __construct(private readonly PointService $points)
-    {
+    public function __construct(
+        private readonly PointService $points,
+        private readonly WeeklyMissionService $weeklyMissions
+    ) {
     }
 
     public function status(): JsonResponse
@@ -73,6 +76,9 @@ class CheckinController extends Controller
 
             DB::commit();
 
+            // Misi "Check-in 3 hari" dicek setelah check-in hari ini tersimpan.
+            $this->weeklyMissions->awardIfEligible($user);
+
             $message = $result['awarded'] > 0
                 ? 'Check-in berhasil. +' . $result['awarded'] . ' Point.'
                 : 'Check-in tercatat, tetapi batas Point harian sudah tercapai.';
@@ -81,8 +87,8 @@ class CheckinController extends Controller
                 'checked_in' => true,
                 'points_awarded' => $result['awarded'],
                 'capped' => $result['capped'],
-                'balance' => $result['balance'],
-                'daily_used' => $result['daily_used'],
+                'balance' => $this->points->balance($user),
+                'daily_used' => $this->points->dailyUsed($user),
                 'daily_cap' => $result['daily_cap'],
                 'streak' => $this->streak($user->id),
             ]);
