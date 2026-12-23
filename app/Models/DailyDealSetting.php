@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
 
 class DailyDealSetting extends Model
 {
+    use CrudTrait;
+
     protected $fillable = [
         'display_limit',
         'updated_by',
