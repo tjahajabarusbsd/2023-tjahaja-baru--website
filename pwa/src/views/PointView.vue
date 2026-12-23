@@ -44,11 +44,25 @@ const points = computed(() => Number(user.value?.points || 0))
 const currentTier = computed(() => tierData.value?.current_tier || null)
 const tiers = computed(() => tierData.value?.tiers || [])
 const nextTier = computed(() => {
+  if (tierData.value?.next_tier) return tierData.value.next_tier
   if (!currentTier.value) return null
   const index = tiers.value.findIndex((tier) => tier.name === currentTier.value.name)
   return index >= 0 ? tiers.value[index + 1] || null : null
 })
 const progress = computed(() => Math.round(Number(currentTier.value?.progress || 0) * 100))
+const tierReviewAt = computed(() => tierData.value?.review_at || currentTier.value?.review_at || null)
+const pointsEarned12m = computed(() => Number(tierData.value?.points_earned_12m || 0))
+const transactions12m = computed(() => Number(tierData.value?.transactions_12m || 0))
+const ontimeServices12m = computed(() => Number(tierData.value?.ontime_services_12m || 0))
+const nextShortageText = computed(() => {
+  const shortages = nextTier.value?.shortages
+  if (!shortages) return ''
+  const parts = []
+  if (Number(shortages.points) > 0) parts.push(`${formatPoints(shortages.points)} Point`)
+  if (Number(shortages.transactions) > 0) parts.push(`${shortages.transactions} transaksi terverifikasi`)
+  if (Number(shortages.services) > 0) parts.push(`${shortages.services} servis tepat waktu`)
+  return parts.join(', ')
+})
 
 const tabs = [
   { label: 'Misi', icon: Flame },
@@ -231,6 +245,11 @@ onMounted(load)
         <div class="theta-progress-track"><i :style="{ width: `${progress}%` }"></i></div>
         <small v-if="nextTier">{{ progress }}% menuju {{ nextTier.name }}</small>
         <small v-else>Semua benefit level sudah terbuka</small>
+        <small v-if="tierReviewAt">Level dijamin s/d {{ formatDate(tierReviewAt) }}</small>
+        <small>
+          Point 12 bulan: {{ formatPoints(pointsEarned12m) }} · Transaksi terverifikasi: {{ transactions12m }}<template v-if="ontimeServices12m"> · Servis tepat waktu: {{ ontimeServices12m }}</template>
+        </small>
+        <small v-if="nextTier && nextShortageText" class="tier-shortage">Kurang: {{ nextShortageText }}</small>
       </div>
     </div>
 
@@ -617,6 +636,11 @@ onMounted(load)
   height: 100%;
   border-radius: 999px;
   background: #002E8A;
+}
+
+.theta-tier-progress .tier-shortage {
+  color: #b45309;
+  font-weight: 600;
 }
 
 .weekly-progress span {

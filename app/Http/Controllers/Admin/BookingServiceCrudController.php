@@ -371,6 +371,12 @@ class BookingServiceCrudController extends CrudController
                         } catch (\Throwable $e) {
                             Log::error('Gagal memberi Point servis tepat waktu booking_id=' . $booking->id . ': ' . $e->getMessage());
                         }
+
+                        try {
+                            app(\App\Services\Loyalty\LoyaltyLevelService::class)->evaluate($user);
+                        } catch (\Throwable $e) {
+                            Log::warning('Gagal mengevaluasi level setelah servis selesai booking_id=' . $booking->id . ': ' . $e->getMessage());
+                        }
                     }
 
                     if (!$user) {

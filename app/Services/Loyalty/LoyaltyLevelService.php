@@ -347,7 +347,8 @@ class LoyaltyLevelService
             return [];
         }
 
-        $title = 'Level ' . $tier['name'] . ' akan ditinjau ' . $stage . ' hari lagi';
+        $title = 'Level ' . $tier['name'] . ' akan ditinjau '
+            . ($daysLeft <= 0 ? 'hari ini' : $daysLeft . ' hari lagi');
         $description = 'Kurang ' . $this->shortageText($tier, $stats)
             . ' agar level ' . $tier['name'] . ' tetap terjaga pada '
             . $this->formatDate($state->review_at->toDateString()) . '.';
@@ -552,7 +553,17 @@ class LoyaltyLevelService
             $parts[] = $shortages['services'] . ' servis tepat waktu';
         }
 
-        return $parts === [] ? 'tidak ada' : implode(', ', $parts);
+        if ($parts === []) {
+            return 'tidak ada';
+        }
+
+        if (count($parts) === 1) {
+            return $parts[0];
+        }
+
+        $last = array_pop($parts);
+
+        return implode(', ', $parts) . ' dan ' . $last;
     }
 
     /**

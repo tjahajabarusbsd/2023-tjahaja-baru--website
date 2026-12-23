@@ -198,6 +198,15 @@ class QrScanController extends Controller
 
         DB::commit();
 
+        try {
+            app(\App\Services\Loyalty\LoyaltyLevelService::class)->evaluate($user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gagal mengevaluasi level setelah scan QR', [
+                'user_id' => $user->id,
+                'message' => $e->getMessage(),
+            ]);
+        }
+
         if ($quotaJustReachedToday) {
             event(new \App\Events\DailyQuotaReached($qrCode));
         }

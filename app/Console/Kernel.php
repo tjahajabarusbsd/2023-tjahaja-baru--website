@@ -55,6 +55,12 @@ class Kernel extends ConsoleKernel
             ->dailyAt('08:00')
             ->withoutOverlapping()
             ->onOneServer();
+
+        // Evaluasi jaminan level 12 bulan dan pengingat H-60/H-30.
+        $schedule->command('loyalty:review')
+            ->dailyAt('00:30')
+            ->withoutOverlapping()
+            ->onOneServer();
     }
 
     /**

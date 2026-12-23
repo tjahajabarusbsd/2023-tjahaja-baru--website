@@ -163,6 +163,10 @@ class StoreOrderService
         return DB::transaction(function () use ($order, $status, $catatanAdmin) {
             $payload = ['status' => $status, 'catatan_admin' => $catatanAdmin];
 
+            if ($status === 'completed') {
+                $payload['completed_at'] = now();
+            }
+
             if ($status === 'confirmed' && !$order->stok_dipotong) {
                 $this->deductStock($order);
                 $payload['stok_dipotong'] = true;
@@ -189,6 +193,17 @@ class StoreOrderService
                     }
                 } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::warning('Gagal memberi Point misi mingguan dari pesanan toko', [
+                        'order_id' => $order->id,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
+
+                try {
+                    if ($order->user) {
+                        app(\App\Services\Loyalty\LoyaltyLevelService::class)->evaluate($order->user);
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Gagal mengevaluasi level dari pesanan toko', [
                         'order_id' => $order->id,
                         'message' => $e->getMessage(),
                     ]);

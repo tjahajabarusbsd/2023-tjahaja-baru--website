@@ -5,6 +5,7 @@ namespace App\Services\Store;
 use App\Models\AccessoryOrder;
 use App\Models\ApparelOrder;
 use App\Models\Notification;
+use App\Services\Loyalty\LoyaltyLevelService;
 use App\Services\PointService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -28,13 +29,26 @@ class StoreOrderPointService
     {
     }
 
-    public function pointsFor(int $totalPrice): int
+    public function pointsFor(int $totalPrice, ?string $tierSlug = null): int
     {
         if ($totalPrice < self::MIN_PURCHASE_FOR_POINTS) {
             return 0;
         }
 
-        return intdiv($totalPrice, self::POINTS_PER_RUPIAH);
+        $base = intdiv($totalPrice, self::POINTS_PER_RUPIAH);
+
+        return (int) floor($base * $this->multiplierFor($tierSlug));
+    }
+
+    public function multiplierFor(?string $tierSlug): float
+    {
+        if (! $tierSlug) {
+            return 1.0;
+        }
+
+        $tier = collect(config('loyalty.tiers', []))->firstWhere('slug', $tierSlug);
+
+        return max(1.0, (float) ($tier['shop_multiplier'] ?? 1.0));
     }
 
     public function awardIfEligible(Model $order): bool
@@ -64,7 +78,20 @@ class StoreOrderPointService
                 return false;
             }
 
-            $poin = $this->pointsFor((int) $locked->total_price);
+            $tierSlug = null;
+            if ((int) $locked->total_price >= self::MIN_PURCHASE_FOR_POINTS) {
+                try {
+                    $tierSlug = app(LoyaltyLevelService::class)->evaluate($user)['state']->level_slug ?: null;
+                } catch (Throwable $e) {
+                    Log::warning('Gagal membaca level untuk multiplier Point toko', [
+                        'user_id' => $user->id,
+                        'order_id' => $locked->id,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            $poin = $this->pointsFor((int) $locked->total_price, $tierSlug);
 
             if ($poin <= 0) {
                 return false;

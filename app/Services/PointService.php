@@ -6,7 +6,9 @@ use App\Models\ActivityLog;
 use App\Models\PointTransaction;
 use App\Models\UserPublic;
 use App\Models\UserPublicProfile;
+use App\Services\Loyalty\LoyaltyLevelService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -110,7 +112,13 @@ class PointService
             return $this->result($awarded, $user, $capped, false, $transaction);
         };
 
-        return DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
+        $result = DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
+
+        if (($result['awarded'] ?? 0) > 0) {
+            $this->evaluateLevel($user);
+        }
+
+        return $result;
     }
 
     /**
@@ -343,7 +351,13 @@ class PointService
             return ['reversed' => $actual, 'duplicate' => false, 'balance' => $this->balance($user)];
         };
 
-        return DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
+        $result = DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
+
+        if (($result['reversed'] ?? 0) > 0) {
+            $this->evaluateLevel($user);
+        }
+
+        return $result;
     }
 
     public function balance(UserPublic $user): int
@@ -404,6 +418,18 @@ class PointService
             ->orderBy('id')
             ->lockForUpdate()
             ->get();
+    }
+
+    private function evaluateLevel(UserPublic $user): void
+    {
+        try {
+            app(LoyaltyLevelService::class)->evaluate($user);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengevaluasi level setelah mutasi Point', [
+                'user_id' => $user->id,
+                'message' => $e->getMessage(),
+            ]);
+        }
     }
 
     private function result(int $awarded, UserPublic $user, bool $capped, bool $duplicate, ?PointTransaction $transaction): array

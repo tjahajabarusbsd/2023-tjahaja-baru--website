@@ -164,6 +164,18 @@ class N8nWebhookClient
             'error' => $e->getMessage(),
           ]);
         }
+
+        try {
+          $bookingUser = \App\Models\UserPublic::find($booking->user_id);
+          if ($bookingUser) {
+            app(\App\Services\Loyalty\LoyaltyLevelService::class)->evaluate($bookingUser);
+          }
+        } catch (Throwable $e) {
+          $this->log()->warning('[N8N] Gagal mengevaluasi level setelah servis selesai', [
+            'booking_id' => $booking->id,
+            'error' => $e->getMessage(),
+          ]);
+        }
       }
 
       $this->log()->info('[N8N] Status booking berubah dari dpack', [
