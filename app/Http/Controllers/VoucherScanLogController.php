@@ -14,45 +14,81 @@ class VoucherScanLogController extends Controller
         $merchantId = $request->user()->merchant_id;
 
         // Ambil query builder
-        $query = VoucherScanLog::with(['rewardClaim.reward'])
+        $query = VoucherScanLog::with(['rewardClaim.reward', 'rewardClaim.userProfile.userPublic'])
             ->where('scanned_by_merchant_id', $merchantId)
             ->where('scan_mode', VoucherRedemptionService::MODE_CASHIER);
 
         // === Filter bulan ===
-        if ($request->has('month') && is_numeric($request->month)) {
-            $query->whereMonth('scan_time', $request->month);
+        if ($request->filled('month') && is_numeric($request->month)) {
+            $query->whereMonth('scan_time', (int) $request->month);
         }
 
         // === Filter tahun ===
-        if ($request->has('year') && is_numeric($request->year)) {
-            $query->whereYear('scan_time', $request->year);
+        if ($request->filled('year') && is_numeric($request->year)) {
+            $query->whereYear('scan_time', (int) $request->year);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('result_status', (string) $request->status);
         }
 
         // Urutkan terbaru
-        $logs = $query->orderBy('scan_time', 'desc')->get();
+        $query->orderByDesc('scan_time')->orderByDesc('id');
 
-        // Mapping data untuk frontend
-        $data = $logs->map(function ($log) {
+        $formatLog = function (VoucherScanLog $log) {
             return [
+                'id' => (string) $log->id,
                 'title' => optional(optional($log->rewardClaim)->reward)->title ?? '-',
-
+                'customer_name' => optional(optional(optional($log->rewardClaim)->userProfile)->userPublic)->name,
                 'date_time' => $log->scan_time
                     ? $log->scan_time->format('d M Y H:i')
                     : null,
-
-                'status' => match ($log->result_status) {
-                    'valid' => 'Valid',
-                    'expired' => 'Kadaluarsa',
-                    'invalid_merchant' => 'Merchant tidak sesuai',
-                    default => 'Tidak Valid'
-                }
+                'scan_time' => $log->scan_time?->toIso8601String(),
+                'result_status' => $log->result_status,
+                'status' => $this->statusLabel($log->result_status),
             ];
-        });
+        };
+
+        // Paginasi opt-in: tanpa page/per_page bentuk lama (array) tetap dipertahankan.
+        if ($request->has('page') || $request->has('per_page')) {
+            $perPage = (int) $request->input('per_page', 20);
+            $perPage = max(1, min(50, $perPage));
+
+            $paginator = $query->paginate($perPage);
+
+            return ApiResponse::success('Riwayat scan berhasil diambil', [
+                'items' => collect($paginator->items())->map($formatLog)->values()->all(),
+                'meta' => [
+                    'current_page' => $paginator->currentPage(),
+                    'last_page' => $paginator->lastPage(),
+                    'per_page' => $paginator->perPage(),
+                    'total' => $paginator->total(),
+                    'from' => $paginator->firstItem(),
+                    'to' => $paginator->lastItem(),
+                ],
+            ]);
+        }
+
+        $logs = $query->get();
 
         return ApiResponse::success(
             'Riwayat scan berhasil diambil',
-            $data
+            $logs->map($formatLog)->values()
         );
+    }
+
+    private function statusLabel(?string $status): string
+    {
+        return match ($status) {
+            'valid' => 'Valid',
+            'expired' => 'Kadaluarsa',
+            'invalid_merchant' => 'Merchant tidak sesuai',
+            'used' => 'Sudah terpakai',
+            'inactive' => 'Tidak aktif',
+            'not_found' => 'Tidak ditemukan',
+            'not_owner' => 'Bukan milik akun',
+            default => 'Tidak Valid',
+        };
     }
 
     public function store(Request $request, VoucherRedemptionService $service)

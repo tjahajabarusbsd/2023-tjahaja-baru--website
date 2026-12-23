@@ -68,7 +68,10 @@ Route::group([
 
         // Komunitas: verifikasi klub & penunjukan pengurus
         Route::crud('community-club', 'ClubCrudController');
+        // Status Fitur & QR Code scans lama hanya untuk admin/mobile_admin, bukan merchant_admin.
+        Route::crud('feature-status', 'FeatureStatusCrudController');
+        Route::crud('qr-scan-log', 'QrScanCrudController');
     });
-    Route::crud('qr-scan-log', 'QrScanCrudController');
-    Route::crud('feature-status', 'FeatureStatusCrudController');
+    // Dashboard merchant: log scan voucher (voucher_scan_logs), discoped di controller.
+    Route::crud('voucher-scan-log', 'VoucherScanCrudController');
 }); // this should be the absolute last line of this file

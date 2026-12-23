@@ -70,5 +70,6 @@ class Kernel extends HttpKernel
         'role_or_permission' => \Spatie\Permission\Middlewares\RoleOrPermissionMiddleware::class,
         'set.sales.cookie' => \App\Http\Middleware\SetSalesCookie::class,
         'feature' => \App\Http\Middleware\CheckFeatureActive::class,
+        'merchant.active' => \App\Http\Middleware\EnsureMerchantActive::class,
     ];
 }

@@ -110,8 +110,15 @@
         </ul>
     </li>
 @endcan
+@can('can_manage_menu_mobile')
 <li class="nav-item"><a class="nav-link" href="{{ backpack_url('qr-scan-log') }}"><i
             class="nav-icon la la-qrcode"></i>
         QR Code scans</a></li>
 <li class="nav-item"><a class="nav-link" href="{{ backpack_url('feature-status') }}"><i
             class="nav-icon la la-toggle-on"></i> Status Fitur</a></li>
+@endcan
+@if(backpack_user() && backpack_user()->hasAnyRole(['merchant_admin', 'admin']))
+<li class="nav-item"><a class="nav-link" href="{{ backpack_url('voucher-scan-log') }}"><i
+            class="nav-icon la la-clipboard-check"></i>
+        Voucher Scan Logs</a></li>
+@endif

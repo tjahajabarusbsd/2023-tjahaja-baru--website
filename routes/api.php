@@ -32,6 +32,8 @@ use App\Http\Controllers\Api\v1\DealerController;
 use App\Http\Controllers\Api\v1\EventController;
 use App\Http\Controllers\Api\v1\LoyaltyTierController;
 use App\Http\Controllers\Api\v1\MerchantController;
+use App\Http\Controllers\Api\v1\MerchantProfileController;
+use App\Http\Controllers\Api\v1\MerchantVoucherController;
 use App\Http\Controllers\Api\v1\MissionController;
 use App\Http\Controllers\Api\v1\MyMotorController;
 use App\Http\Controllers\Api\v1\NotificationController;
@@ -77,7 +79,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/products', [ProductController::class, 'index']);
         Route::get('/products/{id}', [ProductController::class, 'show']);
         Route::get('/merchants', [MerchantController::class, 'index']);
-        Route::get('/merchant/{id}', [MerchantController::class, 'show']);
+        Route::get('/merchant/{id}', [MerchantController::class, 'show'])->whereNumber('id');
         Route::get('/rewards', [RewardController::class, 'index']);
         Route::get('/reward/{id}', [RewardController::class, 'show']);
         Route::get('/events', [EventController::class, 'index']);
@@ -261,6 +263,14 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:user_merchant')->group(function () {
         Route::post('/auth/merchant-logout', [AuthController::class, 'merchantLogout']);
+    });
+
+    Route::middleware(['auth:user_merchant', 'merchant.active'])->group(function () {
+        // Portal merchant (PWA): profil, voucher berjalan, dan log scan milik merchant sendiri.
+        Route::get('/merchant/profile', [MerchantProfileController::class, 'show']);
+        Route::get('/merchant/vouchers', [MerchantVoucherController::class, 'index']);
+
+        // Log scan merchant = voucher_scan_logs (voucher hasil tukar Point dari rewards).
         Route::get('/voucher-scans', [VoucherScanLogController::class, 'index']);
         Route::post('/voucher-scans', [VoucherScanLogController::class, 'store']);
     });
