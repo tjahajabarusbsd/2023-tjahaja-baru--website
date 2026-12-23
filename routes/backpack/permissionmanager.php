@@ -17,5 +17,13 @@ Route::group([
 ], function () {
     Route::crud('permission', 'PermissionCrudController');
     Route::crud('role', 'RoleCrudController');
+});
+
+Route::group([
+    'namespace'  => 'App\Http\Controllers\Admin',
+    'prefix'     => config('backpack.base.route_prefix', 'admin'),
+    'middleware' => ['web', 'admin', 'can:can_manage_users'],
+], function () {
+    // Users CRUD lokal: tambah field merchant_id & phone_number untuk akun merchant.
     Route::crud('user', 'UserCrudController');
 });
