@@ -36,7 +36,8 @@ const pakaiCache = Boolean(session.token)
   && homeCache.userId === (session.user?.id ?? null)
 
 const user = ref(pakaiCache ? homeCache.user : null)
-const rewards = ref(pakaiCache && Array.isArray(homeCache.rewards) ? homeCache.rewards : [])
+const deals = ref(pakaiCache && Array.isArray(homeCache.deals) ? homeCache.deals : [])
+const selectedDeal = ref(null)
 const motors = ref(pakaiCache && Array.isArray(homeCache.motors) ? homeCache.motors : [])
 const motorIndex = ref(0)
 const tier = ref(pakaiCache ? homeCache.tier : '')
@@ -99,8 +100,8 @@ const quickActions = [
   { title: 'Voucher Saya', icon: Ticket, color: '#002E8A', bg: '#EEF2FB', path: 'voucher' },
 ]
 
-function rewardColor(reward) {
-  const name = (reward?.merchant_name || '').toLowerCase()
+function merchantColor(deal) {
+  const name = `${deal?.merchant?.title || ''} ${deal?.title || ''}`.toLowerCase()
   if (name.includes('kinol')) return '#C98B5A'
   if (name.includes('mart')) return '#3E8E6A'
   if (name.includes('hawker')) return '#C2553F'
@@ -111,6 +112,29 @@ function rewardColor(reward) {
 
 function initialOf(value) {
   return (value || 'θ').trim().charAt(0).toUpperCase()
+}
+
+function formatDealDate(value) {
+  if (!value) return ''
+  const [year, month, day] = String(value).slice(0, 10).split('-')
+  if (!year || !month || !day) return String(value)
+  return new Date(Number(year), Number(month) - 1, Number(day))
+    .toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function dealPeriod(deal) {
+  const start = formatDealDate(deal?.period?.start_date)
+  const end = formatDealDate(deal?.period?.end_date)
+  if (start && end) return `${start} – ${end}`
+  return start || end || ''
+}
+
+function openDeal(deal) {
+  selectedDeal.value = deal
+}
+
+function closeDeal() {
+  selectedDeal.value = null
 }
 
 function openQuick(path) {
@@ -181,10 +205,6 @@ function openAddMotor() {
   )
 }
 
-function openReward() {
-  router.push(loggedIn.value ? '/account/point' : { path: '/login', query: { redirect: '/account/point' } })
-}
-
 async function doCheckin() {
   if (!loggedIn.value) {
     router.push('/login')
@@ -223,7 +243,7 @@ function simpanCache() {
     checkin: { ...checkin.value },
     tier: tier.value,
     hasUnread: hasUnread.value,
-    rewards: rewards.value,
+    deals: deals.value,
   })
 }
 
@@ -231,9 +251,9 @@ async function load() {
   if (!pakaiCache) loading.value = true
   error.value = ''
 
-  // Reward publik dijalankan paralel dengan data user supaya muat pertama
+  // Deal harian publik dijalankan paralel dengan data user supaya muat pertama
   // tidak menunggu dua gelombang request.
-  const permintaan = [api('/rewards')]
+  const permintaan = [api('/daily-deals')]
 
   if (loggedIn.value) {
     permintaan.push(
@@ -245,13 +265,14 @@ async function load() {
     )
   }
 
-  const [rewardResult, userResult, motorResult, checkinResult, tierResult, unreadResult] =
+  const [dealResult, userResult, motorResult, checkinResult, tierResult, unreadResult] =
     await Promise.allSettled(permintaan)
 
-  if (rewardResult.status === 'fulfilled') {
-    rewards.value = Array.isArray(rewardResult.value.data) ? rewardResult.value.data : []
+  if (dealResult.status === 'fulfilled') {
+    const payload = dealResult.value.data
+    deals.value = Array.isArray(payload?.deals) ? payload.deals : []
   } else {
-    error.value = rewardResult.reason?.message || 'Katalog reward belum bisa dimuat.'
+    error.value = dealResult.reason?.message || 'Deal hari ini belum bisa dimuat.'
   }
 
   if (userResult?.status === 'fulfilled') user.value = userResult.value.data
@@ -440,21 +461,25 @@ onMounted(load)
           <h2>Deal hari ini</h2>
           <span>berganti tiap hari</span>
         </div>
-        <div v-if="rewards.length" class="theta-deal-row">
+        <div v-if="deals.length" class="theta-deal-row">
           <button
-            v-for="reward in rewards.slice(0, 6)"
-            :key="reward.id"
+            v-for="deal in deals"
+            :key="deal.id"
             class="theta-deal-card"
             type="button"
-            @click="openReward(reward)"
+            @click="openDeal(deal)"
           >
-            <div class="theta-deal-cover" :style="{ background: rewardColor(reward) }">
-              <span>{{ initialOf(reward.merchant_name) }}</span>
+            <div class="theta-deal-cover" :style="{ background: merchantColor(deal) }">
+              <img v-if="deal.image_url" :src="deal.image_url" :alt="deal.title" loading="lazy" />
+              <span v-else>{{ initialOf(deal.merchant?.title || deal.title) }}</span>
             </div>
             <div class="theta-deal-copy">
-              <small>{{ reward.merchant_name || 'THETA' }}</small>
-              <strong>{{ reward.title }}</strong>
-              <span><Gift :size="12" /> {{ Number(reward.points_required || 0).toLocaleString('id-ID') }} Point</span>
+              <small>
+                {{ deal.merchant?.title || 'THETA' }}
+                <em v-if="deal.audience === 'khusus_silver'" class="theta-deal-badge">Khusus Silver</em>
+              </small>
+              <strong>{{ deal.title }}</strong>
+              <span><Gift :size="12" /> {{ deal.discount_text || 'Deal spesial' }}</span>
             </div>
           </button>
         </div>
@@ -465,5 +490,126 @@ onMounted(load)
         </div>
       </section>
     </div>
+
+    <div v-if="selectedDeal" class="deal-sheet-backdrop" @click.self="closeDeal">
+      <section class="deal-sheet" role="dialog" aria-modal="true" :aria-label="selectedDeal.title">
+        <header class="deal-sheet-head">
+          <div>
+            <small>{{ selectedDeal.merchant?.title || 'THETA' }}</small>
+            <h3>{{ selectedDeal.title }}</h3>
+          </div>
+          <button type="button" class="deal-sheet-close" aria-label="Tutup" @click="closeDeal">×</button>
+        </header>
+        <span v-if="selectedDeal.audience === 'khusus_silver'" class="theta-deal-badge">Khusus Silver ke atas</span>
+        <strong v-if="selectedDeal.discount_text" class="deal-sheet-discount">{{ selectedDeal.discount_text }}</strong>
+        <p v-if="selectedDeal.description">{{ selectedDeal.description }}</p>
+        <small v-if="dealPeriod(selectedDeal)" class="deal-sheet-period">Periode: {{ dealPeriod(selectedDeal) }}</small>
+        <div v-if="selectedDeal.terms" class="deal-sheet-terms">
+          <strong>Syarat &amp; ketentuan</strong>
+          <p>{{ selectedDeal.terms }}</p>
+        </div>
+        <button type="button" class="deal-sheet-done" @click="closeDeal">Tutup</button>
+      </section>
+    </div>
   </AppShell>
 </template>
+
+<style scoped>
+.theta-deal-cover {
+  overflow: hidden;
+}
+.theta-deal-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.theta-deal-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #EEF2FB;
+  color: #002E8A;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+}
+.deal-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.48);
+}
+.deal-sheet {
+  width: min(100%, 460px);
+  max-height: 82vh;
+  overflow-y: auto;
+  border-radius: 20px 20px 0 0;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 18px 18px 24px;
+  box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.18);
+}
+.deal-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.deal-sheet-head small {
+  color: #64748b;
+  font-weight: 600;
+}
+.deal-sheet-head h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+.deal-sheet-close {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 26px;
+  line-height: 1;
+  padding: 0 4px;
+}
+.deal-sheet-discount {
+  display: block;
+  margin-top: 12px;
+  color: #002E8A;
+  font-size: 16px;
+}
+.deal-sheet p {
+  margin: 8px 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.deal-sheet-period {
+  display: block;
+  margin-top: 6px;
+  color: #64748b;
+}
+.deal-sheet-terms {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.deal-sheet-terms strong {
+  font-size: 13px;
+}
+.deal-sheet-done {
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #002E8A;
+  color: #ffffff;
+  font-weight: 700;
+}
+</style>

@@ -78,6 +78,10 @@
             Merchants</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('reward') }}"><i class="nav-icon la la-gift"></i>
                                         Rewards</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal') }}"><i class="nav-icon la la-tags"></i>
+            Deal Harian</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal-setting') }}"><i class="nav-icon la la-sliders-h"></i>
+            Pengaturan Deal</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('event') }}"><i class="nav-icon la la-calendar-alt"></i>
             Events</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('event-checkin') }}"><i

@@ -56,6 +56,8 @@ Route::group([
         Route::crud('order-motor', 'OrderMotorCrudController');
         Route::crud('merchant', 'MerchantCrudController');
         Route::crud('reward', 'RewardCrudController');
+        Route::crud('daily-deal', 'DailyDealCrudController');
+        Route::crud('daily-deal-setting', 'DailyDealSettingCrudController');
         Route::crud('qrcode', 'QrcodeCrudController');
 
         // Kuliner: katalog tempat/menu + antrean moderasi ulasan berstruk

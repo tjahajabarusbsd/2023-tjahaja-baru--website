@@ -13,7 +13,7 @@ export const homeCache = reactive({
   checkin: null,
   tier: '',
   hasUnread: false,
-  rewards: null,
+  deals: null,
   updatedAt: 0,
 })
 
@@ -29,7 +29,7 @@ export function resetHomeCache() {
     checkin: null,
     tier: '',
     hasUnread: false,
-    rewards: null,
+    deals: null,
     updatedAt: 0,
   })
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\v1\OrderMotorController;
+use App\Http\Controllers\Api\v1\DailyDealController;
 use App\Http\Controllers\Api\v1\ActivityController;
 use App\Http\Controllers\Api\v1\AccessoryController;
 use App\Http\Controllers\Api\v1\ApparelController;
@@ -83,6 +84,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/events/{id}', [EventController::class, 'show']);
         Route::get('/dealers', [DealerController::class, 'index']);
         Route::get('/promos/banner', [PromoController::class, 'index']);
+
+        // Deal harian: umum untuk semua, khusus Silver untuk user Silver ke atas.
+        Route::get('/daily-deals', [DailyDealController::class, 'index']);
 
         // Motor bekas (mokas) dari database penjualan -- URL tanpa parameter
         Route::get('/mokas', [MokasController::class, 'index']);
