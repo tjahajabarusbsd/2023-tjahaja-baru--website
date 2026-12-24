@@ -12,6 +12,7 @@ use App\Models\ClubReview;
 use App\Models\UserPublic;
 use App\Services\Community\ClubRegistrationService;
 use App\Services\Community\CommunityService;
+use App\Services\Community\MotorFocusGate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,6 +31,7 @@ class ClubController extends Controller
     public function __construct(
         private CommunityService $service,
         private ClubRegistrationService $registration,
+        private MotorFocusGate $focusGate,
     ) {
     }
 
@@ -253,6 +255,7 @@ class ClubController extends Controller
     private function formatCard(Club $club, ?UserPublic $user): array
     {
         $membership = $this->service->membership($club, $user);
+        $focusGate = $this->focusGate->eligibility($club, $user);
 
         return [
             'id' => $club->id,
@@ -278,6 +281,20 @@ class ClubController extends Controller
             'my_status' => $membership->status ?? null,
             'btn_label' => $membership ? $membership->buttonLabel() : 'Gabung',
             'btn_state' => $membership ? $membership->buttonState() : 'join',
+            // Gate fokus motor (hanya klub fokus tertentu). `my_focus_ok` null = tamu.
+            'focus_rule_text' => $focusGate['rule_text'],
+            'focus_gate_message' => $focusGate['message'],
+            'focus_gate_hint' => $focusGate['hint'] ?? null,
+            'my_focus_ok' => $focusGate['ok'],
+            'my_motors' => collect($focusGate['motors'])
+                ->map(fn (array $motor) => [
+                    'nama_model' => $motor['nama_model'],
+                    'focus_label' => $motor['focus_label'],
+                    'category_label' => $motor['category_label'],
+                    'cocok' => (bool) ($motor['cocok'] ?? false),
+                ])
+                ->values()
+                ->all(),
             'can_manage' => $this->service->canManage($club, $user),
             'is_creator' => $user && (int) $club->created_by === (int) $user->id,
         ];

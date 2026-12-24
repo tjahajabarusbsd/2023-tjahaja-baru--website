@@ -9,6 +9,7 @@ use App\Models\Club;
 use App\Models\UserPublic;
 use App\Services\Community\ClubMembershipService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Keanggotaan klub — endpoint tulis (T4).
@@ -49,7 +50,12 @@ class ClubMembershipController extends Controller
             return ApiResponse::error('Permintaanmu masih ditinjau admin.', 409);
         }
 
-        $member = $this->membership->join($user, $club);
+        try {
+            $member = $this->membership->join($user, $club);
+        } catch (ValidationException $exception) {
+            return ApiResponse::error($exception->validator->errors()->first(), 422);
+        }
+
         $club->refresh();
 
         $isActive = $member->status === 'active';

@@ -296,6 +296,7 @@ Semua aturan di bawah ditegakkan di server; teks prototipe hanya copy di klien.
 3. Anggota `active` tidak bisa mendaftar lagi (409 `Kamu sudah anggota klub ini.`); `pending` tidak bisa dobel (409 `Permintaanmu masih ditinjau admin.`).
 4. Bukti transfer **tidak wajib di server** untuk iuran klub (dibayar berkala, bukan per pendaftaran) — panel bukti di sheet hanya dirender untuk acara berbiaya. Iuran bulanan ditagih manual oleh pengurus di luar sistem (dicatat di §9 sebagai batasan).
 5. Pengurus boleh mengeluarkan anggota (`status='left'`); ulasan lama tetap ada.
+6. **Gate fokus motor (disetujui 24 Des 2026):** klub dengan `focus` selain `semua` hanya bisa diikuti pengguna yang punya minimal satu motor `verified` dengan `nama_model` sekategori dengan fokus klub. Kategori diturunkan dari `nama_model` memakai `Category::matchCategoryByModelName()` + `config('community.focus_category_map')` (`daily` = `matic`); model di luar keyword mapping dianggap tidak cocok. Belum punya motor terverifikasi / beda kategori / kategori belum dikenali → 422 dengan pesan spesifik (lihat `MotorFocusGate`). Gate berlaku di `ClubMembershipService::join()`; pembuat klub, pengurus yang ditunjuk admin, dan anggota lama saat fokus klub diubah tidak terdampak.
 
 ### 5.3 Acara (touring/event)
 1. Pembuat wajib admin (`ketua|sekretaris|bendahara`) dengan `club_members.status='active'` pada klub yang dipilih **dan** klub `verified`; selain itu 403.

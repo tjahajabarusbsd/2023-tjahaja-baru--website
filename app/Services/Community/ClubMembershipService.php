@@ -8,6 +8,7 @@ use App\Models\ClubMember;
 use App\Models\Notification;
 use App\Models\UserPublic;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Keanggotaan klub: gabung, setujui, tolak, dan penunjukan pengurus.
@@ -19,12 +20,24 @@ use Illuminate\Support\Facades\DB;
  */
 class ClubMembershipService
 {
-    public function __construct(private CommunityService $community)
-    {
+    public function __construct(
+        private CommunityService $community,
+        private MotorFocusGate $focusGate,
+    ) {
     }
 
     public function join(UserPublic $user, Club $club): ClubMember
     {
+        // Gate fokus motor: klub dengan fokus tertentu hanya untuk pengguna
+        // yang sudah punya motor terverifikasi sekategori (lihat MotorFocusGate).
+        $eligibility = $this->focusGate->eligibility($club, $user);
+
+        if ($eligibility['ok'] === false) {
+            throw ValidationException::withMessages([
+                'focus' => $eligibility['message'],
+            ]);
+        }
+
         $needsApproval = $club->membership_mode === 'approval' || (int) $club->fee_monthly > 0;
         $status = $needsApproval ? 'pending' : ClubMember::STATUS_ACTIVE;
 

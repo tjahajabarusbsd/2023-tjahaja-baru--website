@@ -1343,3 +1343,79 @@
 .kom-status-badge {
     white-space: nowrap;
 }
+
+/* ---------- Gate fokus motor (gabung klub) ---------- */
+
+.kom-gate {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 14px;
+    background: #eef2fb;
+}
+
+.kom-gate-rule {
+    margin: 0;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.kom-gate-text {
+    margin: 0;
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.kom-gate-motors {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.kom-gate-motors li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--text);
+    font-size: 12px;
+}
+
+.kom-gate-cat {
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.kom-gate-cat.is-ok {
+    color: var(--success);
+    font-weight: 600;
+}
+
+.kom-gate-btn {
+    margin-top: 4px;
+}
+
+.kom-gate-hint {
+    margin: 0;
+    color: #8a4b0b;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.kom-gate-note {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #eef2fb;
+    color: var(--navy);
+    font-size: 12px;
+    line-height: 1.5;
+}

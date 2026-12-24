@@ -20,6 +20,15 @@ const loggedIn = computed(() => Boolean(session.token))
 const clubId = computed(() => route.params.id)
 const subtitle = computed(() => (club.value ? club.value.meta_text : ''))
 
+// Gate fokus motor: tampilkan alasan bila motor terverifikasi pengguna belum
+// cocok — hanya saat tombol masih `Gabung` (anggota/pengunggu tidak terdampak).
+const focusBlocked = computed(() => Boolean(
+  club.value
+  && club.value.focus_rule_text
+  && club.value.my_focus_ok === false
+  && club.value.btn_state === 'join',
+))
+
 async function load() {
   if (!clubId.value) return
 
@@ -169,6 +178,8 @@ function onJoined(data) {
           {{ club.btn_label }}
         </button>
       </div>
+
+      <p v-if="focusBlocked" class="kom-gate-note">{{ club.focus_gate_message }}</p>
 
       <!-- Tombol "Tulis ulasan" menyusul di T9. -->
 

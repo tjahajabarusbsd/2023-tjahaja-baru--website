@@ -28,6 +28,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Fokus klub -> kategori katalog motor
+    |--------------------------------------------------------------------------
+    | `nomor_rangkas` tidak menyimpan kategori; kategori diturunkan dari
+    | `nama_model` lewat config/motor_category.php (kategori katalog:
+    | Maxi, Classy, Matic, Sport, Moped). Slug fokus klub `daily` sama dengan
+    | kategori katalog `matic`. Dipakai gate gabung klub (MotorFocusGate).
+    */
+    'focus_category_map' => [
+        'maxi' => 'maxi',
+        'classy' => 'classy',
+        'sport' => 'sport',
+        'daily' => 'matic',
+        'moped' => 'moped',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Mode keanggotaan
     |--------------------------------------------------------------------------
     */
