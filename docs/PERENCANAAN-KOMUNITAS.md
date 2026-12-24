@@ -7,6 +7,8 @@ Status: **belum ada implementasi.** Tab Komunitas di PWA masih `ComingSoonView` 
 
 Cara membaca dokumen ini: §1–§3 keputusan produk & tahapan, §4–§8 rancangan teknis, §10 kriteria penerimaan, §11 keputusan (sebagian sudah Anda setujui, sisanya rekomendasi saya).
 
+> **Rencana tahap yang belum dikerjakan (T8.1, T9 ulasan, T10 perubahan admin, T11 opsional)** ada di dokumen terpisah: `docs/PERENCANAAN-KOMUNITAS-LANJUTAN.md`.
+
 ---
 
 ## 1. Apa yang diminta prototipe

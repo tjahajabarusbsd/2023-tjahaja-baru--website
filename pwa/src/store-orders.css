@@ -8,12 +8,16 @@
 
 .order-list {
   display: grid;
+  /* Tanpa minmax(0, 1fr) kolom grid mengikuti min-content kartu (nama
+     nowrap + chip status) sehingga kartu melebar keluar layar di 360–452px. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
 .order-card {
   display: flex;
   width: 100%;
+  min-width: 0;
   gap: 12px;
   align-items: center;
   padding: 12px;
@@ -60,14 +64,17 @@
 
 .order-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px;
-  justify-content: space-between;
+  gap: 4px 8px;
 }
 
 .order-name {
   min-width: 0;
-  flex: 1;
+  max-width: 100%;
+  /* Basis auto: nama memakai lebar alaminya; bila chip status tidak muat
+     lagi di baris yang sama, chip turun ke baris berikutnya (rata kanan). */
+  flex: 1 1 auto;
   overflow: hidden;
   color: var(--text);
   font-size: 13px;
@@ -77,6 +84,7 @@
 
 .order-status {
   flex: 0 0 auto;
+  margin-left: auto;
   padding: 3px 8px;
   border-radius: 999px;
   font-size: 10px;
