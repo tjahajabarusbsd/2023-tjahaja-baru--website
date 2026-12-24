@@ -69,9 +69,9 @@ async function handleLogout() {
     <p v-if="loading" class="alert alert-warning">Memeriksa voucher...</p>
     <p v-if="error" class="alert">{{ error }}</p>
 
-    <div v-if="result" class="result-card mrs-result">
-      <div class="mrs-result-head">
-        <div class="mrs-result-icon" :class="{ invalid: !isValid }">
+    <div v-if="result" class="result-card scan-result">
+      <div class="scan-result-head">
+        <div class="scan-result-icon" :class="{ 'is-invalid': !isValid }">
           <Check v-if="isValid" :size="20" :stroke-width="2.5" />
           <X v-else :size="20" :stroke-width="2.5" />
         </div>
@@ -81,22 +81,24 @@ async function handleLogout() {
         </div>
       </div>
 
-      <ul class="mrs-result-list">
+      <ul class="scan-result-list">
         <li><span>Voucher</span><strong>{{ result.voucher_name || '-' }}</strong></li>
         <li><span>Konsumen</span><strong>{{ result.user_name || '-' }}</strong></li>
         <li><span>Merchant</span><strong>{{ result.merchant_name || '-' }}</strong></li>
         <li><span>Kedaluwarsa</span><strong>{{ result.expired_at || '-' }}</strong></li>
-        <li><span>Kode</span><strong class="mrs-code">{{ result.voucher_code || '-' }}</strong></li>
+        <li><span>Kode</span><strong class="is-code">{{ result.voucher_code || '-' }}</strong></li>
       </ul>
 
-      <button class="mrs-scan-again" type="button" @click="scanAgain">
-        <ScanLine :size="16" /> Scan Lagi
-      </button>
+      <div class="scan-result-actions">
+        <button class="scan-again" type="button" @click="scanAgain">
+          <ScanLine :size="16" /> Scan Lagi
+        </button>
+      </div>
     </div>
 
     <template v-else>
       <QrScannerPanel ref="scanner" @scan="handleScan" />
-      <p class="mrs-note">
+      <p class="scan-note">
         Voucher hanya sah untuk merchant yang sedang login. Kamu juga bisa memasukkan kode voucher secara manual di atas.
       </p>
     </template>
@@ -113,101 +115,5 @@ async function handleLogout() {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
-}
-
-.mrs-result {
-  padding: 16px;
-  border-radius: 18px;
-}
-
-.mrs-result-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.mrs-result-icon {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--success-soft, #e7f6ee);
-  color: var(--success, #15803d);
-}
-
-.mrs-result-icon.invalid {
-  background: var(--danger-soft, #fdecec);
-  color: var(--danger, #b91c1c);
-}
-
-.mrs-result-head h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.mrs-result-head p {
-  margin: 3px 0 0;
-  color: var(--muted, #64748b);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.mrs-result-list {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.mrs-result-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line, #e2e8f0);
-  font-size: 12px;
-}
-
-.mrs-result-list li:last-child {
-  border-bottom: 0;
-}
-
-.mrs-result-list span {
-  color: var(--muted, #64748b);
-}
-
-.mrs-result-list strong {
-  text-align: right;
-  font-weight: 600;
-}
-
-.mrs-code {
-  word-break: break-all;
-}
-
-.mrs-scan-again {
-  display: inline-flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 14px;
-  padding: 11px;
-  border: 1px solid var(--line, #e2e8f0);
-  border-radius: 12px;
-  background: #ffffff;
-  color: var(--navy, #002E8A);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.mrs-note {
-  margin: 12px 0 0;
-  color: var(--muted, #64748b);
-  font-size: 11px;
-  line-height: 1.5;
 }
 </style>

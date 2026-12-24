@@ -1,0 +1,121 @@
+/* Hasil scan & catatan kaki — dipakai bersama oleh ConsumerScan (Scan QR)
+   dan MerchantScanView (QR Scan) supaya tampilan keduanya sama. */
+
+.scan-result {
+    padding: 16px;
+    border-radius: 18px;
+}
+
+.scan-result-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.scan-result-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--success-soft, #e7f6ee);
+    color: var(--success, #15803d);
+}
+
+.scan-result-icon.is-invalid {
+    background: var(--danger-soft, #fdecec);
+    color: var(--danger, #b91c1c);
+}
+
+.scan-result-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.scan-result-head p {
+    margin: 3px 0 0;
+    color: var(--muted, #64748b);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.scan-result-list {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.scan-result-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line, #e2e8f0);
+    font-size: 12px;
+}
+
+.scan-result-list li:last-child {
+    border-bottom: 0;
+}
+
+.scan-result-list span {
+    color: var(--muted, #64748b);
+}
+
+.scan-result-list strong {
+    text-align: right;
+    font-weight: 600;
+}
+
+.scan-result-list .is-code {
+    word-break: break-all;
+}
+
+.scan-result-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.scan-again,
+.scan-link {
+    display: inline-flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.scan-again {
+    border: 1px solid var(--line, #e2e8f0);
+    background: #ffffff;
+    color: var(--navy, #002E8A);
+}
+
+.scan-link {
+    border: 0;
+    background: var(--navy, #002E8A);
+    color: #ffffff;
+}
+
+.scan-note {
+    margin: 12px 0 0;
+    color: var(--muted, #64748b);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.scan-mode-tabs {
+    margin-bottom: 14px;
+}
