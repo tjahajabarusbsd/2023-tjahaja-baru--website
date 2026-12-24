@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Home, QrCode, ScanLine, Users, Utensils } from 'lucide-vue-next'
+import { Home, QrCode, ScanLine, Ticket, Users, Utensils } from 'lucide-vue-next'
 import ThetaPageHeader from './ThetaPageHeader.vue'
 import MotorIcon from './MotorIcon.vue'
 
@@ -21,9 +21,9 @@ const route = useRoute()
 const navItems = computed(() =>
   props.role === 'cashier'
     ? [
-        { to: '/cashier', label: 'Kasir', icon: Home },
-        { to: '/cashier/scan', label: 'Scan', icon: QrCode, center: true },
-        { to: '/cashier/history', label: 'Riwayat', icon: ScanLine },
+        { to: '/merchant', label: 'Voucher', icon: Ticket },
+        { to: '/merchant/scan', label: 'QR Scan', icon: QrCode, center: true },
+        { to: '/merchant/logs', label: 'Log Scan', icon: ScanLine },
       ]
     : [
         { to: '/', label: 'Beranda', icon: Home },
@@ -36,6 +36,9 @@ const navItems = computed(() =>
 
 function isActive(item) {
   if (item.to === '/') return route.path === '/'
+  if (item.to === '/merchant') {
+    return route.path === '/merchant' || route.path === '/merchant/vouchers'
+  }
   return route.path === item.to || route.path.startsWith(`${item.to}/`)
 }
 </script>

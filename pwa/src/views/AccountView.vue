@@ -93,7 +93,7 @@ onMounted(load)
         </div>
         <div class="account-login-actions">
           <RouterLink class="theta-primary-button" to="/login">Masuk Konsumen</RouterLink>
-          <RouterLink class="theta-outline-button" to="/login?role=cashier">Masuk Kasir</RouterLink>
+          <RouterLink class="theta-outline-button" to="/login?role=merchant">Masuk Merchant</RouterLink>
         </div>
       </template>
 
@@ -178,16 +178,21 @@ onMounted(load)
 
         <template v-else>
           <section class="account-menu-section">
-            <h2>KASIR</h2>
+            <h2>MERCHANT</h2>
             <div class="account-menu-card">
-              <RouterLink class="account-menu-item" to="/cashier/scan">
-                <span class="account-menu-icon blue"><ScanLine :size="20" /></span>
-                <span>Scan Voucher</span>
+              <RouterLink class="account-menu-item" to="/merchant">
+                <span class="account-menu-icon blue"><Ticket :size="20" /></span>
+                <span>Voucher Berjalan</span>
                 <ChevronRight :size="18" />
               </RouterLink>
-              <RouterLink class="account-menu-item" to="/cashier/history">
+              <RouterLink class="account-menu-item" to="/merchant/scan">
+                <span class="account-menu-icon blue"><ScanLine :size="20" /></span>
+                <span>QR Scan</span>
+                <ChevronRight :size="18" />
+              </RouterLink>
+              <RouterLink class="account-menu-item" to="/merchant/logs">
                 <span class="account-menu-icon neutral"><History :size="20" /></span>
-                <span>Riwayat Scan</span>
+                <span>Log Scan</span>
                 <ChevronRight :size="18" />
               </RouterLink>
             </div>

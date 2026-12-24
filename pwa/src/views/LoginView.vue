@@ -16,7 +16,7 @@ const error = ref('')
 const showPassword = ref(false)
 
 onMounted(() => {
-  if (route.query.role === 'cashier') role.value = 'cashier'
+  if (route.query.role === 'cashier' || route.query.role === 'merchant') role.value = 'cashier'
 })
 
 function switchRole(nextRole) {
@@ -46,7 +46,7 @@ async function submit() {
   try {
     if (role.value === 'cashier') {
       await loginCashier(phone.value.trim(), password.value)
-      await router.replace(route.query.redirect || '/cashier')
+      await router.replace(route.query.redirect || '/merchant')
     } else {
       await loginConsumer(phone.value.trim(), password.value)
       await router.replace(route.query.redirect || '/')
@@ -90,18 +90,18 @@ async function submit() {
             :aria-selected="role === 'cashier'"
             @click="switchRole('cashier')"
           >
-            Kasir
+            Merchant
           </button>
         </div>
 
         <p class="theta-login-note">
           {{ role === 'cashier'
-            ? 'Gunakan akun kasir yang sudah terhubung ke merchant.'
+            ? 'Gunakan akun merchant yang sudah terhubung ke merchant.'
             : 'Gunakan nomor HP dan password akun THETA kamu.' }}
         </p>
 
         <label class="theta-field">
-          <span>{{ role === 'cashier' ? 'Email / Nomor HP kasir' : 'Nomor HP' }}</span>
+          <span>{{ role === 'cashier' ? 'Email / Nomor HP merchant' : 'Nomor HP' }}</span>
           <div class="theta-field-row">
             <Phone :size="18" :stroke-width="1.9" />
             <input
@@ -109,7 +109,7 @@ async function submit() {
               :type="role === 'cashier' ? 'text' : 'tel'"
               :inputmode="role === 'cashier' ? 'text' : 'tel'"
               :autocomplete="role === 'cashier' ? 'username' : 'tel'"
-              :placeholder="role === 'cashier' ? 'email atau nomor HP kasir' : 'Nomor HP aktif'"
+              :placeholder="role === 'cashier' ? 'email atau nomor HP merchant' : 'Nomor HP aktif'"
             />
           </div>
         </label>

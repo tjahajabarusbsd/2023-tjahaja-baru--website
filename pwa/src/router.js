@@ -10,9 +10,9 @@ import LoginView from './views/LoginView.vue'
 import ConsumerHome from './views/ConsumerHome.vue'
 import ConsumerScan from './views/ConsumerScan.vue'
 import VouchersView from './views/VouchersView.vue'
-import CashierHome from './views/CashierHome.vue'
-import CashierScan from './views/CashierScan.vue'
-import CashierHistory from './views/CashierHistory.vue'
+import MerchantVouchersView from './views/MerchantVouchersView.vue'
+import MerchantScanView from './views/MerchantScanView.vue'
+import MerchantLogsView from './views/MerchantLogsView.vue'
 import AccountView from './views/AccountView.vue'
 import ComingSoonView from './views/ComingSoonView.vue'
 import CommunityView from './views/CommunityView.vue'
@@ -106,9 +106,12 @@ const router = createRouter({
     { path: '/account/settings/phone', name: 'account-change-phone', component: ChangePhoneView, meta: { role: 'consumer' } },
     { path: '/account/settings/phone/otp', name: 'account-change-phone-otp', component: PhoneOtpView, meta: { role: 'consumer' } },
     { path: '/account/help', name: 'account-help', component: HelpView, meta: { role: 'consumer' } },
-    { path: '/cashier', name: 'cashier-home', component: CashierHome, meta: { role: 'cashier' } },
-    { path: '/cashier/scan', name: 'cashier-scan', component: CashierScan, meta: { role: 'cashier' } },
-    { path: '/cashier/history', name: 'cashier-history', component: CashierHistory, meta: { role: 'cashier' } },
+    { path: '/merchant', name: 'merchant-vouchers', component: MerchantVouchersView, alias: ['/merchant/vouchers'], meta: { role: 'cashier' } },
+    { path: '/merchant/scan', name: 'merchant-scan', component: MerchantScanView, meta: { role: 'cashier' } },
+    { path: '/merchant/logs', name: 'merchant-logs', component: MerchantLogsView, meta: { role: 'cashier' } },
+    { path: '/cashier', redirect: '/merchant' },
+    { path: '/cashier/scan', redirect: '/merchant/scan' },
+    { path: '/cashier/history', redirect: '/merchant/logs' },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
@@ -134,13 +137,13 @@ router.beforeEach((to) => {
 
   if (to.meta.role) {
     if (!loggedIn) return { name: 'login', query: { redirect: to.fullPath } }
-    if (to.meta.role !== role) return { path: role === 'cashier' ? '/cashier' : '/' }
+    if (to.meta.role !== role) return { path: role === 'cashier' ? '/merchant' : '/' }
   }
 
-  if (to.name === 'home' && role === 'cashier') return { path: '/cashier' }
+  if (to.name === 'home' && role === 'cashier') return { path: '/merchant' }
 
   if (to.name === 'login' && loggedIn) {
-    return { path: role === 'cashier' ? '/cashier' : '/' }
+    return { path: role === 'cashier' ? '/merchant' : '/' }
   }
 
   return true
