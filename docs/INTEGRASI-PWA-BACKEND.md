@@ -179,8 +179,9 @@ Alur SKY:
 
 | Endpoint | Metode | Auth | Dipakai di | Keterangan |
 |---|---|---|---|---|
-| `/qr/scan` | POST | `user_public` | `ConsumerScan` | Body `qr_code`; kamera dan input manual. |
-| `/qr/redeem` | POST | `user_public` | belum dipakai | Endpoint input manual tersedia di backend; PWA saat ini mengirim input manual ke `/qr/scan`. |
+| `/qr/scan` | POST | `user_public` | `ConsumerScan` (dulu) | Body `qr_code`; kamera dan input manual. Masih tersedia; PWA kini memakai `/qr/consumer-scan`. |
+| `/qr/consumer-scan` | POST | `user_public` | `ConsumerScan` | Body `code`; satu pintu scan konsumen tanpa tab mode. Server mengenali jenis kode: prefix `EVT-` / `qrcodes.kode` → alur QR promo/check-in event (sama dengan `/qr/scan`, termasuk cek fitur `qr_scan`), `reward_claims.kode_voucher` → penukaran voucher milik sendiri (`VoucherRedemptionService` mode `consumer_self`, `data.type = "voucher"`), selain itu 404 `QR atau kode tidak dikenali`. |
+| `/qr/redeem` | POST | `user_public` | belum dipakai | Endpoint input manual tersedia di backend; PWA kini mengirim input manual ke `/qr/consumer-scan`. |
 | `/qr-scan-logs/{id}` | GET | `user_public` | belum dipakai | Detail log scan. |
 
 QR event dengan prefix `EVT-` ditangani backend melalui `EventCheckinService` pada endpoint `/qr/scan`.
@@ -193,7 +194,7 @@ Check-in QR event resmi mencatat kehadiran sekaligus memberi **100 Point** (`con
 |---|---|---|---|---|
 | `/reward-claims` | GET | `user_public` | `VouchersView` | Daftar voucher aktif/terpakai/kedaluwarsa. |
 | `/reward/{id}/claim` | POST | `user_public` | `PointView` | Tukar Point menjadi voucher. |
-| `/vouchers/redeem` | POST | `user_public` | `ConsumerScan` (mode Voucher) | Body `kode_voucher`; penukaran voucher milik sendiri selama `VOUCHER_SELF_REDEEM_ENABLED=true`. Response sama dengan `/voucher-scans` (`is_valid`, `voucher_name`, `merchant_name`, `user_name`, `expired_at`, `voucher_code`). Saat flag dimatikan menjawab 403. |
+| `/vouchers/redeem` | POST | `user_public` | belum dipakai (digantikan `/qr/consumer-scan`) | Body `kode_voucher`; penukaran voucher milik sendiri selama `VOUCHER_SELF_REDEEM_ENABLED=true`. Response sama dengan `/voucher-scans` (`is_valid`, `voucher_name`, `merchant_name`, `user_name`, `expired_at`, `voucher_code`). Saat flag dimatikan menjawab 403. |
 | `/rewards` | GET | Publik | `PointView` | Katalog reward yang bisa ditukar. |
 | `/activity` | GET | `user_public` | `PointView` | Riwayat transaksi Point. Dengan `page`/`per_page` mengembalikan `data.items` + `data.meta` (`current_page`, `last_page`, `per_page`, `total`, `from`, `to`); default 10, maks 50; tanpa parameter tetap array. |
 | `/missions` | GET | `user_public` | `PointView` (tab Misi) | `missions`: misi sekali "Lengkapi profil + tambah motor" (`steps[].done`, `completed`, `rewarded`). `weekly`: 3 misi mingguan (`key`, `title`, `description`, `target`, `progress`, `done`, `points`, `rewarded`), periode Senin–Minggu WIB. Keduanya otomatis memberi Point bila syarat terpenuhi. |
@@ -236,7 +237,7 @@ Scan konsumen dan scan kasir memakai `VoucherRedemptionService` yang sama. Log `
 
 | Endpoint | Keterangan |
 |---|---|
-| `/app-config` | Konfigurasi aplikasi/feature flag; PWA membaca `voucher_self_redeem` untuk menampilkan mode Tukar Voucher. |
+| `/app-config` | Konfigurasi aplikasi/feature flag; PWA membaca `voucher_self_redeem` untuk catatan tukar voucher sendiri di `VouchersView` dan `ConsumerScan` (penukaran sendiri kini lewat scan tunggal `/qr/consumer-scan`). |
 | `/onboarding` | Data onboarding. |
 | `/promos/banner` | Banner promo. Saat ini section ini juga dinonaktifkan di aplikasi Android. |
 | `/events`, `/events/{id}` | Event dan detail event. Section event diganti Deal Hari Ini di Android. |
@@ -462,8 +463,8 @@ Admin Backpack: **Komunitas → Klub & Verifikasi** (`admin/community-club`, gru
 | Komunitas — kelola pendaftar acara | `POST /community/manage/clubs/{id}/participants/{participant}/approve\|reject`, `GET /community/manage/clubs/{id}/requests` (kini `type: member\|activity`) |
 | Komunitas — bukti transfer (signed) | `GET /community/proof/{participant}?expires=…&signature=…` (dibuka dari `proof_url` di Kelola) |
 | Komunitas — acara saya (peserta, ubah, batal) | `GET /community/activities/{id}/manage`, `PUT /community/activities/{id}`, `POST /community/activities/{id}/cancel` (pembuat acara saja) |
-| Scan konsumen | `/qr/scan` |
-| Tukar voucher (sementara, milik sendiri) | `/vouchers/redeem` |
+| Scan konsumen (QR promo, event, voucher dalam satu scan) | `/qr/consumer-scan` |
+| Tukar voucher (sementara, milik sendiri) | `/qr/consumer-scan` (endpoint lama `/vouchers/redeem` tetap ada) |
 | Panel kasir | `/voucher-scans` |
 | Riwayat kasir | `/voucher-scans` |
 
@@ -473,7 +474,7 @@ Admin Backpack: **Komunitas → Klub & Verifikasi** (`admin/community-club`, gru
 - PWA tidak memakai Firebase/FCM; notifikasi hanya in-app.
 - PWA tidak menyimpan cache API; service worker hanya cache shell dan aset.
 - Kamera browser membutuhkan HTTPS atau `localhost`/`127.0.0.1`.
-- Manual input scan PWA saat ini memakai `/qr/scan`; backend juga menyediakan `/qr/redeem` untuk mode manual.
+- Manual input scan PWA saat ini memakai `/qr/consumer-scan` (satu pintu: QR promo, event, dan voucher); backend juga menyediakan `/qr/scan`, `/qr/redeem`, dan `/vouchers/redeem` untuk kompatibilitas.
 - Data motor difilter seperti Android: prioritaskan `approved`/`verified`, fallback `pending`.
 - Nama, nomor HP, tier, dan foto akun diambil dari `/account/profile` dengan fallback `/user`.
 

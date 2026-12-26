@@ -77,7 +77,7 @@
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('merchant') }}"><i class='nav-icon la la-store'></i>
             Merchants</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('reward') }}"><i class="nav-icon la la-gift"></i>
-            Rewards</a></li>
+            Reward Tukar Poin</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal') }}"><i
                 class="nav-icon la la-tags"></i>
             Deal Harian</a></li>

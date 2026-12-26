@@ -25,6 +25,7 @@ class Reward extends Model
         'masa_berlaku_selesai',
         'aktif',
         'type',
+        'kind',
         'deskripsi',
         'terms_conditions',
     ];
@@ -32,6 +33,19 @@ class Reward extends Model
     protected $casts = [
         'masa_berlaku_selesai' => 'datetime',
     ];
+
+    const KIND_HADIAH = 'hadiah';
+    const KIND_DISKON = 'diskon';
+
+    public const KINDS = [
+        self::KIND_HADIAH => 'Hadiah Langsung',
+        self::KIND_DISKON => 'Diskon',
+    ];
+
+    public function isDiscount()
+    {
+        return $this->kind === self::KIND_DISKON;
+    }
 
     const TYPE_VOUCHER = 'voucher';
     const TYPE_PHYSICAL = 'physical';
@@ -48,8 +62,8 @@ class Reward extends Model
     }
 
     public const TYPES = [
-        'public' => 'Voucher Publik',
-        'loyalty' => 'Voucher Loyalty',
+        'public' => 'Voucher Publik (ditukar sendiri oleh konsumen)',
+        'loyalty' => 'Voucher Loyalty (otomatis saat naik level)',
     ];
 
     public const DISCOUNT_TYPES = [

@@ -29,7 +29,7 @@ class RewardCrudController extends CrudController
     {
         CRUD::setModel(\App\Models\Reward::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/reward');
-        CRUD::setEntityNameStrings('reward', 'rewards');
+        CRUD::setEntityNameStrings('reward tukar poin', 'reward tukar poin');
     }
 
     /**
@@ -43,10 +43,11 @@ class RewardCrudController extends CrudController
         CRUD::column('title')->label('Nama Reward');
         CRUD::column('merchant_id')->type('relationship')->label('Merchant');
         CRUD::column('type')->type('select_from_array')->options(Reward::TYPES)->label('Jenis Reward');
-        CRUD::column('point')->label('Poin');
+        CRUD::column('kind')->type('select_from_array')->options(Reward::KINDS)->label('Tipe Reward');
+        CRUD::column('point')->label('Total Poin untuk Ditukar');
         CRUD::column('quantity')->label('Kuantitas');
-        // CRUD::column('masa_berlaku_mulai');
-        // CRUD::column('masa_berlaku_selesai');
+        CRUD::column('masa_berlaku_mulai')->type('date')->label('Masa Berlaku Mulai');
+        CRUD::column('masa_berlaku_selesai')->type('date')->label('Masa Berlaku Selesai');
 
         /**
          * Columns can be defined using the fluent syntax or array syntax:
@@ -70,22 +71,64 @@ class RewardCrudController extends CrudController
             ->type('select_from_array')
             ->options(Reward::TYPES)
             ->label('Jenis Reward')
+            ->hint('Voucher Publik: tampil di katalog Tukar Point dan ditukar sendiri oleh konsumen. Voucher Loyalty: diterbitkan otomatis saat konsumen naik level.')
+            ->allows_null(false);
+        CRUD::field('kind')
+            ->type('select_from_array')
+            ->options(Reward::KINDS)
+            ->label('Tipe Reward')
+            ->hint('Hadiah Langsung: item/hadiah yang langsung diterima (mis. kopi susu). Diskon: potongan harga yang dihitung kasir saat voucher ditukarkan.')
             ->allows_null(false);
         CRUD::field('title')->type('text')->label('Nama Reward');
         CRUD::field('image')->type('image')->upload(true);
-        CRUD::field('point')->type('number')->label('Poin Reward');
+        CRUD::field('point')->type('number')->label('Total Poin untuk Ditukar');
         CRUD::field('quantity')->type('number')->label('Kuantitas Reward');
         CRUD::field('discount_type')
             ->type('select_from_array')
             ->options(Reward::DISCOUNT_TYPES)
-            ->label('Jenis Diskon')
-            ->allows_null(false);
-        CRUD::field('discount_value')->type('number')->label('Nilai Diskon');
-        CRUD::field('masa_berlaku_mulai')->type('date');
-        CRUD::field('masa_berlaku_selesai')->type('date');
-        CRUD::field('deskripsi')->type('textarea');
+            ->label('Jenis Diskon');
+        CRUD::field('discount_value')
+            ->type('number')
+            ->label('Nilai Diskon')
+            ->hint('Jika jenis diskon Nominal, isi angka tanpa titik. Contoh: 25000');
+        CRUD::field('masa_berlaku_mulai')->type('date')->label('Masa Berlaku Mulai');
+        CRUD::field('masa_berlaku_selesai')->type('date')->label('Masa Berlaku Selesai');
+        CRUD::field('deskripsi')->type('textarea')->label('Deskripsi');
         CRUD::field('terms_conditions')->type('textarea')->label('Syarat & Ketentuan');
         CRUD::field('aktif')->type('checkbox')->label('Aktif?')->default(true);
+
+        $toggleScript = <<<'HTML'
+<script>
+(function () {
+  function applyRewardKind() {
+    var kind = document.querySelector('select[name="kind"]');
+    if (!kind) return;
+    var isDiskon = kind.value === 'diskon';
+    ['discount_type', 'discount_value'].forEach(function (name) {
+      var field = document.querySelector('[name="' + name + '"]');
+      if (!field) return;
+      var group = field.closest('.form-group');
+      if (group) group.style.display = isDiskon ? '' : 'none';
+    });
+  }
+  document.addEventListener('change', function (event) {
+    if (event.target && event.target.name === 'kind') applyRewardKind();
+  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyRewardKind);
+  } else {
+    applyRewardKind();
+  }
+})();
+</script>
+HTML;
+
+        CRUD::addField([
+            'name' => 'reward_kind_script',
+            'type' => 'custom_html',
+            'value' => $toggleScript,
+            'wrapper' => false,
+        ]);
 
         /**
          * Fields can be defined using the fluent syntax or array syntax:
