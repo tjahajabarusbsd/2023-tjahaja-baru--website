@@ -81,7 +81,9 @@ class Reward extends Model
         parent::boot();
 
         static::deleting(function ($obj) {
-            Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->image));
+            if ($obj->image) {
+                Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->image));
+            }
         });
     }
 

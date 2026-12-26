@@ -94,9 +94,11 @@ class Group extends Model
         parent::boot();
 
         static::deleting(function ($obj) {
-            Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->image));
-            Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->banner));
-            Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->logo));
+            foreach (['image', 'banner', 'logo'] as $column) {
+                if ($obj->{$column}) {
+                    Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->{$column}));
+                }
+            }
         });
     }
 

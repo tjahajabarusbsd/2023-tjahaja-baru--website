@@ -49,8 +49,11 @@ class Merchant extends Model
         parent::boot();
 
         static::deleting(function ($obj) {
-            Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->image));
-            Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->thumbnail));
+            foreach (['image', 'thumbnail'] as $column) {
+                if ($obj->{$column}) {
+                    Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->{$column}));
+                }
+            }
         });
     }
 

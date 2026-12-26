@@ -41,7 +41,9 @@ class UserPublicProfile extends Model
         parent::boot();
 
         static::deleting(function ($obj) {
-            Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->foto_profil));
+            if ($obj->foto_profil) {
+                Storage::disk('uploads')->delete(Str::replaceFirst('uploads/', '', $obj->foto_profil));
+            }
         });
     }
 
