@@ -35,9 +35,11 @@ const amountLabel = computed(() => formatRupiah(amount.value))
 const tenorLabel = computed(() => `${tenor.value} bulan`)
 
 const statusLabels = {
-  submitted: 'Diproses',
+  submitted: 'Diajukan',
   contacted: 'Dihubungi',
+  surveyed: 'Survei Jaminan',
   approved: 'Disetujui',
+  disbursed: 'Dicairkan',
   rejected: 'Ditolak',
 }
 
@@ -55,6 +57,38 @@ function formatDate(value) {
 
 function statusLabel(value) {
   return statusLabels[value] || 'Diproses'
+}
+
+function applicationStatusLabel(application) {
+  return application?.status_label || statusLabel(application?.status)
+}
+
+function statusTone(status) {
+  if (status === 'rejected') return 'is-rejected'
+  if (status === 'approved' || status === 'disbursed') return 'is-approved'
+  return ''
+}
+
+function stepsOf(application) {
+  if (Array.isArray(application?.steps) && application.steps.length) return application.steps
+  const order = ['submitted', 'contacted', 'surveyed', 'approved', 'disbursed']
+  const step = Math.max(1, Number(application?.progress_step || order.indexOf(application?.status) + 1 || 1))
+  return order.map((key, index) => ({
+    key,
+    label: statusLabels[key],
+    done: index + 1 <= step,
+    active: application?.status !== 'rejected' && index + 1 === step,
+  }))
+}
+
+function statusNote(application) {
+  const status = application?.status
+  if (status === 'contacted') return 'Petugas PT BPR Tjahaja Baru sudah menghubungi Anda. Siapkan BPKB untuk jadwal survei jaminan.'
+  if (status === 'surveyed') return 'Survei jaminan selesai. Menunggu keputusan kredit dari PT BPR Tjahaja Baru.'
+  if (status === 'approved') return 'Pengajuan disetujui. Petugas PT BPR Tjahaja Baru akan mengatur pencairan dana.'
+  if (status === 'disbursed') return 'Dana tunai sudah dicairkan.'
+  if (status === 'rejected') return 'Pengajuan tidak dapat disetujui. Hubungi petugas PT BPR Tjahaja Baru untuk informasi lebih lanjut.'
+  return 'Pengajuan Anda sedang ditinjau. Petugas PT BPR Tjahaja Baru akan menghubungi Anda untuk survei jaminan.'
 }
 
 function openApply() {
@@ -94,6 +128,7 @@ async function submitApplication() {
     showApply.value = false
     agree.value = false
     tab.value = 'status'
+    await loadApplications()
   } catch (err) {
     error.value = err?.message || 'Pengajuan gagal dikirim. Coba lagi nanti.'
   } finally {
@@ -194,17 +229,24 @@ onMounted(loadApplications)
               <small>{{ application.application_no }}</small>
               <strong>{{ formatRupiah(application.amount) }} · {{ application.tenor }} bulan</strong>
             </div>
-            <span class="dana-status-badge">{{ statusLabel(application.status) }}</span>
+            <span class="dana-status-badge" :class="statusTone(application.status)">{{ applicationStatusLabel(application) }}</span>
           </div>
           <div class="dana-status-meta">
             <span>Angsuran {{ formatRupiah(application.monthly_installment) }}/bulan</span>
             <span>Jaminan BPKB {{ application.collateral_type === 'mobil' ? 'mobil' : 'motor' }}</span>
             <span>Diajukan {{ formatDate(application.submitted_at || application.created_at) }}</span>
           </div>
-          <div class="dana-status-steps">
-            <span class="done"></span><span></span><span></span><span></span><span></span>
+          <div class="dana-status-steps" aria-hidden="true">
+            <span
+              v-for="step in stepsOf(application)"
+              :key="step.key"
+              :class="{ done: step.done, active: step.active, rejected: application.status === 'rejected' && step.done }"
+            ></span>
           </div>
-          <p class="dana-status-note">Petugas PT BPR Tjahaja Baru akan menghubungi Anda untuk survei jaminan.</p>
+          <p class="dana-status-note">{{ statusNote(application) }}</p>
+          <p v-if="application.notes" class="dana-status-note dana-status-notes">
+            Catatan petugas: {{ application.notes }}
+          </p>
         </article>
       </div>
 
@@ -276,3 +318,28 @@ onMounted(loadApplications)
     </div>
   </AppShell>
 </template>
+
+<style scoped>
+.dana-status-badge.is-rejected {
+  background: #fdecec;
+  color: #b91c1c;
+}
+
+.dana-status-badge.is-approved {
+  background: #e7f6ee;
+  color: #15803d;
+}
+
+.dana-status-steps span.active {
+  background: var(--navy, #002E8A);
+}
+
+.dana-status-steps span.rejected {
+  background: #b91c1c;
+}
+
+.dana-status-notes {
+  color: #334155;
+  font-weight: 600;
+}
+</style>

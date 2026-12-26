@@ -72,6 +72,13 @@ Route::group([
         Route::crud('feature-status', 'FeatureStatusCrudController');
         // Route::crud('qr-scan-log', 'QrScanCrudController');
     });
+    // Pengajuan Kredit Dana Tunai BPR (dari PWA): status + catatan petugas.
+    Route::group([
+        'middleware' => ['can:can_manage_menu_bpr'],
+    ], function () {
+        Route::crud('bpr-application', 'BprApplicationCrudController');
+    });
+
     // Dashboard merchant: log scan voucher (voucher_scan_logs), discoped di controller.
     Route::crud('voucher-scan-log', 'VoucherScanCrudController');
 }); // this should be the absolute last line of this file

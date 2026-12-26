@@ -248,9 +248,11 @@ Scan konsumen dan scan kasir memakai `VoucherRedemptionService` yang sama. Log `
 | Endpoint | Metode | Auth | Dipakai di | Keterangan |
 |---|---|---|---|---|
 | `/bpr/applications` | POST | `user_public` | `DanaTunaiView` | `amount` (Rp 1–25 juta), `tenor` (3–36 bulan), `collateral_type` (`motor`/`mobil`), `agree`. Nomor pengajuan `KDT{ym}{0001}`. |
-| `/bpr/applications/mine` | GET | `user_public` | `DanaTunaiView` | Riwayat pengajuan milik user beserta status dan angsuran. |
+| `/bpr/applications/mine` | GET | `user_public` | `DanaTunaiView` | Riwayat pengajuan milik user beserta status dan angsuran, plus `status_label`, `progress_step`, `steps[]` (`key`, `label`, `done`, `active` untuk bar step), `is_rejected`, `notes` (catatan petugas), `status_updated_at`. |
 
-Migrasi baru: `2026_12_08_100000_create_bpr_credit_applications_table`. Jalankan `php artisan migrate --force` di server live sebelum tombol ajukan dipakai.
+Migrasi baru: `2026_12_08_100000_create_bpr_credit_applications_table` dan `2026_12_26_110000_add_progress_to_bpr_credit_applications_table` (`progress_step`, `status_updated_at`). Jalankan `php artisan migrate --force` di server live sebelum tombol ajukan dipakai.
+
+Alur status pengajuan (dikelola admin lewat menu **Dana Tunai → Pengajuan Dana Tunai**, CRUD `admin/bpr-application`, permission `can_manage_menu_bpr`, role `bpr_admin`): `submitted` (Diajukan) → `contacted` (Dihubungi) → `surveyed` (Survei Jaminan) → `approved` (Disetujui) → `disbursed` (Dicairkan), dengan `rejected` (Ditolak) bisa dipilih sebelum disetujui. Semua transisi lewat `App\Services\Bpr\BprApplicationService::updateStatus()` — transisi ilegal ditolak dengan pesan Indonesia, `progress_step` & `status_updated_at` diisi, `handled_by` = admin yang mengubah, dan pengguna menerima Notification kategori `Dana Tunai` (+ FCM bila ada token). Catatan petugas (`notes`) tampil di kartu status PWA. Role `bpr_admin` + permission dibuat oleh `php artisan db:seed --class=BprRoleSeeder` (idempoten; role `admin` juga diberi permission).
 
 Rumus simulasi mengikuti draft: angsuran = `round((amount / tenor + amount * 0.20 / 12) / 100) * 100`, admin = `Rp 150.000 × ceil(tenor / 12)`.
 
@@ -424,7 +426,7 @@ Admin Backpack: **Komunitas → Klub & Verifikasi** (`admin/community-club`, gru
 | Detail Motor | `/products/{id}` |
 | Form Pemesanan Motor | `/products/order` |
 | Simulasi Kredit | `/credit-simulation/tenors`, `/credit-simulation/variants/{id}`, `/credit-simulation/calculate` |
-| Dana Tunai / BPR | `/bpr/applications`, `/bpr/applications/mine` |
+| Dana Tunai / BPR | `/bpr/applications`, `/bpr/applications/mine` (kelola status: admin menu **Dana Tunai → Pengajuan Dana Tunai**, `admin/bpr-application`) |
 | Aksesoris | `/accessories`, `/accessories/motor-context` |
 | Detail Aksesoris | `/accessories/{id}` |
 | Pesan Aksesoris | `/accessories/{id}/order` |

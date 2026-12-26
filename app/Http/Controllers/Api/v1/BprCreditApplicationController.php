@@ -70,6 +70,12 @@ class BprCreditApplicationController extends Controller
                 'admin_fee' => (float) $application->admin_fee,
                 'collateral_type' => $application->collateral_type,
                 'status' => $application->status,
+                'status_label' => $application->statusLabel(),
+                'progress_step' => (int) $application->progress_step,
+                'steps' => $application->stepsProgress(),
+                'is_rejected' => $application->status === 'rejected',
+                'notes' => $application->notes,
+                'status_updated_at' => $application->status_updated_at?->toIso8601String(),
                 'submitted_at' => $application->submitted_at?->toIso8601String(),
                 'created_at' => $application->created_at?->toIso8601String(),
             ]);

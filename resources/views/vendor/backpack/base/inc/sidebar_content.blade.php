@@ -124,6 +124,16 @@
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('feature-status') }}"><i
                 class="nav-icon la la-toggle-on"></i> Status Fitur</a></li>
 @endcan
+@can('can_manage_menu_bpr')
+    <li class="nav-item nav-dropdown">
+        <a class="nav-link nav-dropdown-toggle" href="#"><i class="nav-icon las la-hand-holding-usd"></i> Dana Tunai</a>
+        <ul class="nav-dropdown-items">
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('bpr-application') }}"><i
+                        class="nav-icon las la-file-invoice-dollar"></i>
+                    Pengajuan Dana Tunai</a></li>
+        </ul>
+    </li>
+@endcan
 @if (backpack_user() && backpack_user()->hasAnyRole(['merchant_admin', 'admin']))
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('voucher-scan-log') }}"><i
                 class="nav-icon la la-clipboard-check"></i>
