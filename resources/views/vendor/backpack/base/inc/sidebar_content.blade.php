@@ -77,27 +77,33 @@
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('merchant') }}"><i class='nav-icon la la-store'></i>
             Merchants</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('reward') }}"><i class="nav-icon la la-gift"></i>
-                                        Rewards</a></li>
-    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal') }}"><i class="nav-icon la la-tags"></i>
+            Rewards</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal') }}"><i
+                class="nav-icon la la-tags"></i>
             Deal Harian</a></li>
-    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal-setting') }}"><i class="nav-icon la la-sliders-h"></i>
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal-setting') }}"><i
+                class="nav-icon la la-sliders-h"></i>
             Pengaturan Deal</a></li>
-    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('event') }}"><i class="nav-icon la la-calendar-alt"></i>
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('event') }}"><i
+                class="nav-icon la la-calendar-alt"></i>
             Events</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('event-checkin') }}"><i
                 class="nav-icon las la-user-check"></i>
             Peserta Event</a></li>
-    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('qrcode') }}"><i class="nav-icon la la-qrcode"></i>
-            QR Codes</a></li>
+    {{-- <li class="nav-item"><a class="nav-link" href="{{ backpack_url('qrcode') }}"><i class="nav-icon la la-qrcode"></i>
+            QR Codes</a></li> --}}
 
     <li class="nav-item nav-dropdown">
         <a class="nav-link nav-dropdown-toggle" href="#"><i class="nav-icon las la-utensils"></i> Kuliner</a>
         <ul class="nav-dropdown-items">
-            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('culinary-place') }}"><i class="nav-icon las la-store"></i>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('culinary-place') }}"><i
+                        class="nav-icon las la-store"></i>
                     Tempat Makan</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('culinary-menu') }}"><i class="nav-icon las la-book-open"></i>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('culinary-menu') }}"><i
+                        class="nav-icon las la-book-open"></i>
                     Menu</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('culinary-review') }}"><i class="nav-icon las la-star"></i>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('culinary-review') }}"><i
+                        class="nav-icon las la-star"></i>
                     Ulasan &amp; Moderasi</a></li>
         </ul>
     </li>
@@ -105,20 +111,21 @@
     <li class="nav-item nav-dropdown">
         <a class="nav-link nav-dropdown-toggle" href="#"><i class="nav-icon las la-users"></i> Komunitas</a>
         <ul class="nav-dropdown-items">
-            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('community-club') }}"><i class="nav-icon las la-flag"></i>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('community-club') }}"><i
+                        class="nav-icon las la-flag"></i>
                     Klub &amp; Verifikasi</a></li>
         </ul>
     </li>
 @endcan
 @can('can_manage_menu_mobile')
-<li class="nav-item"><a class="nav-link" href="{{ backpack_url('qr-scan-log') }}"><i
+    {{-- <li class="nav-item"><a class="nav-link" href="{{ backpack_url('qr-scan-log') }}"><i
             class="nav-icon la la-qrcode"></i>
-        QR Code scans</a></li>
-<li class="nav-item"><a class="nav-link" href="{{ backpack_url('feature-status') }}"><i
-            class="nav-icon la la-toggle-on"></i> Status Fitur</a></li>
+        QR Code scans</a></li> --}}
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('feature-status') }}"><i
+                class="nav-icon la la-toggle-on"></i> Status Fitur</a></li>
 @endcan
-@if(backpack_user() && backpack_user()->hasAnyRole(['merchant_admin', 'admin']))
-<li class="nav-item"><a class="nav-link" href="{{ backpack_url('voucher-scan-log') }}"><i
-            class="nav-icon la la-clipboard-check"></i>
-        Voucher Scan Logs</a></li>
+@if (backpack_user() && backpack_user()->hasAnyRole(['merchant_admin', 'admin']))
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('voucher-scan-log') }}"><i
+                class="nav-icon la la-clipboard-check"></i>
+            Voucher Scan Logs</a></li>
 @endif

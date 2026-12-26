@@ -58,7 +58,7 @@ Route::group([
         Route::crud('reward', 'RewardCrudController');
         Route::crud('daily-deal', 'DailyDealCrudController');
         Route::crud('daily-deal-setting', 'DailyDealSettingCrudController');
-        Route::crud('qrcode', 'QrcodeCrudController');
+        // Route::crud('qrcode', 'QrcodeCrudController');
 
         // Kuliner: katalog tempat/menu + antrean moderasi ulasan berstruk
         Route::crud('culinary-place', 'CulinaryPlaceCrudController');
@@ -70,7 +70,7 @@ Route::group([
         Route::crud('community-club', 'ClubCrudController');
         // Status Fitur & QR Code scans lama hanya untuk admin/mobile_admin, bukan merchant_admin.
         Route::crud('feature-status', 'FeatureStatusCrudController');
-        Route::crud('qr-scan-log', 'QrScanCrudController');
+        // Route::crud('qr-scan-log', 'QrScanCrudController');
     });
     // Dashboard merchant: log scan voucher (voucher_scan_logs), discoped di controller.
     Route::crud('voucher-scan-log', 'VoucherScanCrudController');
