@@ -103,7 +103,7 @@ onMounted(() => {
     <p v-if="error" class="alert">{{ error }}</p>
 
     <p v-if="selfRedeemEnabled" class="voucher-self-note">
-      Belum ada akun kasir? Buka <RouterLink :to="{ path: '/consumer/scan', query: { mode: 'voucher' } }">Scan → Tukar Voucher</RouterLink>
+      Belum ada akun kasir? Buka <RouterLink to="/consumer/scan">Scan QR</RouterLink>
       untuk menukarkan voucher milikmu sendiri.
     </p>
 

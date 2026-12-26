@@ -19,12 +19,12 @@ class QrScanController extends Controller
 {
     public function scan(QrScanRequest $request)
     {
-        return $this->processQr($request, 'scan');
+        return $this->processQr($request->qr_code, 'scan');
     }
 
     public function manualInput(QrScanRequest $request)
     {
-        return $this->processQr($request, 'manual');
+        return $this->processQr($request->qr_code, 'manual');
     }
 
     private function getValidQr($kode)
@@ -227,13 +227,13 @@ class QrScanController extends Controller
         ]);
     }
 
-    public function processQr(QrScanRequest $request, $type)
+    public function processQr(string $code, $type = 'scan')
     {
         // QR event (prefix EVT-) ditangani terpisah dari QR promo
-        if (EventCheckinService::isEventCode($request->qr_code)) {
+        if (EventCheckinService::isEventCode($code)) {
             try {
                 $data = app(EventCheckinService::class)
-                    ->checkin(Auth::user(), $request->qr_code);
+                    ->checkin(Auth::user(), $code);
 
                 if (($data['points_awarded'] ?? 0) > 0) {
                     $message = 'Check-in event berhasil. +' . $data['points_awarded'] . ' Point.';
@@ -256,7 +256,7 @@ class QrScanController extends Controller
 
         try {
             $user = Auth::user();
-            $qrCode = $this->getValidQr($request->qr_code);
+            $qrCode = $this->getValidQr($code);
 
             if ($qrCode->tipe_qr === Qrcode::TIPE_LINK) {
                 return $this->handleLink($qrCode, $user);

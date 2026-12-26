@@ -1,32 +1,25 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, nextTick, ref } from 'vue'
 import { Check, ScanLine, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import QrScannerPanel from '../components/QrScannerPanel.vue'
 import { api } from '../lib/api'
-import { isVoucherSelfRedeemEnabled } from '../lib/appConfig'
 
-const route = useRoute()
 const scanner = ref(null)
 const loading = ref(false)
 const error = ref('')
 const result = ref(null)
-const voucherResult = ref(null)
-const voucherMessage = ref('')
-const mode = ref('promo')
-const selfRedeemEnabled = ref(false)
 
-const subtitle = computed(() => (
-  mode.value === 'voucher'
-    ? 'Tukar voucher THETA dengan QR voucher atau 10 karakter kode.'
-    : 'Pindai QR promo atau check-in event THETA.'
-))
+const isVoucher = computed(() => result.value?.type === 'voucher')
+const voucherValid = computed(() => isVoucher.value && result.value?.is_valid === true)
 
 const resultTitle = computed(() => {
   if (!result.value) return ''
   if (result.value.type === 'event_checkin') return 'Check-in event berhasil'
   if (result.value.type === 'link') return 'QR berisi tautan'
+  if (result.value.type === 'voucher') {
+    return voucherValid.value ? 'Voucher berhasil ditukar' : 'Voucher tidak valid'
+  }
   return 'Scan berhasil'
 })
 
@@ -38,28 +31,20 @@ const resultDescription = computed(() => {
       : 'Kehadiran kamu sudah tercatat.'
   }
   if (result.value.type === 'link') return 'Buka tautan di bawah untuk melanjutkan.'
+  if (result.value.type === 'voucher') {
+    return result.value.message
+      || (voucherValid.value ? 'Voucher sudah ditandai terpakai.' : 'Periksa kembali voucher konsumen.')
+  }
   return `QR ${result.value.nama_qrcode || 'merchant'} berhasil diproses.`
 })
-
-const voucherValid = computed(() => voucherResult.value?.is_valid === true)
 
 async function submitCode(code) {
   const trimmed = String(code || '').trim()
   if (!trimmed) return
 
-  if (mode.value === 'voucher') {
-    const response = await api('/vouchers/redeem', {
-      method: 'POST',
-      body: { kode_voucher: trimmed },
-    })
-    voucherResult.value = response.data
-    voucherMessage.value = response.message || ''
-    return
-  }
-
-  const response = await api('/qr/scan', {
+  const response = await api('/qr/consumer-scan', {
     method: 'POST',
-    body: { qr_code: trimmed },
+    body: { code: trimmed },
   })
   result.value = response.data
 }
@@ -69,13 +54,11 @@ async function handleScan(code) {
   loading.value = true
   error.value = ''
   result.value = null
-  voucherResult.value = null
-  voucherMessage.value = ''
 
   try {
     await submitCode(code)
   } catch (err) {
-    error.value = err?.message || (mode.value === 'voucher' ? 'Voucher tidak bisa diproses.' : 'QR tidak bisa diproses.')
+    error.value = err?.message || 'QR atau kode tidak bisa diproses.'
   } finally {
     loading.value = false
   }
@@ -83,61 +66,23 @@ async function handleScan(code) {
 
 async function scanAgain() {
   result.value = null
-  voucherResult.value = null
-  voucherMessage.value = ''
   error.value = ''
   await nextTick()
   scanner.value?.start()
 }
-
-async function setMode(next) {
-  if (mode.value === next) return
-  mode.value = next
-  result.value = null
-  voucherResult.value = null
-  voucherMessage.value = ''
-  error.value = ''
-  await nextTick()
-  scanner.value?.stop()
-}
-
-onMounted(async () => {
-  selfRedeemEnabled.value = await isVoucherSelfRedeemEnabled()
-  if (selfRedeemEnabled.value && String(route.query.mode || '') === 'voucher') {
-    mode.value = 'voucher'
-  }
-})
 </script>
 
 <template>
-  <AppShell role="consumer" title="Scan QR" :subtitle="subtitle" hide-nav>
-    <div v-if="selfRedeemEnabled" class="theta-segmented scan-mode-tabs" role="tablist" aria-label="Mode scan">
-      <button
-        type="button"
-        role="tab"
-        :class="{ active: mode === 'promo' }"
-        :aria-selected="mode === 'promo'"
-        @click="setMode('promo')"
-      >
-        QR Promo
-      </button>
-      <button
-        type="button"
-        role="tab"
-        :class="{ active: mode === 'voucher' }"
-        :aria-selected="mode === 'voucher'"
-        @click="setMode('voucher')"
-      >
-        Tukar Voucher
-      </button>
-    </div>
-
-    <p v-if="loading" class="alert alert-warning">
-      {{ mode === 'voucher' ? 'Memeriksa voucher...' : 'Memproses QR...' }}
-    </p>
+  <AppShell
+    role="consumer"
+    title="Scan QR"
+    subtitle="Satu scan untuk QR promo, check-in event, dan voucher THETA."
+    hide-nav
+  >
+    <p v-if="loading" class="alert alert-warning">Memproses kode...</p>
     <p v-if="error" class="alert">{{ error }}</p>
 
-    <div v-if="result" class="result-card scan-result">
+    <div v-if="result && !isVoucher" class="result-card scan-result">
       <div class="scan-result-head">
         <div class="scan-result-icon">
           <Check :size="20" :stroke-width="2.5" />
@@ -178,24 +123,24 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div v-else-if="voucherResult" class="result-card scan-result">
+    <div v-else-if="result" class="result-card scan-result">
       <div class="scan-result-head">
         <div class="scan-result-icon" :class="{ 'is-invalid': !voucherValid }">
           <Check v-if="voucherValid" :size="20" :stroke-width="2.5" />
           <X v-else :size="20" :stroke-width="2.5" />
         </div>
         <div>
-          <h3>{{ voucherValid ? 'Voucher berhasil ditukar' : 'Voucher tidak valid' }}</h3>
-          <p>{{ voucherMessage || (voucherValid ? 'Voucher sudah ditandai terpakai.' : 'Periksa kembali voucher konsumen.') }}</p>
+          <h3>{{ resultTitle }}</h3>
+          <p>{{ resultDescription }}</p>
         </div>
       </div>
 
       <ul class="scan-result-list">
-        <li><span>Voucher</span><strong>{{ voucherResult.voucher_name || '-' }}</strong></li>
-        <li><span>Merchant</span><strong>{{ voucherResult.merchant_name || '-' }}</strong></li>
-        <li><span>Konsumen</span><strong>{{ voucherResult.user_name || '-' }}</strong></li>
-        <li><span>Kedaluwarsa</span><strong>{{ voucherResult.expired_at || '-' }}</strong></li>
-        <li><span>Kode</span><strong class="is-code">{{ voucherResult.voucher_code || '-' }}</strong></li>
+        <li><span>Voucher</span><strong>{{ result.voucher_name || '-' }}</strong></li>
+        <li><span>Merchant</span><strong>{{ result.merchant_name || '-' }}</strong></li>
+        <li><span>Konsumen</span><strong>{{ result.user_name || '-' }}</strong></li>
+        <li><span>Kedaluwarsa</span><strong>{{ result.expired_at || '-' }}</strong></li>
+        <li><span>Kode</span><strong class="is-code">{{ result.voucher_code || '-' }}</strong></li>
       </ul>
 
       <div class="scan-result-actions">
@@ -207,12 +152,9 @@ onMounted(async () => {
 
     <template v-else>
       <QrScannerPanel ref="scanner" @scan="handleScan" />
-      <p v-if="mode === 'voucher'" class="scan-note">
-        Pindai QR voucher milikmu atau masukkan 10 karakter kode voucher dari halaman Voucher Saya.
-        Selama belum ada akun kasir, voucher ditandai terpakai tanpa verifikasi kasir.
-      </p>
-      <p v-else class="scan-note">
-        Kamera akan berhenti otomatis setelah QR terbaca. Pastikan halaman dibuka lewat HTTPS atau localhost.
+      <p class="scan-note">
+        Pindai QR promo, QR check-in event, atau QR voucher milikmu — atau masukkan kodenya secara manual.
+        Kamera berhenti otomatis setelah QR terbaca; pastikan halaman dibuka lewat HTTPS atau localhost.
       </p>
     </template>
   </AppShell>

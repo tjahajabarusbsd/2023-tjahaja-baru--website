@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\v1\ApparelController;
 use App\Http\Controllers\Api\v1\AppConfigController;
 use App\Http\Controllers\Api\v1\PasswordController;
 use App\Http\Controllers\Api\v1\PromoController;
+use App\Http\Controllers\Api\v1\ConsumerScanController;
 use App\Http\Controllers\Api\v1\QrScanController;
 use App\Http\Controllers\Api\v1\QrScanLogController;
 use App\Http\Controllers\Api\v1\RewardClaimController;
@@ -239,6 +240,7 @@ Route::prefix('v1')->group(function () {
         // QR Scan
         Route::post('/qr/scan', [QrScanController::class, 'scan'])->middleware(['feature:qr_scan', 'throttle:10,1']);
         Route::post('/qr/redeem', [QrScanController::class, 'manualInput']);
+        Route::post('/qr/consumer-scan', [ConsumerScanController::class, 'resolve'])->middleware('throttle:10,1');
 
         // Rewards
         Route::get('/reward-claims', [RewardClaimController::class, 'index']);
