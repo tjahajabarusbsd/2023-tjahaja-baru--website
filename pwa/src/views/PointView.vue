@@ -25,6 +25,7 @@ const historyLoading = ref(true)
 const rewardsLoading = ref(true)
 const error = ref('')
 const selectedReward = ref(null)
+const detailReward = ref(null)
 const redeemLoading = ref(false)
 const toast = ref('')
 const missions = ref([])
@@ -79,6 +80,16 @@ function formatDate(value) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+}
+
+function rewardPeriodText(reward) {
+  const start = formatDate(reward?.period?.start_date)
+  const end = formatDate(reward?.period?.end_date)
+  const valid = (value) => value && value !== '-'
+  if (valid(start) && valid(end)) return `Berlaku ${start} – ${end}`
+  if (valid(end)) return `Berlaku s/d ${end}`
+  if (valid(start)) return `Berlaku mulai ${start}`
+  return 'Tanpa batas waktu'
 }
 
 function pointLabel(value) {
@@ -422,15 +433,17 @@ onMounted(load)
       </div>
       <div v-else class="theta-reward-list">
         <div v-for="reward in rewards" :key="reward.id" class="theta-reward-card">
-          <div class="theta-reward-image">
-            <img v-if="reward.image_url || reward.merchant_image_url" :src="reward.image_url || reward.merchant_image_url" :alt="reward.title" loading="lazy" />
-            <Gift v-else :size="26" />
-          </div>
-          <div class="theta-reward-copy">
-            <small>{{ reward.merchant_name || 'THETA' }}</small>
-            <strong>{{ reward.title }}</strong>
-            <span>{{ formatPoints(reward.points_required) }} Point</span>
-          </div>
+          <button class="theta-reward-main" type="button" :aria-label="`Lihat detail ${reward.title}`" @click="detailReward = reward">
+            <div class="theta-reward-image">
+              <img v-if="reward.image_url || reward.merchant_image_url" :src="reward.image_url || reward.merchant_image_url" :alt="reward.title" loading="lazy" />
+              <Gift v-else :size="26" />
+            </div>
+            <div class="theta-reward-copy">
+              <small>{{ reward.merchant_name || 'THETA' }}</small>
+              <strong>{{ reward.title }}</strong>
+              <span>{{ formatPoints(reward.points_required) }} Point</span>
+            </div>
+          </button>
           <button
             class="theta-reward-button"
             type="button"
@@ -442,6 +455,60 @@ onMounted(load)
         </div>
       </div>
     </template>
+
+    <div v-if="detailReward" class="theta-modal-backdrop" @click.self="detailReward = null">
+      <div class="theta-sheet reward-detail-sheet" role="dialog" aria-modal="true" :aria-label="detailReward.title">
+        <span class="theta-sheet-handle"></span>
+        <button class="theta-modal-close" type="button" aria-label="Tutup" @click="detailReward = null">
+          <X :size="18" />
+        </button>
+        <small class="theta-label">
+          {{ detailReward.merchant_name || 'THETA' }} · {{ detailReward.discount_label || 'Voucher' }}
+        </small>
+        <h3>{{ detailReward.title }}</h3>
+
+        <div v-if="detailReward.image_url || detailReward.merchant_image_url" class="reward-detail-image">
+          <img :src="detailReward.image_url || detailReward.merchant_image_url" :alt="detailReward.title" />
+        </div>
+
+        <dl class="reward-detail-list">
+          <div>
+            <dt>Point penukaran</dt>
+            <dd>{{ formatPoints(detailReward.points_required) }} Point</dd>
+          </div>
+          <div>
+            <dt>Stok tersisa</dt>
+            <dd>{{ detailReward.quantity ?? '-' }}</dd>
+          </div>
+          <div>
+            <dt>Periode</dt>
+            <dd>{{ rewardPeriodText(detailReward) }}</dd>
+          </div>
+        </dl>
+
+        <div v-if="detailReward.description || detailReward.detail" class="reward-detail-block">
+          <strong>Deskripsi</strong>
+          <p>{{ detailReward.description || detailReward.detail }}</p>
+        </div>
+
+        <div v-if="detailReward.terms_conditions" class="reward-detail-block">
+          <strong>Syarat &amp; ketentuan</strong>
+          <p>{{ detailReward.terms_conditions }}</p>
+        </div>
+
+        <div class="reward-detail-actions">
+          <button class="theta-outline-button" type="button" @click="detailReward = null">Tutup</button>
+          <button
+            class="theta-primary-button"
+            type="button"
+            :disabled="points < Number(detailReward.points_required || 0)"
+            @click="openRedeem(detailReward); detailReward = null"
+          >
+            {{ points < Number(detailReward.points_required || 0) ? 'Point kurang' : 'Tukar' }}
+          </button>
+        </div>
+      </div>
+    </div>
 
     <div v-if="selectedReward" class="theta-modal-backdrop" @click.self="selectedReward = null">
       <div class="theta-modal">
@@ -652,5 +719,95 @@ onMounted(load)
 
 .weekly-item .mission-note {
   margin-left: 30px;
+}
+
+.theta-reward-main {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 11px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reward-detail-sheet {
+  text-align: left;
+}
+
+.reward-detail-image {
+  position: relative;
+  height: 160px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.reward-detail-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.reward-detail-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.reward-detail-list div {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.reward-detail-list dt {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.reward-detail-list dd {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.reward-detail-block {
+  margin-top: 14px;
+}
+
+.reward-detail-block strong {
+  font-size: 12.5px;
+}
+
+.reward-detail-block p {
+  margin: 4px 0 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.reward-detail-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.reward-detail-actions > button {
+  flex: 1;
+  margin: 0;
 }
 </style>

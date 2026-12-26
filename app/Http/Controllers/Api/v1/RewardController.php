@@ -46,6 +46,18 @@ class RewardController extends Controller
                 'points_required' => (int) $reward->point,
                 'quantity' => (int) $reward->quantity,
                 'detail' => $reward->deskripsi,
+                'description' => $reward->deskripsi,
+                'terms_conditions' => $reward->terms_conditions,
+                'kind' => $reward->kind,
+                'discount_label' => $this->discountLabel($reward),
+                'period' => [
+                    'start_date' => $reward->masa_berlaku_mulai
+                        ? \Carbon\Carbon::parse($reward->masa_berlaku_mulai)->toDateString()
+                        : null,
+                    'end_date' => $reward->masa_berlaku_selesai
+                        ? \Carbon\Carbon::parse($reward->masa_berlaku_selesai)->toDateString()
+                        : null,
+                ],
             ];
         });
 
@@ -72,6 +84,7 @@ class RewardController extends Controller
             'title' => $reward->title,
             'merchant_name' => $reward->merchant?->title,
             'points_required' => (int) $reward->point,
+            'quantity' => (int) $reward->quantity,
             'image_url' => $reward->image
                 ? asset($reward->image)
                 : null,
@@ -80,10 +93,40 @@ class RewardController extends Controller
                 : null,
             'description' => $reward->deskripsi,
             'terms_conditions' => $reward->terms_conditions,
+            'kind' => $reward->kind,
+            'discount_label' => $this->discountLabel($reward),
+            'period' => [
+                'start_date' => $reward->masa_berlaku_mulai
+                    ? \Carbon\Carbon::parse($reward->masa_berlaku_mulai)->toDateString()
+                    : null,
+                'end_date' => $reward->masa_berlaku_selesai
+                    ? \Carbon\Carbon::parse($reward->masa_berlaku_selesai)->toDateString()
+                    : null,
+            ],
             'is_redeemable' => true,
         ];
 
         return ApiResponse::success('Detail reward berhasil diambil', $rewardDetails);
+    }
+
+    /**
+     * Label singkat jenis reward untuk ditampilkan di detail voucher konsumen.
+     */
+    private function discountLabel(Reward $reward): string
+    {
+        if (! $reward->isDiscount() || $reward->discount_value === null) {
+            return 'Hadiah Langsung';
+        }
+
+        $value = $reward->discount_value;
+
+        if (in_array((string) $reward->discount_type, ['percentage', 'persen', 'percent'], true)) {
+            $formatted = rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',');
+
+            return 'Diskon ' . $formatted . '%';
+        }
+
+        return 'Potongan Rp ' . number_format((float) $value, 0, ',', '.');
     }
 
     public function store(Request $request, $id)

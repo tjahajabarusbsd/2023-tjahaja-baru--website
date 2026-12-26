@@ -195,7 +195,7 @@ Check-in QR event resmi mencatat kehadiran sekaligus memberi **100 Point** (`con
 | `/reward-claims` | GET | `user_public` | `VouchersView` | Daftar voucher aktif/terpakai/kedaluwarsa. |
 | `/reward/{id}/claim` | POST | `user_public` | `PointView` | Tukar Point menjadi voucher. |
 | `/vouchers/redeem` | POST | `user_public` | belum dipakai (digantikan `/qr/consumer-scan`) | Body `kode_voucher`; penukaran voucher milik sendiri selama `VOUCHER_SELF_REDEEM_ENABLED=true`. Response sama dengan `/voucher-scans` (`is_valid`, `voucher_name`, `merchant_name`, `user_name`, `expired_at`, `voucher_code`). Saat flag dimatikan menjawab 403. |
-| `/rewards` | GET | Publik | `PointView` | Katalog reward yang bisa ditukar. |
+| `/rewards` | GET | Publik | `PointView` (tab Tukar) | Katalog reward yang bisa ditukar. Item berisi `id`, `title`, `merchant_name`, `image_url`, `merchant_image_url`, `points_required`, `quantity`, `detail`/`description`, `terms_conditions`, `kind` (`hadiah`/`diskon`), `discount_label` (`Hadiah Langsung`, `Diskon 10%`, `Potongan Rp 25.000`), dan `period` (`start_date`, `end_date`) untuk bottom sheet detail di kartu reward. |
 | `/activity` | GET | `user_public` | `PointView` | Riwayat transaksi Point. Dengan `page`/`per_page` mengembalikan `data.items` + `data.meta` (`current_page`, `last_page`, `per_page`, `total`, `from`, `to`); default 10, maks 50; tanpa parameter tetap array. |
 | `/missions` | GET | `user_public` | `PointView` (tab Misi) | `missions`: misi sekali "Lengkapi profil + tambah motor" (`steps[].done`, `completed`, `rewarded`). `weekly`: 3 misi mingguan (`key`, `title`, `description`, `target`, `progress`, `done`, `points`, `rewarded`), periode Senin–Minggu WIB. Keduanya otomatis memberi Point bila syarat terpenuhi. |
 
