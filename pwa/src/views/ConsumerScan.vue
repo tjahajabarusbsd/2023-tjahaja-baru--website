@@ -152,10 +152,6 @@ async function scanAgain() {
 
     <template v-else>
       <QrScannerPanel ref="scanner" @scan="handleScan" />
-      <p class="scan-note">
-        Pindai QR promo, QR check-in event, atau QR voucher milikmu — atau masukkan kodenya secara manual.
-        Kamera berhenti otomatis setelah QR terbaca; pastikan halaman dibuka lewat HTTPS atau localhost.
-      </p>
     </template>
   </AppShell>
 </template>

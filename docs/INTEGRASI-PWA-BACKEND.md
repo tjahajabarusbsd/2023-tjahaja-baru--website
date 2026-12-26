@@ -237,7 +237,7 @@ Scan konsumen dan scan kasir memakai `VoucherRedemptionService` yang sama. Log `
 
 | Endpoint | Keterangan |
 |---|---|
-| `/app-config` | Konfigurasi aplikasi/feature flag; PWA membaca `voucher_self_redeem` untuk catatan tukar voucher sendiri di `VouchersView` dan `ConsumerScan` (penukaran sendiri kini lewat scan tunggal `/qr/consumer-scan`). |
+| `/app-config` | Konfigurasi aplikasi/feature flag; PWA tidak lagi membaca `voucher_self_redeem` (catatan tukar voucher sendiri sudah dihapus dari layar Voucher Saya dan scan konsumen memakai `/qr/consumer-scan`). |
 | `/onboarding` | Data onboarding. |
 | `/promos/banner` | Banner promo. Saat ini section ini juga dinonaktifkan di aplikasi Android. |
 | `/events`, `/events/{id}` | Event dan detail event. Section event diganti Deal Hari Ini di Android. |
