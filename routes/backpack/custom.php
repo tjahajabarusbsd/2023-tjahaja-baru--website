@@ -68,6 +68,14 @@ Route::group([
 
         // Komunitas: verifikasi klub & penunjukan pengurus
         Route::crud('community-club', 'ClubCrudController');
+        // Komunitas T8.1: audit acara klub & antrean peserta (lihat, batalkan, setujui/tolak)
+        Route::crud('community-activity', 'ClubActivityCrudController');
+        Route::get('community-activity/{id}/cancel', 'ClubActivityCrudController@cancelForm')->whereNumber('id');
+        Route::post('community-activity/{id}/cancel', 'ClubActivityCrudController@adminCancel')->whereNumber('id');
+        Route::crud('community-activity-participant', 'ClubActivityParticipantCrudController');
+        Route::post('community-activity-participant/{id}/approve', 'ClubActivityParticipantCrudController@approve')->whereNumber('id');
+        Route::post('community-activity-participant/{id}/reject', 'ClubActivityParticipantCrudController@reject')->whereNumber('id');
+        Route::get('community-proof/{participant}', 'ClubActivityParticipantCrudController@proof')->whereNumber('participant');
         // Status Fitur & QR Code scans lama hanya untuk admin/mobile_admin, bukan merchant_admin.
         Route::crud('feature-status', 'FeatureStatusCrudController');
         // Route::crud('qr-scan-log', 'QrScanCrudController');

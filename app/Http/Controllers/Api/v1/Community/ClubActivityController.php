@@ -328,7 +328,7 @@ class ClubActivityController extends Controller
 
         $reason = trim((string) $request->input('reason', ''));
 
-        $activity = $this->service->cancel($activity, $reason !== '' ? $reason : null);
+        $activity = $this->service->cancel($activity, $reason !== '' ? $reason : null, (int) auth()->id());
 
         return ApiResponse::success('Acara dibatalkan. Peserta sudah diberi tahu.', [
             'id' => $activity->id,

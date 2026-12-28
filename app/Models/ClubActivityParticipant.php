@@ -33,6 +33,7 @@ class ClubActivityParticipant extends Model
         'proof_path',
         'proof_uploaded_at',
         'reviewed_by',
+        'reviewed_by_admin',
         'reviewed_at',
         'reject_reason',
         'terms_version',
@@ -56,6 +57,11 @@ class ClubActivityParticipant extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(UserPublic::class, 'reviewed_by');
+    }
+
+    public function reviewerAdmin(): BelongsTo
+    {
+        return $this->belongsTo(\App\User::class, 'reviewed_by_admin');
     }
 
     public function scopeActive(Builder $query): Builder

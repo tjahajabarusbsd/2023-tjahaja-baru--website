@@ -315,10 +315,10 @@ Aksi setujui/tolak perubahan admin, sembunyikan ulasan, dan batalkan acara berja
 ## 10. Kriteria penerimaan
 
 ### T8.1 — Backpack audit acara & peserta
-- [ ] Daftar acara di `/admin/community-activity` bisa difilter klub, jenis, status, dan menampilkan jumlah peserta aktif/menunggu.
-- [ ] Tombol Batalkan meminta alasan, memanggil service (peserta dapat notifikasi), menyimpan `cancel_reason/cancelled_at/cancelled_by`.
-- [ ] Halaman peserta per acara menampilkan status + tombol setujui/tolak (via service, kuota ikut benar) + tautan buka bukti transfer yang 403 tanpa izin.
-- [ ] Menu sidebar `Komunitas → Acara & Peserta` muncul hanya untuk pemilik `can_manage_menu_mobile`.
+- [x] Daftar acara di `/admin/community-activity` bisa difilter klub, jenis, status, dan menampilkan jumlah peserta aktif/menunggu.
+- [x] Tombol Batalkan meminta alasan, memanggil service (peserta dapat notifikasi), menyimpan `cancel_reason/cancelled_at/cancelled_by` (dan `cancelled_by_admin` untuk pembatalan admin).
+- [x] Halaman peserta per acara menampilkan status + tombol setujui/tolak (via service, kuota ikut benar) + tautan buka bukti transfer yang 403 tanpa izin.
+- [x] Menu sidebar `Komunitas → Acara & Peserta` muncul hanya untuk pemilik `can_manage_menu_mobile`.
 
 ### T9 — Ulasan klub
 - [ ] Anggota aktif peserta acara selesai bisa membuka sheet `Tulis ulasan`, memilih acara, mengisi bintang & teks, dan tombol baru aktif setelah `Penilaian keseluruhan` > 0.
@@ -394,7 +394,7 @@ Aksi setujui/tolak perubahan admin, sembunyikan ulasan, dan batalkan acara berja
 
 | Tahap | Status | Catatan |
 |---|---|---|
-| T8.1 — Backpack audit acara & peserta | **Belum** | |
+| T8.1 — Backpack audit acara & peserta | **Selesai** (28 Des 2026) | Migrasi `2026_12_24_100000_add_cancel_fields_to_club_activities_table` (`club_activities`: `cancel_reason/cancelled_at/cancelled_by/cancelled_by_admin`; `club_activity_participants`: `reviewed_by_admin`). `ClubActivityService`: `cancel()` mengisi jejak pengurus, `adminCancel()` alasan wajib + notifikasi peserta, `approveParticipantByAdmin()/rejectParticipantByAdmin()`. Backpack: `ClubActivityCrudController` (list+show+filter+form batal), `ClubActivityParticipantCrudController` (list+show+approve/reject+proof), route `admin/community-activity*` & `admin/community-proof/{participant}` di grup `can_manage_menu_mobile`, sidebar **Komunitas → Acara & Peserta**. Diuji via curl: filter & halaman 200, batal tanpa alasan ditolak, batal valid → status+jejak+2 notifikasi, approve/reject via service (`participants_count` benar), bukti 200 untuk admin / 302 tamu. Data uji & route login QA sudah dihapus. Tidak ada perubahan PWA di tahap ini. |
 | T9.1 — API ulasan | **Belum** | |
 | T9.2 — PWA sheet & tab Rating | **Belum** | |
 | T9.3 — Backpack moderasi ulasan | **Belum** | |

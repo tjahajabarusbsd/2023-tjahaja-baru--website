@@ -411,6 +411,8 @@ Data: tabel `clubs`, `club_members`, `club_activities`, `club_activity_participa
 
 Admin Backpack: **Komunitas → Klub & Verifikasi** (`admin/community-club`, grup `can_manage_menu_mobile`). Super admin mengubah `status` klub menjadi `Terverifikasi` (klub tampil publik, pengurus ditunjuk otomatis dari `proposed_officers` yang akunnya sudah ada) atau `Ditolak` + alasan (dikirim ke pendaftar lewat notifikasi `Komunitas`).
 
+Audit acara klub (**Komunitas → Acara & Peserta**, T8.1): `admin/community-activity` (daftar acara lintas klub, filter klub/jenis/status/tanggal mulai, detail, tombol **Batalkan acara** → form alasan wajib di `admin/community-activity/{id}/cancel` → `ClubActivityService::adminCancel()`, notifikasi ke peserta aktif/menunggu, jejak `cancel_reason/cancelled_at/cancelled_by/cancelled_by_admin`) dan `admin/community-activity-participant` (antrean peserta, filter acara/status lewat `?activity={id}`, tombol **Setujui**/**Tolak** lewat service sehingga kuota `participants_count` dan notifikasi terjaga, jejak `reviewed_by_admin`). Bukti transfer dibuka lewat `admin/community-proof/{participant}` (wajib login + permission `can_manage_menu_mobile`, disk privat `community-proofs/`) — bukan URL publik.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |

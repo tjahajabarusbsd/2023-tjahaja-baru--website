@@ -114,6 +114,9 @@
             <li class="nav-item"><a class="nav-link" href="{{ backpack_url('community-club') }}"><i
                         class="nav-icon las la-flag"></i>
                     Klub &amp; Verifikasi</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('community-activity') }}"><i
+                        class="nav-icon las la-calendar-check"></i>
+                    Acara &amp; Peserta</a></li>
         </ul>
     </li>
 @endcan

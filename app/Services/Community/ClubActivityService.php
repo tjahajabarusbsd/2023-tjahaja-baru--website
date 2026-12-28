@@ -116,9 +116,48 @@ class ClubActivityService
      * Batalkan acara: status `cancelled`, peserta aktif & menunggu diberi tahu.
      * Baris tidak dihapus supaya riwayat peserta tetap ada.
      */
-    public function cancel(ClubActivity $activity, ?string $reason = null): ClubActivity
+    public function cancel(ClubActivity $activity, ?string $reason = null, ?int $cancelledBy = null): ClubActivity
     {
-        $activity->fill(['status' => 'cancelled'])->save();
+        return $this->markCancelled($activity, $reason, $cancelledBy, null, false);
+    }
+
+    /**
+     * Batalkan acara dari panel admin Backpack (T8.1). Alasan wajib,
+     * jejak admin tercatat di `cancelled_by_admin`, peserta tetap dapat notifikasi.
+     */
+    public function adminCancel(ClubActivity $activity, string $reason, int $adminId): ClubActivity
+    {
+        if ($activity->status === 'cancelled') {
+            throw ValidationException::withMessages([
+                'reason' => 'Acara sudah dibatalkan.',
+            ]);
+        }
+
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw ValidationException::withMessages([
+                'reason' => 'Alasan pembatalan wajib diisi.',
+            ]);
+        }
+
+        return $this->markCancelled($activity, $reason, null, $adminId, true);
+    }
+
+    private function markCancelled(
+        ClubActivity $activity,
+        ?string $reason,
+        ?int $cancelledBy,
+        ?int $adminId,
+        bool $byAdmin
+    ): ClubActivity {
+        $activity->fill([
+            'status' => 'cancelled',
+            'cancel_reason' => $reason !== null ? trim($reason) : null,
+            'cancelled_at' => now(),
+            'cancelled_by' => $cancelledBy,
+            'cancelled_by_admin' => $adminId,
+        ])->save();
 
         $participants = $activity->participants()
             ->whereIn('status', [ClubActivityParticipant::STATUS_ACTIVE, 'pending'])
@@ -126,8 +165,9 @@ class ClubActivityService
 
         foreach ($participants as $participant) {
             $this->notify($participant->user_public_id, $activity, 'Acara dibatalkan', sprintf(
-                '%s dibatalkan penyelenggara.%s',
+                '%s dibatalkan %s.%s',
                 $activity->route_title ?: 'Acara klub',
+                $byAdmin ? 'admin Tjahaja Baru' : 'penyelenggara',
                 $reason ? ' Alasan: ' . $reason : ''
             ));
         }
@@ -257,11 +297,37 @@ class ClubActivityService
 
     public function approveParticipant(ClubActivityParticipant $participant, UserPublic $actor): ClubActivityParticipant
     {
+        return $this->applyApproval($participant, $actor->id, null);
+    }
+
+    public function rejectParticipant(ClubActivityParticipant $participant, UserPublic $actor, ?string $reason = null): ClubActivityParticipant
+    {
+        return $this->applyRejection($participant, $actor->id, null, $reason);
+    }
+
+    /** Setujui peserta dari panel admin Backpack (T8.1). */
+    public function approveParticipantByAdmin(ClubActivityParticipant $participant, int $adminId): ClubActivityParticipant
+    {
+        return $this->applyApproval($participant, null, $adminId);
+    }
+
+    /** Tolak peserta dari panel admin Backpack (T8.1). */
+    public function rejectParticipantByAdmin(ClubActivityParticipant $participant, int $adminId, ?string $reason = null): ClubActivityParticipant
+    {
+        return $this->applyRejection($participant, null, $adminId, $reason);
+    }
+
+    private function applyApproval(
+        ClubActivityParticipant $participant,
+        ?int $userActorId,
+        ?int $adminId
+    ): ClubActivityParticipant {
         $wasActive = $participant->status === ClubActivityParticipant::STATUS_ACTIVE;
 
         $participant->fill([
             'status' => ClubActivityParticipant::STATUS_ACTIVE,
-            'reviewed_by' => $actor->id,
+            'reviewed_by' => $userActorId,
+            'reviewed_by_admin' => $adminId,
             'reviewed_at' => now(),
             'reject_reason' => null,
         ])->save();
@@ -279,11 +345,16 @@ class ClubActivityService
         return $participant->refresh();
     }
 
-    public function rejectParticipant(ClubActivityParticipant $participant, UserPublic $actor, ?string $reason = null): ClubActivityParticipant
-    {
+    private function applyRejection(
+        ClubActivityParticipant $participant,
+        ?int $userActorId,
+        ?int $adminId,
+        ?string $reason
+    ): ClubActivityParticipant {
         $participant->fill([
             'status' => 'rejected',
-            'reviewed_by' => $actor->id,
+            'reviewed_by' => $userActorId,
+            'reviewed_by_admin' => $adminId,
             'reviewed_at' => now(),
             'reject_reason' => $reason,
         ])->save();

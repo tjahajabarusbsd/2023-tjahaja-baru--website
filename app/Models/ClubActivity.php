@@ -56,6 +56,10 @@ class ClubActivity extends Model
         'fee_usage',
         'refund_policy',
         'status',
+        'cancel_reason',
+        'cancelled_at',
+        'cancelled_by',
+        'cancelled_by_admin',
         'participants_count',
         'created_by',
     ];
@@ -68,6 +72,7 @@ class ClubActivity extends Model
         'quota' => 'integer',
         'fee' => 'integer',
         'participants_count' => 'integer',
+        'cancelled_at' => 'datetime',
     ];
 
     /* ---------------------------------------------------------------------
@@ -82,6 +87,16 @@ class ClubActivity extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(UserPublic::class, 'created_by');
+    }
+
+    public function cancelledByUser(): BelongsTo
+    {
+        return $this->belongsTo(UserPublic::class, 'cancelled_by');
+    }
+
+    public function cancelledByAdmin(): BelongsTo
+    {
+        return $this->belongsTo(\App\User::class, 'cancelled_by_admin');
     }
 
     public function participants(): HasMany
