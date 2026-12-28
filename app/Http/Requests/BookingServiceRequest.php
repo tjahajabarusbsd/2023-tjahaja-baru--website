@@ -7,13 +7,8 @@ use Illuminate\Validation\Rule;
 
 class BookingServiceRequest extends BaseRequest
 {
+    // Dealer dan SKY memakai jam layanan yang sama: 08:00–15:00, interval 30 menit.
     private const TIME_SLOTS = [
-        '08:00', '08:30', '09:00', '09:30', '10:00',
-        '10:30', '11:00', '11:30', '12:00',
-    ];
-
-    // SKY (mekanik datang ke rumah) melayani sampai jam 15:00.
-    private const SKY_TIME_SLOTS = [
         '08:00', '08:30', '09:00', '09:30', '10:00',
         '10:30', '11:00', '11:30', '12:00',
         '12:30', '13:00', '13:30', '14:00', '14:30', '15:00',
@@ -45,7 +40,7 @@ class BookingServiceRequest extends BaseRequest
             'permintaan_khusus' => 'nullable|string|max:1000',
             'jam' => [
                 'required',
-                Rule::in($this->input('type') === 'sky' ? self::SKY_TIME_SLOTS : self::TIME_SLOTS),
+                Rule::in(self::TIME_SLOTS),
             ],
 
             // Khusus SKY: mekanik datang ke alamat konsumen.
@@ -103,7 +98,7 @@ class BookingServiceRequest extends BaseRequest
             'tanggal.required' => 'Tanggal wajib diisi.',
             'tanggal.date' => 'Format tanggal tidak valid. Gunakan format YYYY-MM-DD.',
             'jam.required' => 'Jam servis wajib diisi.',
-            'jam.in' => 'Jam servis dealer 08:00–12:00; khusus SKY 08:00–15:00 (interval 30 menit).',
+            'jam.in' => 'Jam servis tersedia 08:00–15:00 (interval 30 menit).',
 
             'menu_layanan.required' => 'Menu layanan wajib dipilih.',
             'menu_layanan.string' => 'Menu layanan tidak valid.',
