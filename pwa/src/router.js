@@ -42,6 +42,7 @@ import ApparelsView from './views/ApparelsView.vue'
 import ApparelDetailView from './views/ApparelDetailView.vue'
 import StoreOrdersView from './views/StoreOrdersView.vue'
 import StoreOrderDetailView from './views/StoreOrderDetailView.vue'
+import MotorOrderDetailView from './views/MotorOrderDetailView.vue'
 import MokasDetailView from './views/MokasDetailView.vue'
 import PasangIklanMokasView from './views/PasangIklanMokasView.vue'
 import ProfileView from './views/ProfileView.vue'
@@ -85,6 +86,7 @@ const router = createRouter({
     { path: '/consumer/apparel/:id', name: 'consumer-apparel-detail', component: ApparelDetailView },
     { path: '/consumer/pesanan', name: 'consumer-orders', component: StoreOrdersView, meta: { role: 'consumer' } },
     { path: '/consumer/pesanan/:jenis/:id', name: 'consumer-order-detail', component: StoreOrderDetailView, meta: { role: 'consumer' } },
+    { path: '/consumer/pesanan-motor/:orderId', name: 'consumer-motor-order-detail', component: MotorOrderDetailView, meta: { role: 'consumer' } },
     { path: '/consumer/motor-bekas/pasang-iklan', name: 'consumer-mokas-ad', component: PasangIklanMokasView, meta: { role: 'consumer' } },
     { path: '/consumer/motor-bekas/:id', name: 'consumer-mokas-detail', component: MokasDetailView },
     { path: '/consumer/komunitas', name: 'consumer-komunitas', component: CommunityView, meta: { title: 'Komunitas' } },

@@ -140,6 +140,12 @@
   font-size: 11px;
 }
 
+.order-motor-hint {
+    color: var(--warning);
+    font-size: 11px;
+    font-weight: 600;
+}
+
 .order-point {
   color: var(--success);
   font-size: 11px;

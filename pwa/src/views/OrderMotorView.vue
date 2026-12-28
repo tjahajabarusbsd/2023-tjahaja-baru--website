@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CheckCircle2, ChevronLeft, CreditCard, Wallet } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
@@ -13,6 +13,7 @@ const saving = ref(false)
 const error = ref('')
 const success = ref(false)
 const orderCode = ref('')
+const pendingOrder = ref(null)
 
 const variantId = computed(() => String(route.query.variant_id || ''))
 const model = computed(() => String(route.query.model || 'Motor Yamaha'))
@@ -26,9 +27,34 @@ function formatPrice(value) {
   return `Rp ${number.toLocaleString('id-ID')}`
 }
 
+async function checkPending() {
+  try {
+    const response = await api('/order-motor')
+    const list = Array.isArray(response.data) ? response.data : []
+    pendingOrder.value = list.find((order) => order.status === 'pending') || null
+  } catch {
+    // Pengecekan pendahuluan bersifat informatif; guard tetap dijaga server.
+    pendingOrder.value = null
+  }
+}
+
+function openStatus(orderId) {
+  router.push({ name: 'consumer-motor-order-detail', params: { orderId: String(orderId) } })
+}
+
+function openPendingStatus() {
+  if (pendingOrder.value) openStatus(pendingOrder.value.order_id)
+}
+
+onMounted(checkPending)
+
 async function submit() {
   if (saving.value) return
   error.value = ''
+  if (pendingOrder.value) {
+    error.value = 'Masih ada pesanan motor yang menunggu konfirmasi. Batalkan atau tunggu pesanan itu diproses sebelum memesan motor lain.'
+    return
+  }
   if (!variantId.value) {
     error.value = 'Varian motor tidak ditemukan. Kembali ke detail motor dan pilih warna.'
     return
@@ -51,9 +77,19 @@ async function submit() {
       },
     })
     orderCode.value = response.data?.order_id || response.data?.id || ''
+    if (orderCode.value) {
+      // Ganti entri form di history dengan layar status pesanan.
+      router.replace({
+        name: 'consumer-motor-order-detail',
+        params: { orderId: orderCode.value },
+        query: { baru: '1' },
+      })
+      return
+    }
     success.value = true
   } catch (err) {
     error.value = err?.message || 'Pesanan gagal dikirim. Coba lagi nanti.'
+    if (err?.status === 422) checkPending()
   } finally {
     saving.value = false
   }
@@ -74,11 +110,23 @@ function goHome() {
         menghubungi Anda untuk langkah selanjutnya.
         <template v-if="orderCode"><br /><strong>Kode pesanan: {{ orderCode }}</strong></template>
       </p>
-      <button class="theta-primary-button" type="button" @click="goHome">Kembali ke Beranda</button>
+      <button v-if="orderCode" class="theta-primary-button" type="button" @click="openStatus(orderCode)">Lihat status pesanan</button>
+      <button class="theta-outline-button order-secondary" type="button" @click="goHome">Kembali ke Beranda</button>
       <button class="theta-outline-button order-secondary" type="button" @click="router.push('/consumer/motor')">Lihat Motor Lain</button>
     </div>
 
     <template v-else>
+      <div v-if="pendingOrder" class="alert alert-warning order-pending-guard">
+        <strong>Masih ada pesanan yang menunggu konfirmasi</strong>
+        <p>
+          Pesanan {{ pendingOrder.order_id }} ({{ pendingOrder.model }} {{ pendingOrder.warna }})
+          masih diproses. Batalkan dulu atau tunggu selesai sebelum memesan motor lain.
+        </p>
+        <button class="theta-outline-button" type="button" @click="openPendingStatus">
+          Lihat pesanan saya
+        </button>
+      </div>
+
       <section class="order-summary-card">
         <div class="order-summary-image">
           <img v-if="image" :src="image" :alt="`${model} ${color}`" />
@@ -123,7 +171,7 @@ function goHome() {
 
       <p v-if="error" class="alert">{{ error }}</p>
 
-      <button class="theta-primary-button order-submit" type="button" :disabled="saving" @click="submit">
+      <button class="theta-primary-button order-submit" type="button" :disabled="saving || !!pendingOrder" @click="submit">
         {{ saving ? 'Mengirim Pesanan...' : 'Pesan Sekarang' }}
       </button>
       <button class="theta-outline-button order-secondary" type="button" @click="router.back()">
@@ -132,3 +180,17 @@ function goHome() {
     </template>
   </AppShell>
 </template>
+
+<style scoped>
+.order-pending-guard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-pending-guard p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+</style>

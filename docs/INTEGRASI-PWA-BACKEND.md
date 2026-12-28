@@ -118,7 +118,10 @@ Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lam
 |---|---|---|---|---|
 | `/products` | GET | Publik | `MotorView` | Katalog motor baru; kategori dan produk. |
 | `/products/{id}` | GET | Publik | `ProductDetailView` | Detail varian, fitur, spesifikasi. |
-| `/products/order` | POST | `user_public` | `OrderMotorView` | `variant_id`, `model`, `warna`, `tipe_pembayaran` (`cash`/`kredit`), `setuju_dihubungi`. |
+| `/products/order` | POST | `user_public` | `OrderMotorView` | `variant_id`, `model`, `warna`, `tipe_pembayaran` (`cash`/`kredit`), `setuju_dihubungi`. **Penjagaan anti-spam:** ditolak 422 bila user masih punya pesanan motor berstatus `pending` (`data.pending_order_id`, `data.pending_order`); baris user dikunci dalam transaksi sehingga dua tap bersamaan tidak meloloskan dua pesanan. Respons memuat `order_id`, `status_label`, `status_tone`, `can_cancel`. |
+| `/order-motor` | GET | `user_public` | `StoreOrdersView` (tab Motor), `OrderMotorView` | Daftar pesanan motor milik user (array di `data`), terbaru dulu: `order_id`, `model`, `warna`, `tipe_pembayaran(_label)`, `status`, `status_label`, `status_tone`, `can_cancel`, `image`, `price`, `variant_name`, `group_name`, `created_at`, `updated_at`. |
+| `/order-motor/{orderId}` | GET | `user_public` | `MotorOrderDetailView` | Detail satu pesanan milik user (menerima `order_id` atau `id`); pesanan user lain 404. |
+| `/order-motor/{orderId}/cancel` | POST | `user_public` | `MotorOrderDetailView` | Batalkan hanya saat status `pending`; user lain 404; status lain 400 dengan pesan Indonesia. Setelah batal mengirim Notification + FCM "Pemesanan Motor Dibatalkan" dan mengembalikan data pesanan terbaru (`can_cancel=false`). |
 | `/credit-simulation/tenors` | GET | Publik | `CreditSimulationView` | Pilihan tenor aktif. |
 | `/credit-simulation/variants/{id}` | GET | Publik | `CreditSimulationView` | OTR, DP minimal, dan nama varian. |
 | `/credit-simulation/calculate` | POST | Publik | `CreditSimulationView` | `variant_id`, `tenor_id`, `dp`; hasil angsuran dan disclaimer. |
@@ -136,10 +139,9 @@ Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lam
 
 Belum dibuat di PWA:
 
-- order motor (`POST /products/order`, `GET /order-motor`),
-- booking SKY (servis di rumah),
-- simulasi kredit,
 - detail dealer.
+
+Alur pesanan motor: form `OrderMotorView` → setelah sukses langsung `router.replace` ke `/consumer/pesanan-motor/{order_id}?baru=1` (`MotorOrderDetailView`) sehingga tombol back tidak membuka form lagi. Selama user punya satu pesanan motor `pending`, tombol **Pesan Sekarang** dinonaktifkan dengan banner peringatan + tautan ke detail, dan server menolak permintaan baru dengan 422 (satu pesanan `pending` per user, dikunci di transaksi). Riwayat & pembatalan: Akun → **Pesanan Saya** tab **Motor** (`/consumer/pesanan?seg=motor`); pembatalan hanya saat status `pending` dan mengirim notifikasi + FCM.
 
 Alur tambah motor:
 

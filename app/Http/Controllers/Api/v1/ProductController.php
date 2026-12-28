@@ -181,44 +181,79 @@ class ProductController extends Controller
     {
         $user = auth()->user();
 
-        // Ambil tahun & bulan
-        $year = Carbon::now()->format('y');
-        $month = Carbon::now()->format('m');
+        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $user) {
+            // Kunci baris user supaya dua tap bersamaan tidak lolos cek pending.
+            \App\Models\UserPublic::whereKey($user->id)->lockForUpdate()->first();
 
-        // Hitung order bulan ini
-        $countThisMonth = OrderMotor::whereYear('created_at', Carbon::now()->year)
-            ->whereMonth('created_at', Carbon::now()->month)
-            ->count() + 1;
+            // Penjagaan anti-spam: satu user hanya boleh punya satu pesanan
+            // motor yang masih menunggu konfirmasi.
+            $pending = OrderMotor::where('user_public_id', $user->id)
+                ->where('status', 'pending')
+                ->orderByDesc('created_at')
+                ->first();
 
-        // Contoh: ORD25090001
-        $orderId = sprintf("ORD%s%s%04d", $year, $month, $countThisMonth);
+            if ($pending) {
+                return ['state' => 'pending', 'order' => $pending];
+            }
 
-        // Simpan ke database
-        $orderMotor = OrderMotor::create([
-            'order_id' => $orderId,
-            'user_public_id' => $user->id,
-            'variant_id' => $request->variant_id,
-            'model' => $request->model,
-            'warna' => $request->warna,
-            'tipe_pembayaran' => $request->tipe_pembayaran,
-            'status' => 'pending',
-        ]);
+            // Ambil tahun & bulan
+            $year = Carbon::now()->format('y');
+            $month = Carbon::now()->format('m');
 
-        $orderMotor->setAttribute('setuju_dihubungi', (string) $request->setuju_dihubungi);
+            // Hitung order bulan ini
+            $countThisMonth = OrderMotor::whereYear('created_at', Carbon::now()->year)
+                ->whereMonth('created_at', Carbon::now()->month)
+                ->count() + 1;
 
-        Notification::create([
-            'user_public_id' => $user->id,
-            'source_type' => OrderMotor::class,
-            'source_id' => $orderMotor->id,
-            'category' => 'Order Motor',
-            'title' => 'Pemesanan Motor Berhasil',
-            'description' => "Pemesanan motor {$orderMotor->model} telah berhasil dan sedang diproses",
-            'is_read' => false,
-        ]);
+            // Contoh: ORD25090001
+            $orderId = sprintf("ORD%s%s%04d", $year, $month, $countThisMonth);
+
+            // Simpan ke database
+            $orderMotor = OrderMotor::create([
+                'order_id' => $orderId,
+                'user_public_id' => $user->id,
+                'variant_id' => $request->variant_id,
+                'model' => $request->model,
+                'warna' => $request->warna,
+                'tipe_pembayaran' => $request->tipe_pembayaran,
+                'status' => 'pending',
+            ]);
+
+            Notification::create([
+                'user_public_id' => $user->id,
+                'source_type' => OrderMotor::class,
+                'source_id' => $orderMotor->id,
+                'category' => 'Order Motor',
+                'title' => 'Pemesanan Motor Berhasil',
+                'description' => "Pemesanan motor {$orderMotor->model} telah berhasil dan sedang diproses",
+                'is_read' => false,
+            ]);
+
+            return ['state' => 'created', 'order' => $orderMotor];
+        });
+
+        if ($result['state'] === 'pending') {
+            $pending = $result['order'];
+
+            return ApiResponse::error(
+                'Masih ada pesanan motor yang menunggu konfirmasi ('
+                . $pending->order_id . ' — ' . $pending->model . ' ' . $pending->warna
+                . '). Batalkan atau tunggu pesanan itu diproses sebelum memesan motor lain.',
+                422,
+                [
+                    'pending_order_id' => $pending->order_id,
+                    'pending_order' => $pending->load(['variant.group'])->toApiArray(),
+                ]
+            );
+        }
+
+        $orderMotor = $result['order']->load(['variant.group']);
+        $payload = $orderMotor->toApiArray();
+        $payload['setuju_dihubungi'] = (string) $request->setuju_dihubungi;
 
         return ApiResponse::success(
             'Pesanan berhasil diproses',
-            $orderMotor
+            $payload
         );
     }
 }

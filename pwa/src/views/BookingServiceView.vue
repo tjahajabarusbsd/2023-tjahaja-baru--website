@@ -416,6 +416,9 @@ onMounted(load)
               <CalendarDays :size="18" />
               <input v-model="date" type="date" :min="minDate" :max="maxDate" />
             </div>
+            <p v-if="date && !isDateInRange(date)" class="theta-booking-date-error">
+              Tanggal servis hanya bisa dipilih antara 2 sampai 7 hari dari hari ini.
+            </p>
           </label>
 
           <label class="theta-field">
