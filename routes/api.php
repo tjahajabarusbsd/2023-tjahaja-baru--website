@@ -270,6 +270,8 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:user_merchant', 'merchant.active'])->group(function () {
         // Portal merchant (PWA): profil, voucher berjalan, dan log scan milik merchant sendiri.
         Route::get('/merchant/profile', [MerchantProfileController::class, 'show']);
+        Route::post('/merchant/change-password', [MerchantProfileController::class, 'changePassword'])
+            ->middleware('throttle:10,1,merchant-change-password');
         Route::get('/merchant/vouchers', [MerchantVoucherController::class, 'index']);
 
         // Log scan merchant = voucher_scan_logs (voucher hasil tukar Point dari rewards).

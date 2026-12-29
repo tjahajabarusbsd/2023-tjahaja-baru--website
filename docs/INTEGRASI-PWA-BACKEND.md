@@ -28,7 +28,7 @@ PWA memakai API yang sama, bukan backend baru.
 | Endpoint | Metode | Auth | Dipakai di | Keterangan |
 |---|---|---|---|---|
 | `/auth/login` | POST | Publik | `LoginView` | Body `phone_number`, `password`; menghasilkan token konsumen. |
-| `/auth/merchant-login` | POST | Publik | `LoginView` | Body `login`, `password`; login email/nomor HP kasir. |
+| `/auth/merchant-login` | POST | Publik | `MerchantLoginView` (`/merchant/login`) | Body `login`, `password`; login email/nomor HP kasir. |
 | `/auth/register` | POST | Publik | `RegisterView` | Body `name`, `birth_date` (`dd/mm/yyyy`, wajib, minimal 18 tahun), `phone_number`, `password`, `password_confirmation`; menyimpan `tgl_lahir` ke `user_public_profiles`, membuat akun pending, dan mengirim OTP. |
 | `/auth/verify-otp-register` | POST | Publik | `OtpView` | Body `phone_number`, `otp` 4 digit; mengaktifkan akun. |
 | `/resend-otp-register` | POST | Publik | `OtpView` | Body `phone_number`; kirim ulang OTP registrasi. |
@@ -223,15 +223,18 @@ Semua endpoint merchant memakai guard `user_merchant` + middleware `merchant.act
 
 | Endpoint | Metode | Auth | Dipakai di | Keterangan |
 |---|---|---|---|---|
-| `/merchant/profile` | GET | `user_merchant` | `MerchantVouchersView` | Profil merchant dari relasi user: `id`, `name`, `image_url`, `phone`, `address`, `aktif`, `user`. |
+| `/merchant/profile` | GET | `user_merchant` | `MerchantProfileView` | Profil merchant dari relasi user: `id`, `name`, `image_url`, `phone`, `address`, `aktif`, `user`, plus status ganti password: `password_changed_at`, `password_changed_at_label`, `password_next_change_at`, `password_next_change_at_label`, `can_change_password`, `password_cooldown_hours` (48). |
+| `/merchant/change-password` | POST | `user_merchant` | `MerchantChangePasswordView` | Body `current_password`, `password`, `password_confirmation` (kekuatan sama seperti ganti password konsumen: min 8, huruf besar+kecil, angka, simbol). Tanpa OTP. Dibatasi sekali setiap 2×24 jam (dihitung dari log terakhir; tolak 422 dengan sisa waktu). Perubahan dicatat di `merchant_password_logs` (`user_id`, `merchant_id`, `changed_at`, `ip_address`, `user_agent`) — **tidak ada password/hash di log**; admin melihatnya di **Merchants → Log Password Merchant** (`admin/merchant-password-log`). |
 | `/merchant/vouchers` | GET | `user_merchant` | `MerchantVouchersView` (menu Voucher) | Daftar voucher **yang sedang berjalan** dari tabel `rewards` milik merchant: `aktif = true` dan periode `masa_berlaku_mulai`/`masa_berlaku_selesai` mencakup hari ini. Data: `items[]` (`id`, `title`, `description`, `terms_conditions`, `image_url`, `point`, `quantity`, `discount_type`, `discount_value`, `discount_label`, `type`, `period{start_date,end_date}`) + `total`. |
 | `/voucher-scans` | GET | `user_merchant` | `MerchantLogsView` (Log Scan) | Riwayat scan voucher merchant dari **`voucher_scan_logs`** (hanya log `scan_mode = cashier` milik merchant tersebut). Voucher yang dipindai berasal dari `reward_claims` (tukar Point dengan `rewards`). Tanpa `page`/`per_page` bentuk lama (array) tetap; dengan parameter mengembalikan `data.items` + `data.meta`. Filter `month`, `year`, `status` (`valid`, `expired`, `invalid_merchant`, `used`, `inactive`, `not_found`, `not_owner`). Item berisi `id`, `title`, `customer_name`, `date_time`, `scan_time`, `result_status`, `status` (label Indonesia). |
 | `/voucher-scans` | POST | `user_merchant` | `MerchantScanView` (QR Scan) | Body `kode_voucher`; validasi dan pemakaian voucher oleh kasir merchant pemilik reward. |
 | `/auth/merchant-logout` | POST | `user_merchant` | PWA | Hapus token merchant yang sedang dipakai. |
 
-PWA merchant: tab login **Merchant**, route `/merchant` (Voucher berjalan), `/merchant/scan` (QR Scan), `/merchant/logs` (Log Scan); route lama `/cashier`, `/cashier/scan`, `/cashier/history` dialihkan ke route baru. Role internal tetap `cashier` agar sesi lama kompatibel.
+PWA merchant: halaman login sendiri di **`/merchant/login`** (`MerchantLoginView`, hanya form login tanpa tab, tanpa lupa password & daftar — keduanya lewat pengajuan ke admin Tjahaja Baru). `/login` khusus konsumen; tautan lama `/login?role=merchant` otomatis dialihkan ke `/merchant/login`. Route `/merchant` (Voucher berjalan), `/merchant/scan` (QR Scan), `/merchant/logs` (Log Scan), `/merchant/profil` (profil + kartu keamanan), `/merchant/profil/password` (ganti password tanpa OTP); tombol profil ada di header semua halaman merchant. Route lama `/cashier`, `/cashier/scan`, `/cashier/history` dialihkan ke route baru. Role internal tetap `cashier` agar sesi lama kompatibel. Guard role `cashier` mengarah ke `merchant-login` bila belum login.
 
 Catatan: menu **Status Fitur** di admin hanya untuk admin/mobile_admin (`can_manage_menu_mobile`); akun `merchant_admin` tidak melihat menu dan mendapat 403 bila membuka `admin/feature-status` langsung. Dashboard admin untuk `merchant_admin` sekarang menampilkan menu **Voucher Scan Logs** (`admin/voucher-scan-log`) berisi `voucher_scan_logs` milik merchant-nya sendiri (hanya role `merchant_admin`/`admin`; admin bisa melihat semua merchant + filter). Menu lama **QR Code scans** (`admin/qr-scan-log`) hanya untuk admin/mobile_admin; `merchant_admin` mendapat 403. Log scan merchant hanya memakai `voucher_scan_logs`; `qr_scan_logs`/`qrcodes` adalah fitur QR promo lama (scan konsumen) dan bukan bagian portal merchant.
+
+Ganti password merchant: menu admin **Log Password Merchant** (`admin/merchant-password-log`, grup `can_manage_menu_mobile`; hanya role pemilik menu mobile/admin, `merchant_admin` tidak melihatnya). Tabel `merchant_password_logs` hanya menyimpan metadata perubahan (waktu, akun, merchant, IP, perangkat) sehingga admin tahu kapan password diganti tanpa pernah melihat password barunya. Batas 2×24 jam dihitung dari `changed_at` terakhir (zona waktu aplikasi WIB) dan ditegakkan di server (`MerchantPasswordService`, HTTP 422).
 
 Scan konsumen dan scan kasir memakai `VoucherRedemptionService` yang sama. Log `voucher_scan_logs` mencatat `scan_mode` (`cashier` / `consumer_self`), `scanned_by_merchant_id` (kasir) dan `scanned_by_user_id` (konsumen). Penukaran oleh konsumen sendiri bersifat sementara dan dimatikan lewat `VOUCHER_SELF_REDEEM_ENABLED=false` setelah akun kasir tersedia.
 
@@ -528,7 +531,7 @@ Email    : kasir.pwa@test.local
 Password : Kasir12345!
 ```
 
-Kasir harus terhubung ke merchant aktif dan memiliki role `merchant_admin`/`admin`.
+Kasir harus terhubung ke merchant aktif dan memiliki role `merchant_admin`/`admin`. Login lewat halaman `/merchant/login` (URL terpisah dari login konsumen). Lupa password & pendaftaran akun merchant dilakukan lewat pengajuan ke admin; setelah login, kasir dapat mengganti password sendiri di `/merchant/profil/password` tanpa OTP (maksimal sekali per 2×24 jam, tercatat di `merchant_password_logs`, terlihat admin di **Log Password Merchant**).
 
 ## 7. Catatan keamanan
 

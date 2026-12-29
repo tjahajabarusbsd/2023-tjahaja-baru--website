@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { History, LogOut } from 'lucide-vue-next'
+import { History, LogOut, UserRound } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 import { logout } from '../lib/auth'
@@ -93,7 +93,7 @@ async function load(reset = true) {
 
 async function handleLogout() {
   await logout()
-  router.replace({ path: '/login', query: { role: 'merchant' } })
+  router.replace('/merchant/login')
 }
 
 watch([statusFilter, month, year], () => load(true))
@@ -108,6 +108,9 @@ onMounted(() => load(true))
     :show-back="false"
   >
     <template #headerTrailing>
+      <RouterLink class="mrl-logout" to="/merchant/profil" aria-label="Profil">
+        <UserRound :size="18" />
+      </RouterLink>
       <button class="mrl-logout" type="button" aria-label="Keluar" @click="handleLogout">
         <LogOut :size="18" />
       </button>
@@ -193,6 +196,7 @@ onMounted(() => load(true))
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
+  text-decoration: none;
 }
 
 .mrl-status-row {

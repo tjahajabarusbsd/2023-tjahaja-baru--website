@@ -76,6 +76,8 @@
             Order motors</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('merchant') }}"><i class='nav-icon la la-store'></i>
             Merchants</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('merchant-password-log') }}"><i class="nav-icon las la-key"></i>
+            Log Password Merchant</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('reward') }}"><i class="nav-icon la la-gift"></i>
             Reward Tukar Poin</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal') }}"><i

@@ -7,12 +7,15 @@ import {
   isAuthSuccessPending,
 } from './lib/authFlow'
 import LoginView from './views/LoginView.vue'
+import MerchantLoginView from './views/MerchantLoginView.vue'
 import ConsumerHome from './views/ConsumerHome.vue'
 import ConsumerScan from './views/ConsumerScan.vue'
 import VouchersView from './views/VouchersView.vue'
 import MerchantVouchersView from './views/MerchantVouchersView.vue'
 import MerchantScanView from './views/MerchantScanView.vue'
 import MerchantLogsView from './views/MerchantLogsView.vue'
+import MerchantProfileView from './views/MerchantProfileView.vue'
+import MerchantChangePasswordView from './views/MerchantChangePasswordView.vue'
 import AccountView from './views/AccountView.vue'
 import ComingSoonView from './views/ComingSoonView.vue'
 import CommunityView from './views/CommunityView.vue'
@@ -63,6 +66,7 @@ const router = createRouter({
     { path: '/', name: 'home', component: ConsumerHome },
     { path: '/consumer', redirect: '/' },
     { path: '/login', name: 'login', component: LoginView },
+    { path: '/merchant/login', name: 'merchant-login', component: MerchantLoginView },
     { path: '/login/register', name: 'register', component: RegisterView },
     { path: '/login/forgot', name: 'forgot-password', component: ForgotPasswordView },
     { path: '/login/otp', name: 'otp', component: OtpView },
@@ -111,6 +115,8 @@ const router = createRouter({
     { path: '/merchant', name: 'merchant-vouchers', component: MerchantVouchersView, alias: ['/merchant/vouchers'], meta: { role: 'cashier' } },
     { path: '/merchant/scan', name: 'merchant-scan', component: MerchantScanView, meta: { role: 'cashier' } },
     { path: '/merchant/logs', name: 'merchant-logs', component: MerchantLogsView, meta: { role: 'cashier' } },
+    { path: '/merchant/profil', name: 'merchant-profile', component: MerchantProfileView, meta: { role: 'cashier' } },
+    { path: '/merchant/profil/password', name: 'merchant-change-password', component: MerchantChangePasswordView, meta: { role: 'cashier' } },
     { path: '/cashier', redirect: '/merchant' },
     { path: '/cashier/scan', redirect: '/merchant/scan' },
     { path: '/cashier/history', redirect: '/merchant/logs' },
@@ -121,6 +127,15 @@ const router = createRouter({
 router.beforeEach((to) => {
   const role = session.role
   const loggedIn = Boolean(session.token && role)
+
+  // Tautan lama /login?role=merchant diarahkan ke halaman login merchant tersendiri.
+  if (to.name === 'login' && ['merchant', 'cashier'].includes(String(to.query.role || ''))) {
+    return {
+      path: '/merchant/login',
+      query: to.query.redirect ? { redirect: to.query.redirect } : {},
+      replace: true,
+    }
+  }
 
   // Halaman sukses hanya boleh dibuka sekali, tepat setelah OTP berhasil.
   if (to.name === 'auth-success' && !isAuthSuccessPending()) {
@@ -138,13 +153,18 @@ router.beforeEach((to) => {
   }
 
   if (to.meta.role) {
-    if (!loggedIn) return { name: 'login', query: { redirect: to.fullPath } }
+    if (!loggedIn) {
+      return {
+        name: to.meta.role === 'cashier' ? 'merchant-login' : 'login',
+        query: { redirect: to.fullPath },
+      }
+    }
     if (to.meta.role !== role) return { path: role === 'cashier' ? '/merchant' : '/' }
   }
 
   if (to.name === 'home' && role === 'cashier') return { path: '/merchant' }
 
-  if (to.name === 'login' && loggedIn) {
+  if ((to.name === 'login' || to.name === 'merchant-login') && loggedIn) {
     return { path: role === 'cashier' ? '/merchant' : '/' }
   }
 

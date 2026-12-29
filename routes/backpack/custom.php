@@ -55,6 +55,7 @@ Route::group([
         Route::crud('event-checkin', 'EventCheckinCrudController');
         Route::crud('order-motor', 'OrderMotorCrudController');
         Route::crud('merchant', 'MerchantCrudController');
+        Route::crud('merchant-password-log', 'MerchantPasswordLogCrudController');
         Route::crud('reward', 'RewardCrudController');
         Route::crud('daily-deal', 'DailyDealCrudController');
         Route::crud('daily-deal-setting', 'DailyDealSettingCrudController');

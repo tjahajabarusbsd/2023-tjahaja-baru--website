@@ -93,7 +93,7 @@ onMounted(load)
         </div>
         <div class="account-login-actions">
           <RouterLink class="theta-primary-button" to="/login">Masuk Konsumen</RouterLink>
-          <RouterLink class="theta-outline-button" to="/login?role=merchant">Masuk Merchant</RouterLink>
+          <RouterLink class="theta-outline-button" to="/merchant/login">Masuk Merchant</RouterLink>
         </div>
       </template>
 

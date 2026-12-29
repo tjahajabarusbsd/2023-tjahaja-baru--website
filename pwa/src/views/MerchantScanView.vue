@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Check, LogOut, ScanLine, X } from 'lucide-vue-next'
+import { Check, LogOut, ScanLine, UserRound, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import QrScannerPanel from '../components/QrScannerPanel.vue'
 import { api } from '../lib/api'
@@ -49,7 +49,7 @@ async function scanAgain() {
 
 async function handleLogout() {
   await logout()
-  router.replace({ path: '/login', query: { role: 'merchant' } })
+  router.replace('/merchant/login')
 }
 </script>
 
@@ -61,6 +61,9 @@ async function handleLogout() {
     :show-back="false"
   >
     <template #headerTrailing>
+      <RouterLink class="mrs-logout" to="/merchant/profil" aria-label="Profil">
+        <UserRound :size="18" />
+      </RouterLink>
       <button class="mrs-logout" type="button" aria-label="Keluar" @click="handleLogout">
         <LogOut :size="18" />
       </button>
@@ -115,5 +118,6 @@ async function handleLogout() {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
+  text-decoration: none;
 }
 </style>
