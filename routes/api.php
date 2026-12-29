@@ -65,9 +65,9 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:otp-send');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,login');
     Route::post('/auth/merchant-login', [AuthController::class, 'merchantLogin'])->middleware('throttle:10,1,merchant-login');
-    Route::post('/auth/verify-otp-register', [AuthController::class, 'verifyOtpRegister'])->middleware('throttle:10,1,verify-otp-register');
+    Route::post('/auth/verify-otp-register', [AuthController::class, 'verifyOtpRegister'])->middleware('throttle:otp-verify');
     Route::post('/auth/forgot-password', [PasswordController::class, 'forgotPassword'])->middleware('throttle:otp-send');
-    Route::post('/auth/verify-otp-forgot-password', [PasswordController::class, 'verifyOtpForgotPassword'])->middleware('throttle:10,1,verify-otp-forgot-password');
+    Route::post('/auth/verify-otp-forgot-password', [PasswordController::class, 'verifyOtpForgotPassword'])->middleware('throttle:otp-verify');
     Route::post('/auth/reset-password', [PasswordController::class, 'resetPassword'])->middleware('throttle:10,1,reset-password');
     Route::post('/resend-otp-register', [OtpController::class, 'resendOtpRegister'])->middleware('throttle:otp-send');
     Route::post('/resend-otp-forgot-password', [OtpController::class, 'resendOtpForgotPassword'])->middleware('throttle:otp-send');
@@ -139,7 +139,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/account/profile/edit', [UserController::class, 'editProfile']);
         Route::post('/account/profile/ganti-password', [UserController::class, 'changePassword'])->middleware('throttle:10,1,ganti-password');
         Route::post('/account/request-ganti-nomor-hp', [UserController::class, 'requestChangeNomorHp'])->middleware('throttle:otp-send');
-        Route::post('/account/verify-ganti-nomor-hp', [UserController::class, 'verifyChangeNomorHp'])->middleware('throttle:10,1,verify-ganti-nomor-hp');
+        Route::post('/account/verify-ganti-nomor-hp', [UserController::class, 'verifyChangeNomorHp'])->middleware('throttle:otp-verify');
         Route::post('/account/resend-otp-change-number', [OtpController::class, 'resendOtpChangeNumber'])->middleware('throttle:otp-send');
         Route::post('/logout', [AuthController::class, 'logout']);
 

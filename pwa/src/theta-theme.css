@@ -4879,13 +4879,13 @@ a {
     display: flex;
     max-width: 300px;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     margin: 0 auto;
 }
 
 .theta-otp-row input {
-    width: 58px;
-    height: 68px;
+    width: 44px;
+    height: 54px;
     min-width: 0;
     border: 1px solid #d8dde5;
     border-radius: 15px;
@@ -5280,13 +5280,13 @@ a {
 .account-otp-boxes {
     display: flex;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
     margin: 24px 0 16px;
 }
 
 .account-otp-boxes input {
-    width: 54px;
-    height: 58px;
+    width: 44px;
+    height: 52px;
     border: 1px solid #d8dde5;
     border-radius: 12px;
     background: #fff;

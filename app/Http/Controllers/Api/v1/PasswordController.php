@@ -78,7 +78,7 @@ class PasswordController extends Controller
         return ApiResponse::success('OTP berhasil dikirim ke WhatsApp Anda');
     }
 
-    public function verifyOtpForgotPassword(Request $request)
+    public function verifyOtpForgotPassword(Request $request, OtpService $otpService)
     {
         $validator = Validator::make($request->all(), [
             'phone_number' => [
@@ -86,13 +86,13 @@ class PasswordController extends Controller
                 'string',
                 'regex:/^(\+62|62|0)8[1-9][0-9]{7,10}$/',
             ],
-            'otp' => 'required|string',
+            'otp' => 'required|digits:6',
         ], [
             'phone_number.required' => 'Nomor handphone wajib diisi',
             'phone_number.string' => 'Nomor handphone harus berupa teks',
             'phone_number.regex' => 'Format nomor handphone tidak valid',
             'otp.required' => 'Kode OTP wajib diisi',
-            'otp.string' => 'Kode OTP harus berupa teks',
+            'otp.digits' => 'Kode OTP harus terdiri dari 6 digit angka',
         ]);
 
         if ($validator->fails()) {
@@ -112,16 +112,19 @@ class PasswordController extends Controller
             return ApiResponse::error('Kode OTP belum dikirim. Silakan minta kode OTP terlebih dahulu.', 400);
         }
 
-        if ($user->otp_expires_at->isPast()) {
-            $user->update([
-                'otp' => null,
-                'otp_expires_at' => null,
-            ]);
+        $result = $otpService->checkOtp($user, (string) $request->otp);
+
+        if ($result === OtpService::RESULT_EXPIRED) {
             Log::info('Kode OTP lupa password sudah kedaluwarsa untuk user ' . $user->id . ' (Phone: ' . $phone . ')');
             return ApiResponse::error('Kode OTP sudah kedaluwarsa. Silakan minta kode baru.', 400);
         }
 
-        if (!Hash::check($request->otp, $user->otp)) {
+        if ($result === OtpService::RESULT_LOCKED) {
+            Log::warning('Percobaan verifikasi OTP lupa password terkunci untuk user ' . $user->id . ' (Phone: ' . $phone . ')');
+            return ApiResponse::error(OtpService::LOCKED_MESSAGE, 429);
+        }
+
+        if ($result !== OtpService::RESULT_OK) {
             Log::warning('Percobaan verifikasi OTP lupa password, gagal untuk user ' . $user->id . ' (Phone: ' . $phone . ')');
             return ApiResponse::error('Kode OTP salah.', 401);
         }
@@ -138,6 +141,7 @@ class PasswordController extends Controller
         $user->update([
             'otp' => null,
             'otp_expires_at' => null,
+            'otp_attempts' => 0,
             'last_otp_sent_at' => null,
             'password_reset_token' => hash('sha256', $token),
             'password_reset_expires_at' => now()->addMinutes(10),

@@ -12,8 +12,27 @@ use Exception;
 
 class OtpService
 {
-    protected int $otpLength = 4;
-    protected int $expiryMinutes = 5;
+    /** Panjang kode OTP. 6 digit = 1.000.000 kemungkinan. */
+    public const OTP_LENGTH = 6;
+
+    /** Maksimal percobaan salah untuk satu kode OTP sebelum kode hangus. */
+    public const MAX_ATTEMPTS = 5;
+
+    /** Masa berlaku kode OTP (menit). */
+    public const EXPIRY_MINUTES = 5;
+
+    /** Pesan saat batas percobaan salah untuk satu kode tercapai. */
+    public const LOCKED_MESSAGE = 'Kode OTP salah. Batas percobaan tercapai. Silakan minta kode OTP baru.';
+
+    /** Hasil checkOtp(). */
+    public const RESULT_OK = 'ok';
+    public const RESULT_MISSING = 'missing';
+    public const RESULT_EXPIRED = 'expired';
+    public const RESULT_WRONG = 'wrong';
+    public const RESULT_LOCKED = 'locked';
+
+    protected int $otpLength = self::OTP_LENGTH;
+    protected int $expiryMinutes = self::EXPIRY_MINUTES;
 
     protected $whatsAppService;
 
@@ -22,16 +41,60 @@ class OtpService
         $this->whatsAppService = $whatsAppService;
     }
 
-    public function generateOtpWithoutFour(): string
+    public function generateOtp(): string
     {
-        $digits = '012356789';
         $otp = '';
 
         for ($i = 0; $i < $this->otpLength; $i++) {
-            $otp .= $digits[random_int(0, strlen($digits) - 1)];
+            $otp .= (string) random_int(0, 9);
         }
 
         return $otp;
+    }
+
+    /**
+     * Periksa OTP pada record (UserPublic atau PhoneChangeRequest):
+     * kosong/kedaluwarsa/salah/terkunci. Menghitung percobaan salah dan
+     * menghanguskan OTP saat mencapai MAX_ATTEMPTS.
+     *
+     * @param object $record model dengan kolom otp, otp_expires_at, otp_attempts
+     * @return string salah satu konstanta RESULT_*
+     */
+    public function checkOtp($record, string $otp): string
+    {
+        if (!$record->otp || !$record->otp_expires_at) {
+            return self::RESULT_MISSING;
+        }
+
+        if ($record->otp_expires_at->isPast()) {
+            $record->update([
+                'otp' => null,
+                'otp_expires_at' => null,
+                'otp_attempts' => 0,
+            ]);
+
+            return self::RESULT_EXPIRED;
+        }
+
+        if (Hash::check($otp, $record->otp)) {
+            return self::RESULT_OK;
+        }
+
+        $attempts = (int) ($record->otp_attempts ?? 0) + 1;
+
+        if ($attempts >= self::MAX_ATTEMPTS) {
+            $record->update([
+                'otp' => null,
+                'otp_expires_at' => null,
+                'otp_attempts' => self::MAX_ATTEMPTS,
+            ]);
+
+            return self::RESULT_LOCKED;
+        }
+
+        $record->update(['otp_attempts' => $attempts]);
+
+        return self::RESULT_WRONG;
     }
 
     public function hashOtp(string $otp): string
@@ -57,7 +120,7 @@ class OtpService
 
     public function sendOtp($user, string $type, string $phone)
     {
-        $otpPlain = $this->generateOtpWithoutFour();
+        $otpPlain = $this->generateOtp();
         $otpHash = $this->hashOtp($otpPlain);
         $expiry = $this->expiryTime();
         $message = $this->buildMessage($otpPlain);
@@ -74,6 +137,7 @@ class OtpService
                 $user->update([
                     'otp' => $otpHash,
                     'otp_expires_at' => $expiry,
+                    'otp_attempts' => 0,
                     'last_otp_sent_at' => now(),
                 ]);
             }
@@ -85,6 +149,7 @@ class OtpService
                         'new_phone_number' => $phone,
                         'otp' => $otpHash,
                         'otp_expires_at' => $expiry,
+                        'otp_attempts' => 0,
                         'last_otp_sent_at' => now(),
                         'status' => 'pending',
                     ]

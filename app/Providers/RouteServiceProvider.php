@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\PhoneNumberService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
@@ -100,11 +101,19 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('otp-send', function (Request $request) {
-            $key = optional($request->user())->id
+            $rawKey = optional($request->user())->id
                 ?? $request->input('new_phone_number')
                 ?? $request->input('phone_number')
                 ?? $request->input('email')
                 ?? $request->ip();
+
+            // Nomor HP dinormalisasi (08... dan 628... jadi satu kunci)
+            // agar batas per nomor HP tidak bisa diakali dengan format lain.
+            if (is_string($rawKey) && PhoneNumberService::looksLikePhone($rawKey)) {
+                $key = PhoneNumberService::normalize($rawKey);
+            } else {
+                $key = $rawKey;
+            }
 
             $formatRetryAfter = function (int $seconds) {
                 if ($seconds >= 3600) {
@@ -175,6 +184,35 @@ class RouteServiceProvider extends ServiceProvider
                         ], 429, $headers);
                     }),
             ];
+        });
+
+        // Batas percobaan verifikasi OTP per nomor HP (bukan per IP).
+        // Berpasangan dengan OtpService::MAX_ATTEMPTS: satu kode OTP hangus
+        // setelah 5 salah, dan satu nomor HP maksimal 10 percobaan/menit.
+        RateLimiter::for('otp-verify', function (Request $request) {
+            $user = $request->user('user_public') ?? $request->user();
+            $phoneInput = $request->input('new_phone_number') ?? $request->input('phone_number');
+
+            if (is_string($phoneInput) && PhoneNumberService::looksLikePhone($phoneInput)) {
+                $key = 'otp-verify:phone:' . PhoneNumberService::normalize($phoneInput);
+            } elseif ($user) {
+                $key = 'otp-verify:user:' . $user->id;
+            } else {
+                $key = 'otp-verify:ip:' . $request->ip();
+            }
+
+            return Limit::perMinute(10)->by($key)
+                ->response(function (Request $request, array $headers) {
+                    $retryAfter = (int) ($headers['Retry-After'] ?? 60);
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Terlalu banyak percobaan verifikasi OTP. Coba lagi dalam ' . $retryAfter . ' detik.',
+                        'data' => [
+                            'retry_after' => $retryAfter,
+                        ],
+                    ], 429, $headers);
+                });
         });
     }
 }

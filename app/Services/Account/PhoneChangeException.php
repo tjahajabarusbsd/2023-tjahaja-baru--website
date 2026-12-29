@@ -56,6 +56,11 @@ final class PhoneChangeException extends RuntimeException
         return new self('Kode OTP tidak valid.');
     }
 
+    public static function otpLocked(): self
+    {
+        return new self('Kode OTP salah. Batas percobaan tercapai. Silakan minta kode OTP baru.', 429);
+    }
+
     public function statusCode(): int
     {
         return $this->statusCode;

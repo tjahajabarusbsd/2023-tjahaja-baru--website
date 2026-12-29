@@ -129,6 +129,7 @@ class AuthService
             'status_akun' => 'aktif',
             'otp' => null,
             'otp_expires_at' => null,
+            'otp_attempts' => 0,
             'last_otp_sent_at' => null,
         ]);
 

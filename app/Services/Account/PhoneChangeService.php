@@ -8,7 +8,6 @@ use App\Models\UserPublic;
 use App\Services\OtpService;
 use App\Services\PhoneNumberService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -75,23 +74,23 @@ final class PhoneChangeService
             throw PhoneChangeException::notMatching();
         }
 
-        if (!$existingRequest->otp || !$existingRequest->otp_expires_at) {
+        $result = $this->otpService->checkOtp($existingRequest, $otp);
+
+        if ($result === OtpService::RESULT_MISSING) {
             throw PhoneChangeException::notAvailable();
         }
 
-        if ($existingRequest->otp_expires_at->isPast()) {
-            $existingRequest->update([
-                'otp' => null,
-                'otp_expires_at' => null,
-                'last_otp_sent_at' => null,
-            ]);
-
+        if ($result === OtpService::RESULT_EXPIRED) {
             throw PhoneChangeException::expired();
         }
 
-        if (!Hash::check($otp, $existingRequest->otp)) {
-            Log::warning('OTP ganti nomor HP salah untuk user ' . $user->id);
+        if ($result === OtpService::RESULT_LOCKED) {
+            Log::warning('OTP ganti nomor HP terkunci (batas percobaan) untuk user ' . $user->id);
+            throw PhoneChangeException::otpLocked();
+        }
 
+        if ($result !== OtpService::RESULT_OK) {
+            Log::warning('OTP ganti nomor HP salah untuk user ' . $user->id);
             throw PhoneChangeException::invalidOtp();
         }
 
@@ -103,6 +102,7 @@ final class PhoneChangeService
             $existingRequest->update([
                 'otp' => null,
                 'otp_expires_at' => null,
+                'otp_attempts' => 0,
                 'last_otp_sent_at' => null,
                 'status' => 'verified',
             ]);

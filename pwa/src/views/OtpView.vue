@@ -11,7 +11,7 @@ const route = useRoute()
 const router = useRouter()
 const phone = computed(() => String(route.query.phone || ''))
 const type = computed(() => (route.query.type === 'forgot' ? 'forgot' : 'register'))
-const digits = ref(['', '', '', ''])
+const digits = ref(['', '', '', '', '', ''])
 const inputs = ref([])
 const seconds = ref(60)
 const loading = ref(false)
@@ -44,7 +44,7 @@ function handleInput(index, event) {
   const value = String(event.target.value || '').replace(/\D/g, '').slice(-1)
   digits.value[index] = value
   if (!value) return
-  if (index < 3) {
+  if (index < digits.value.length - 1) {
     focus(index + 1)
     return
   }
@@ -57,10 +57,19 @@ function handleKeydown(index, event) {
   }
 }
 
+function onPaste(event) {
+  const text = event.clipboardData?.getData('text')?.replace(/\D/g, '').slice(0, 6) || ''
+  if (!text) return
+  event.preventDefault()
+  digits.value = text.split('').concat(['', '', '', '', '', '']).slice(0, 6)
+  focus(Math.min(text.length, 5))
+  if (text.length === 6) verify()
+}
+
 async function verify() {
   if (loading.value) return
   const otp = digits.value.join('')
-  if (otp.length < 4) {
+  if (otp.length < 6) {
     error.value = 'Kode OTP wajib diisi lengkap.'
     return
   }
@@ -111,7 +120,7 @@ async function resend() {
       auth: false,
       body: { phone_number: phone.value },
     })
-    digits.value = ['', '', '', '']
+    digits.value = ['', '', '', '', '', '']
     info.value = 'Kode OTP baru sudah dikirim.'
     startTimer()
     focus(0)
@@ -148,10 +157,10 @@ onBeforeUnmount(() => {
       <p>Kode verifikasi telah dikirim ke nomor</p>
       <strong>{{ phone }}</strong>
       <span v-if="isForgot">Masukkan kode untuk membuat password baru.</span>
-      <span v-else>Silakan cek WhatsApp Anda dan masukkan kode verifikasi di bawah ini.</span>
+      <span v-else>Silakan cek WhatsApp Anda dan masukkan 6 digit kode verifikasi di bawah ini.</span>
     </div>
 
-    <div class="theta-otp-row" @keydown="error = ''">
+    <div class="theta-otp-row" @keydown="error = ''" @paste="onPaste">
       <input
         v-for="(digit, index) in digits"
         :key="index"

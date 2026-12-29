@@ -22,7 +22,7 @@ class VerifyChangePhoneNumberRequest extends BaseRequest
                 'string',
                 'regex:' . PhoneNumberService::PATTERN,
             ],
-            'otp' => ['required', 'string'],
+            'otp' => ['required', 'digits:6'],
         ];
     }
 
@@ -36,7 +36,7 @@ class VerifyChangePhoneNumberRequest extends BaseRequest
             'phone_number.string' => 'Nomor handphone harus berupa teks',
             'phone_number.regex' => 'Format nomor handphone tidak valid',
             'otp.required' => 'Kode OTP wajib diisi',
-            'otp.string' => 'Kode OTP harus berupa teks',
+            'otp.digits' => 'Kode OTP harus terdiri dari 6 digit angka',
         ];
     }
 }

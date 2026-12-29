@@ -9,6 +9,7 @@ use App\Http\Requests\MerchantLoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\VerifyOtpRequest;
 use App\Services\Auth\AuthService;
+use App\Services\OtpService;
 use App\Services\PhoneNumberService;
 use App\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -63,7 +64,7 @@ class AuthController extends Controller
         );
     }
 
-    public function verifyOtpRegister(VerifyOtpRequest $request)
+    public function verifyOtpRegister(VerifyOtpRequest $request, OtpService $otpService)
     {
         $phone = PhoneNumberService::normalize($request->phone_number);
         $user = $this->authService->findUserByPhone($phone);
@@ -73,22 +74,24 @@ class AuthController extends Controller
             return ApiResponse::error('Nomor Handphone tidak ditemukan', 404);
         }
 
-        if (!$user->otp || !$user->otp_expires_at) {
+        $result = $otpService->checkOtp($user, (string) $request->otp);
+
+        if ($result === OtpService::RESULT_MISSING) {
             Log::error('Verifikasi OTP untuk register gagal: OTP belum dikirim untuk user ' . $user->id);
             return ApiResponse::error('Kode OTP belum dikirim. Silakan minta kode OTP terlebih dahulu.', 400);
         }
 
-        if ($user->otp_expires_at->isPast()) {
-            $user->update([
-                'otp' => null,
-                'otp_expires_at' => null,
-            ]);
-
+        if ($result === OtpService::RESULT_EXPIRED) {
             Log::info('Kode OTP register sudah kedaluwarsa untuk user ' . $user->id . ' (Phone: ' . $phone . ')');
             return ApiResponse::error('Kode OTP sudah kedaluwarsa. Silakan minta kode baru.', 401);
         }
 
-        if (!Hash::check($request->otp, $user->otp)) {
+        if ($result === OtpService::RESULT_LOCKED) {
+            Log::warning('Percobaan verifikasi OTP register terkunci untuk user ' . $user->id . ' (Phone: ' . $phone . ')');
+            return ApiResponse::error(OtpService::LOCKED_MESSAGE, 429);
+        }
+
+        if ($result !== OtpService::RESULT_OK) {
             Log::warning('Percobaan verifikasi OTP register, gagal untuk user ' . $user->id . ' (Phone: ' . $phone . ')');
             return ApiResponse::error('Kode OTP salah.', 401);
         }

@@ -27,7 +27,7 @@ class VerifyOtpRequest extends BaseRequest
                 'string',
                 'regex:/^(\+62|62|0)8[1-9][0-9]{7,10}$/',
             ],
-            'otp' => 'required|digits:4',
+            'otp' => 'required|digits:6',
         ];
     }
 
@@ -38,7 +38,7 @@ class VerifyOtpRequest extends BaseRequest
             'phone_number.string' => 'Nomor handphone harus berupa teks',
             'phone_number.regex' => 'Format nomor handphone tidak valid',
             'otp.required' => 'Kode OTP wajib diisi',
-            'otp.digits' => 'Kode OTP harus terdiri dari 4 digit angka',
+            'otp.digits' => 'Kode OTP harus terdiri dari 6 digit angka',
         ];
     }
 }

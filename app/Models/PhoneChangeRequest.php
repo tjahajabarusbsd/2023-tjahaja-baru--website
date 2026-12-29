@@ -15,6 +15,7 @@ class PhoneChangeRequest extends Model
         'new_phone_number',
         'otp',
         'otp_expires_at',
+        'otp_attempts',
         'last_otp_sent_at',
         'status',
     ];
@@ -22,6 +23,7 @@ class PhoneChangeRequest extends Model
     protected $casts = [
         'otp_expires_at' => 'datetime',
         'last_otp_sent_at' => 'datetime',
+        'otp_attempts' => 'integer',
     ];
 
     /**

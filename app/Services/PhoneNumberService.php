@@ -20,4 +20,13 @@ class PhoneNumberService
 
         return $phone;
     }
+
+    /**
+     * Cek cepat apakah input berbentuk nomor HP (bukan email/id), untuk
+     * memilih kunci rate limit yang dinormalisasi.
+     */
+    public static function looksLikePhone(string $value): bool
+    {
+        return (bool) preg_match('/^\+?[0-9][0-9\s\-]{7,}$/', trim($value));
+    }
 }

@@ -22,6 +22,7 @@ class UserPublic extends Authenticatable
         'status_akun',
         'otp',
         'otp_expires_at',
+        'otp_attempts',
         'last_otp_sent_at',
         'remember_token',
         'password_reset_token',
@@ -36,6 +37,7 @@ class UserPublic extends Authenticatable
 
     protected $casts = [
         'otp_expires_at' => 'datetime',
+        'otp_attempts' => 'integer',
         'updated_at' => 'datetime',
         'last_otp_sent_at' => 'datetime',
         'password_reset_expires_at' => 'datetime',

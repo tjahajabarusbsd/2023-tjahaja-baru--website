@@ -9,7 +9,7 @@ import { session, setSession } from '../lib/session'
 const route = useRoute()
 const router = useRouter()
 const phone = computed(() => String(route.query.phone || '').trim())
-const digits = ref(['', '', '', ''])
+const digits = ref(['', '', '', '', '', ''])
 const inputs = ref([])
 const saving = ref(false)
 const error = ref('')
@@ -41,7 +41,7 @@ function onInput(index, event) {
   const value = event.target.value.replace(/\D/g, '').slice(-1)
   digits.value[index] = value
   event.target.value = value
-  if (value && index < 3) focusInput(index + 1)
+  if (value && index < digits.value.length - 1) focusInput(index + 1)
   if (digits.value.every(Boolean)) verify()
 }
 
@@ -50,16 +50,16 @@ function onKeydown(index, event) {
 }
 
 function onPaste(event) {
-  const text = event.clipboardData?.getData('text')?.replace(/\D/g, '').slice(0, 4) || ''
+  const text = event.clipboardData?.getData('text')?.replace(/\D/g, '').slice(0, 6) || ''
   if (!text) return
   event.preventDefault()
-  digits.value = text.split('').concat(['', '', '', '']).slice(0, 4)
-  focusInput(Math.min(text.length, 3))
-  if (text.length === 4) verify()
+  digits.value = text.split('').concat(['', '', '', '', '', '']).slice(0, 6)
+  focusInput(Math.min(text.length, 5))
+  if (text.length === 6) verify()
 }
 
 async function verify() {
-  if (saving.value || code.value.length !== 4 || !phone.value) return
+  if (saving.value || code.value.length !== 6 || !phone.value) return
   saving.value = true
   error.value = ''
   try {
@@ -71,7 +71,7 @@ async function verify() {
     success.value = true
   } catch (err) {
     error.value = err?.message || 'Kode OTP tidak valid.'
-    digits.value = ['', '', '', '']
+    digits.value = ['', '', '', '', '', '']
     focusInput(0)
   } finally {
     saving.value = false
@@ -111,7 +111,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <AppShell title="Verifikasi Nomor HP" subtitle="Masukkan 4 digit kode dari WhatsApp." hide-nav>
+  <AppShell title="Verifikasi Nomor HP" subtitle="Masukkan 6 digit kode dari WhatsApp." hide-nav>
     <div v-if="success" class="account-success-state">
       <span class="profile-success-icon"><CheckCircle2 :size="44" /></span>
       <h2>Nomor HP berhasil diganti</h2>
@@ -123,7 +123,7 @@ onBeforeUnmount(() => clearInterval(timer))
       <div class="account-form account-form-lead-block">
         <span class="account-otp-icon"><MessageCircle :size="24" /></span>
         <p class="account-form-lead">
-          Kode OTP telah dikirim ke <strong>{{ phone }}</strong>. Masukkan kode 4 digit untuk
+          Kode OTP telah dikirim ke <strong>{{ phone }}</strong>. Masukkan kode 6 digit untuk
           menyelesaikan perubahan nomor HP.
         </p>
       </div>
@@ -146,7 +146,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
       <p v-if="error" class="alert">{{ error }}</p>
 
-      <button class="theta-primary-button account-form-submit" type="button" :disabled="saving || code.length !== 4" @click="verify">
+      <button class="theta-primary-button account-form-submit" type="button" :disabled="saving || code.length !== 6" @click="verify">
         <ShieldCheck :size="16" />
         {{ saving ? 'Memverifikasi...' : 'Verifikasi' }}
       </button>
