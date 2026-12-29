@@ -30,10 +30,10 @@ PWA memakai API yang sama, bukan backend baru.
 | `/auth/login` | POST | Publik | `LoginView` | Body `phone_number`, `password`; menghasilkan token konsumen. |
 | `/auth/merchant-login` | POST | Publik | `MerchantLoginView` (`/merchant/login`) | Body `login`, `password`; login email/nomor HP kasir. |
 | `/auth/register` | POST | Publik | `RegisterView` | Body `name`, `birth_date` (`dd/mm/yyyy`, wajib, minimal 18 tahun), `phone_number`, `password`, `password_confirmation`; menyimpan `tgl_lahir` ke `user_public_profiles`, membuat akun pending, dan mengirim OTP. |
-| `/auth/verify-otp-register` | POST | Publik | `OtpView` | Body `phone_number`, `otp` 4 digit; mengaktifkan akun. |
+| `/auth/verify-otp-register` | POST | Publik | `OtpView` | Body `phone_number`, `otp` 6 digit; mengaktifkan akun. Maks. 5 salah per OTP (OTP hangus), limiter `otp-verify` per nomor HP (10/menit). |
 | `/resend-otp-register` | POST | Publik | `OtpView` | Body `phone_number`; kirim ulang OTP registrasi. |
 | `/auth/forgot-password` | POST | Publik | `ForgotPasswordView` | Body `phone_number`; mengirim OTP reset password. |
-| `/auth/verify-otp-forgot-password` | POST | Publik | `OtpView` | Body `phone_number`, `otp`; mengembalikan `reset_token`. |
+| `/auth/verify-otp-forgot-password` | POST | Publik | `OtpView` | Body `phone_number`, `otp` 6 digit; mengembalikan `reset_token`. Maks. 5 salah per OTP, limiter per nomor HP. |
 | `/auth/reset-password` | POST | Publik | `ResetPasswordView` | Body `phone_number`, `reset_token`, `new_password`, `new_password_confirmation`. |
 | `/resend-otp-forgot-password` | POST | Publik | `OtpView` | Body `phone_number`; kirim ulang OTP reset password. |
 | `/logout` | POST | `user_public` | `AccountView` | Logout konsumen. |
@@ -47,11 +47,18 @@ Registrasi:
 
 1. `RegisterView` mengirim `name`, `birth_date`, `phone_number`, `password`, `password_confirmation` ke `/auth/register`.
    `birth_date` wajib berformat `dd/mm/yyyy` dan ditolak 422 (`Anda harus berusia minimal 18 tahun untuk mendaftar`) bila calon member belum berumur 18 tahun; tanggal lahirnya disimpan sebagai `user_public_profiles.tgl_lahir`.
-2. Backend membuat akun berstatus `pending` dan mengirim OTP WhatsApp.
+2. Backend membuat akun berstatus `pending` dan mengirim OTP WhatsApp **6 digit** (berlaku 5 menit).
 3. PWA membuka `OtpView` dengan query `phone` dan `type=register`.
-4. `OtpView` mengirim `phone_number` + `otp` 4 digit ke `/auth/verify-otp-register`.
+4. `OtpView` mengirim `phone_number` + `otp` 6 digit ke `/auth/verify-otp-register`.
 5. Setelah berhasil, PWA membuka halaman sukses dan mengarahkan pengguna ke login.
 6. Tombol kirim ulang memakai `/resend-otp-register`.
+
+Keamanan OTP (registrasi, lupa password, ganti nomor HP):
+
+- Kode OTP **6 digit** angka 0–9 (`OtpService::OTP_LENGTH`), bukan lagi 4 digit tanpa angka 4.
+- **Maksimal 5 percobaan salah per OTP** (`OtpService::MAX_ATTEMPTS`). Salah ke-5 menghanguskan OTP (pesan `Kode OTP salah. Batas percobaan tercapai. Silakan minta kode OTP baru.`, HTTP 429); pengguna harus minta kode baru. Percobaan salah ke-1..4 tetap dihitung walau OTP belum hangus.
+- Verifikasi dibatasi **per nomor HP** lewat limiter `otp-verify`: 10 percobaan/menit per nomor (bukan per IP), memakai nomor yang dinormalisasi sehingga `08...` dan `628...` masuk kunci yang sama. Kirim/permintaan OTP (`otp-send`) juga memakai kunci nomor HP yang dinormalisasi (10/hari + cooldown 1 menit).
+- Kolom `otp_attempts` ada di `user_publics` dan `phone_change_requests`; di-reset setiap OTP baru dikirim dan setelah verifikasi berhasil.
 
 Lupa password:
 
@@ -100,14 +107,14 @@ Catatan: halaman detail notifikasi (`GET /notifications/{id}`) belum dibuat di P
 | `/account/profile/edit` | POST | `user_public` | `ProfileView` | Multipart `full_name`, `gender`, `birth_date` (`dd/mm/yyyy`, minimal 18 tahun — ditolak 422 "Anda harus berusia minimal 18 tahun."), `photo_filename` opsional. |
 | `/account/profile/ganti-password` | POST | `user_public` | `ChangePasswordView` | `old_password`, `new_password`, `new_password_confirmation`. |
 | `/account/request-ganti-nomor-hp` | POST | `user_public` | `ChangePhoneView` | `new_phone_number`; mengirim OTP ke nomor baru. |
-| `/account/verify-ganti-nomor-hp` | POST | `user_public` | `PhoneOtpView` | `phone_number`, `otp`. |
+| `/account/verify-ganti-nomor-hp` | POST | `user_public` | `PhoneOtpView` | `phone_number`, `otp` 6 digit. Maks. 5 salah per OTP (OTP hangus), limiter `otp-verify` per nomor HP. |
 | `/account/resend-otp-change-number` | POST | `user_public` | `PhoneOtpView` | `new_phone_number`; kirim ulang OTP. |
 
 Halaman akun PWA sekarang mengikuti struktur aplikasi Android: ringkasan profil, menu `THETA`, `ACCOUNT`, `DUKUNGAN`, `SESI`, tombol muat ulang, dan konfirmasi sebelum keluar. Halaman turunan:
 
 - Profil Saya: edit nama, tanggal lahir, jenis kelamin, dan foto; nomor HP hanya-baca.
 - Pengaturan: Ganti Password dan Ganti Nomor HP.
-- Ganti Nomor HP: kirim OTP, verifikasi 4 digit, kirim ulang setelah 60 detik.
+- Ganti Nomor HP: kirim OTP, verifikasi 6 digit, kirim ulang setelah 60 detik.
 - Bantuan: FAQ dan kontak WhatsApp/email.
 
 Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lama yang salah tidak menghapus sesi login.
@@ -126,7 +133,7 @@ Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lam
 | `/credit-simulation/variants/{id}` | GET | Publik | `CreditSimulationView` | OTR, DP minimal, dan nama varian. |
 | `/credit-simulation/calculate` | POST | Publik | `CreditSimulationView` | `variant_id`, `tenor_id`, `dp`; hasil angsuran dan disclaimer. |
 | `/user-motor` | GET | `user_public` | `ConsumerHome`, `MyMotorView`, `BookingServiceView` | Motor milik user dan riwayat servis. |
-| `/motor-registration` | POST | `user_public` | `AddMotorView` | Multipart `nomor_rangka`, `phone_number`, `ktp`, `kk`; membuat motor status `pending`. Sejak T1 verifikasi identitas, foto KTP/KK motor disimpan di disk **privat** `identity` (bukan `public/uploads`); admin membukanya lewat `GET /admin/motor-document/{id}/{ktp\|kk}` yang dicatat di `identity_document_access_logs`. Syarat upload **tidak berubah**. |
+| `/motor-registration` | POST | `user_public` | `AddMotorView` | JSON `nomor_rangka`, `phone_number`, `nik` (16 digit). **Verifikasi otomatis:** backend mengecek kepemilikan lewat API data penjualan (`POST` nomor_rangka + NIK, endpoint sama dengan riwayat servis) → cocok: status `verified` + notifikasi/FCM "Verifikasi Nomor Rangka Berhasil"; tidak cocok atau API gagal/timeout: status `pending` untuk verifikasi manual admin. NIK tidak disimpan. KTP/KK tidak lagi diunggah di tambah motor (kolom, disk privat `identity`, command `identity:secure-motor-documents`, dan route admin `GET /admin/motor-document/{id}/{ktp\|kk}` tetap ada untuk data lama dan pengajuan Dana Tunai). Throttle `10,60` (10 percobaan/jam per user). |
 | `/services/{nomorRangka}/{svsId}` | GET | `user_public` | `ServiceDetailView` | Detail satu riwayat servis: invoice, dealer, mekanik, paket, part, total biaya. |
 | `/dealers?feature=service` | GET | Publik | `BookingServiceView` | Dealer yang tersedia untuk booking servis. |
 | `/dealers?feature=sky` | GET | Publik | `BookingServiceView` | Dealer SKY tunggal: Sentral Yamaha Padang beserta koordinatnya. |
@@ -147,9 +154,14 @@ Alur tambah motor:
 
 1. Tombol Tambah Motor aktif jika tidak ada motor berstatus `pending`.
 2. Jika ada motor `pending`, tombol dinonaktifkan dan muncul keterangan bahwa motor sedang dalam proses verifikasi.
-3. `AddMotorView` mengirim multipart `nomor_rangka`, `phone_number`, foto KTP, dan foto KK ke `/motor-registration`.
-4. Backend menyimpan motor dengan status `pending`; PWA menampilkan halaman berhasil beserta estimasi verifikasi maksimal 2 hari kerja.
-5. Setelah admin memverifikasi, backend membuat notifikasi kategori `Nomor Rangka`; notifikasi tampil di halaman Notifikasi PWA.
+3. `AddMotorView` mengirim JSON `nomor_rangka`, `phone_number`, dan `nik` (16 digit) ke `/motor-registration`.
+4. Backend mengecek kepemilikan ke API data penjualan (POST `nomor_rangka` + `nik`).
+   - Cocok (`ditemukan: true`) → motor langsung `verified`, lalu `nomor_plat` & `nama_model` diisi dari data servis (`GET ?id={nomor_rangka}`, baris pertama `plat`/`prod_nm`, sama seperti verifikasi manual admin), notifikasi + FCM "Verifikasi Nomor Rangka Berhasil" dibuat; halaman sukses menyatakan motor sudah terverifikasi. Bila data servis kosong/gagal diambil, motor tetap `verified` dengan `nomor_plat`/`nama_model` null.
+   - Tidak cocok, atau API gagal/timeout → motor `pending` dan diverifikasi manual admin; halaman sukses menampilkan estimasi verifikasi maksimal 2 hari kerja.
+5. Verifikasi manual admin (`NomorRangkaCrudController`) tetap berlaku untuk motor `pending`.
+6. Notifikasi kategori `Nomor Rangka` tampil di halaman Notifikasi PWA.
+
+Verifikasi otomatis memakai `App\Services\Motor\MotorOwnershipService` (config `services.riwayat_service.url` + `secret`, token `X-XSRF-TOKEN` = `md5(tanggal + secret)`); NIK dan nomor rangka tidak ditulis ke log. Bila motor diverifikasi admin, moment yang sama tetap mengisi `nomor_plat`/`nama_model` dari data servis seperti sebelumnya.
 
 Alur My Motor:
 

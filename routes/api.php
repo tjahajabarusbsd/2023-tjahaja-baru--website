@@ -146,7 +146,7 @@ Route::prefix('v1')->group(function () {
         // My Motor
         Route::get('/user-motor', [MyMotorController::class, 'list']);
         Route::get('/services/{nomorRangka}/{svsId}', [MyMotorController::class, 'getRiwayatServis']);
-        Route::post('/motor-registration', [MyMotorController::class, 'register']);
+        Route::post('/motor-registration', [MyMotorController::class, 'register'])->middleware('throttle:10,60');
         Route::post('/products/order', [ProductController::class, 'order']);
         Route::post('/bpr/applications', [BprCreditApplicationController::class, 'store']);
         Route::get('/bpr/applications/mine', [BprCreditApplicationController::class, 'mine']);

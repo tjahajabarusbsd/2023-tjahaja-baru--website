@@ -10,7 +10,10 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Log;
 use App\Models\NomorRangka;
 use App\Models\MasterPart;
+use App\Models\Notification;
 use App\Services\Account\ProfileCompletionPointService;
+use App\Services\Motor\MotorOwnershipService;
+use App\Services\Notification\FcmService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
@@ -20,7 +23,13 @@ class MyMotorController extends Controller
     {
         $user = Auth::user();
 
-        $existingMotor = NomorRangka::where('nomor_rangka', $request->nomor_rangka)
+        $nomorRangkaInput = strtoupper(preg_replace('/\s+/', '', (string) $request->nomor_rangka));
+
+        if (!preg_match('/^[A-Z0-9]{5,20}$/', $nomorRangkaInput)) {
+            return ApiResponse::error('Nomor rangka tidak valid.', 422);
+        }
+
+        $existingMotor = NomorRangka::where('nomor_rangka', $nomorRangkaInput)
             ->where('status_verifikasi', '!=', 'rejected')
             ->first();
 
@@ -28,20 +37,55 @@ class MyMotorController extends Controller
             return ApiResponse::error('Motor dengan nomor rangka ini sudah terdaftar.', 409);
         }
 
-        $ktpBase64 = 'data:' . $request->file('ktp')->getMimeType() . ';base64,' . base64_encode(file_get_contents($request->file('ktp')));
-        $kkBase64 = 'data:' . $request->file('kk')->getMimeType() . ';base64,' . base64_encode(file_get_contents($request->file('kk')));
+        // Verifikasi otomatis: cocokkan nomor rangka + NIK ke data penjualan.
+        // API gagal/timeout tidak menggagalkan pendaftaran — motor tetap
+        // pending dan diverifikasi manual admin.
+        $ownership = app(MotorOwnershipService::class)->check($nomorRangkaInput, (string) $request->nik);
+        $isVerified = $ownership === MotorOwnershipService::OWNER;
+
+        // Lengkapi nomor plat & nama model dari data servis (sumber yang sama
+        // dengan verifikasi manual admin). Gagal fetch tidak membatalkan.
+        $nomorPlat = null;
+        $namaModel = null;
+        if ($isVerified) {
+            $dataMentah = $this->_fetchRiwayatServisMentah($nomorRangkaInput);
+            if (is_array($dataMentah) && $dataMentah !== []) {
+                $nomorPlat = $dataMentah[0]['plat'] ?? null;
+                $namaModel = $dataMentah[0]['prod_nm'] ?? null;
+            }
+        }
 
         $nomorRangka = NomorRangka::create([
-            'nomor_rangka' => strtoupper(preg_replace('/\s+/', '', $request->nomor_rangka)),
+            'nomor_rangka' => $nomorRangkaInput,
             'phone_number' => $request->phone_number,
             'user_public_id' => $user->id,
-            'ktp' => $ktpBase64,
-            'kk' => $kkBase64,
-            'status_verifikasi' => 'pending',
+            'nomor_plat' => $nomorPlat,
+            'nama_model' => $namaModel,
+            'status_verifikasi' => $isVerified ? 'verified' : 'pending',
         ]);
 
         if (!$nomorRangka) {
             return ApiResponse::error('Gagal mendaftarkan motor. Silakan coba lagi.', 500);
+        }
+
+        if ($isVerified) {
+            Log::info('Motor terverifikasi otomatis untuk user_id=' . $user->id);
+
+            app(FcmService::class)->send(
+                $user->fcm_token,
+                'Verifikasi Nomor Rangka Berhasil',
+                'Nomor rangka Anda telah berhasil diverifikasi.'
+            );
+
+            Notification::create([
+                'user_public_id' => $user->id,
+                'source_type' => NomorRangka::class,
+                'source_id' => $nomorRangka->id,
+                'category' => 'Nomor Rangka',
+                'title' => 'Verifikasi Nomor Rangka Berhasil',
+                'description' => 'Nomor rangka Anda telah berhasil diverifikasi.',
+                'is_read' => false,
+            ]);
         }
 
         try {
@@ -50,11 +94,16 @@ class MyMotorController extends Controller
             Log::warning('Gagal memberi Point lengkapi profil user_id=' . $user->id . ': ' . $e->getMessage());
         }
 
-        return ApiResponse::success('Motor berhasil didaftarkan', [
-            'motor_id' => (string) $nomorRangka->id,
-            'nomor_rangka' => (string) $request->nomor_rangka,
-            'status_verifikasi' => 'pending',
-        ]);
+        return ApiResponse::success(
+            $isVerified
+                ? 'Motor berhasil didaftarkan dan terverifikasi otomatis'
+                : 'Motor berhasil didaftarkan dan menunggu verifikasi admin',
+            [
+                'motor_id' => (string) $nomorRangka->id,
+                'nomor_rangka' => $nomorRangkaInput,
+                'status_verifikasi' => $nomorRangka->status_verifikasi,
+            ]
+        );
     }
 
     /**
