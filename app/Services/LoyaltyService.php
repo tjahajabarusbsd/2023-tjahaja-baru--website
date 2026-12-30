@@ -115,6 +115,11 @@ class LoyaltyService
                 ->whereNotNull('confirmed_at')
                 ->where('confirmed_at', '>=', $since)
                 ->where('total_belanja', '>=', $minReceipt)
+                // Hanya belanja di merchant grup (is_internal = true) yang
+                // dihitung sebagai transaksi terverifikasi syarat level.
+                ->whereHas('merchant', function ($query) {
+                    $query->where('is_internal', true);
+                })
                 ->count();
         }
 
