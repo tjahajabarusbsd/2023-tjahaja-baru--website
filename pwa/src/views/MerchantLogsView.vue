@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { History, LogOut, UserRound } from 'lucide-vue-next'
+import { History, LogOut } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 import { logout } from '../lib/auth'
@@ -108,9 +108,6 @@ onMounted(() => load(true))
     :show-back="false"
   >
     <template #headerTrailing>
-      <RouterLink class="mrl-logout" to="/merchant/profil" aria-label="Profil">
-        <UserRound :size="18" />
-      </RouterLink>
       <button class="mrl-logout" type="button" aria-label="Keluar" @click="handleLogout">
         <LogOut :size="18" />
       </button>

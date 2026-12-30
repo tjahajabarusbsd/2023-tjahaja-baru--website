@@ -63,14 +63,15 @@ class LoyaltyService
      * Sumber diatur di config('loyalty.verified_transaction_sources') agar
      * sumber baru (mis. ulasan kuliner) bisa ditambahkan tanpa mengubah aturan.
      *
-     * @return array{qr_merchant:int, store_order:int, total:int}
+     * @return array{qr_merchant:int, store_order:int, receipt_transaction:int, total:int}
      */
     public static function verifiedTransactionsBreakdown(UserPublic $user, ?Carbon $since = null): array
     {
         $since = $since ?: now()->subMonths(12);
         $sources = (array) config('loyalty.verified_transaction_sources', [
-            'qr_merchant' => true,
+            'qr_merchant' => false,
             'store_order' => true,
+            'receipt_transaction' => true,
         ]);
 
         $qr = 0;
@@ -104,10 +105,24 @@ class LoyaltyService
                     ->count();
         }
 
+        $receipts = 0;
+        if (! empty($sources['receipt_transaction'])) {
+            $minReceipt = (int) config('loyalty.receipt_min_verified', 50000);
+
+            $receipts = \App\Models\ReceiptTransaction::query()
+                ->where('user_public_id', $user->id)
+                ->where('status', \App\Models\ReceiptTransaction::STATUS_CONFIRMED)
+                ->whereNotNull('confirmed_at')
+                ->where('confirmed_at', '>=', $since)
+                ->where('total_belanja', '>=', $minReceipt)
+                ->count();
+        }
+
         return [
             'qr_merchant' => $qr,
             'store_order' => $storeOrders,
-            'total' => $qr + $storeOrders,
+            'receipt_transaction' => $receipts,
+            'total' => $qr + $storeOrders + $receipts,
         ];
     }
 

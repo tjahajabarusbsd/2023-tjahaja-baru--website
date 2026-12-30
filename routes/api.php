@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\v1\EventController;
 use App\Http\Controllers\Api\v1\LoyaltyTierController;
 use App\Http\Controllers\Api\v1\MerchantController;
 use App\Http\Controllers\Api\v1\MerchantProfileController;
+use App\Http\Controllers\Api\v1\MerchantReceiptController;
 use App\Http\Controllers\Api\v1\MerchantVoucherController;
 use App\Http\Controllers\Api\v1\MissionController;
 use App\Http\Controllers\Api\v1\MyMotorController;
@@ -273,6 +274,14 @@ Route::prefix('v1')->group(function () {
         Route::post('/merchant/change-password', [MerchantProfileController::class, 'changePassword'])
             ->middleware('throttle:10,1,merchant-change-password');
         Route::get('/merchant/vouchers', [MerchantVoucherController::class, 'index']);
+
+        // QR Code Struk (belanja unit grup): kasir buat QR, konsumen scan, kasir konfirmasi.
+        Route::get('/merchant/receipts', [MerchantReceiptController::class, 'index']);
+        Route::post('/merchant/receipts', [MerchantReceiptController::class, 'store'])
+            ->middleware('throttle:30,1,merchant-receipts-create');
+        Route::get('/merchant/receipts/{id}', [MerchantReceiptController::class, 'show'])->whereNumber('id');
+        Route::post('/merchant/receipts/{id}/confirm', [MerchantReceiptController::class, 'confirm'])->whereNumber('id');
+        Route::post('/merchant/receipts/{id}/cancel', [MerchantReceiptController::class, 'cancel'])->whereNumber('id');
 
         // Log scan merchant = voucher_scan_logs (voucher hasil tukar Point dari rewards).
         Route::get('/voucher-scans', [VoucherScanLogController::class, 'index']);

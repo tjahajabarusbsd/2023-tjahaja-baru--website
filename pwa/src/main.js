@@ -6,6 +6,7 @@ import './theta-theme.css'
 import './store-orders.css'
 import './community.css'
 import './scan.css'
+import './receipt.css'
 import './responsive.css'
 
 createApp(App).use(router).mount('#app')

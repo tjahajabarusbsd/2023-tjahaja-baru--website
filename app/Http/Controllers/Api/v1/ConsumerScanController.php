@@ -27,6 +27,18 @@ class ConsumerScanController extends Controller
         $code = trim($validated['code']);
         $user = $request->user();
 
+        // QR Code Struk dari portal merchant (prefix STRUK-): kasir buat QR,
+        // konsumen scan, Point berstatus tertunda sampai kasir konfirmasi.
+        if (\App\Services\Receipt\ReceiptTransactionService::isReceiptToken($code)) {
+            try {
+                $result = app(\App\Services\Receipt\ReceiptTransactionService::class)->scan($user, $code);
+
+                return ApiResponse::success($result['message'], $result);
+            } catch (\RuntimeException $e) {
+                return ApiResponse::error($e->getMessage(), $e->getCode() ?: 400, ['type' => 'receipt']);
+            }
+        }
+
         $isEvent = EventCheckinService::isEventCode($code);
         $isPromo = ! $isEvent && Qrcode::where('kode', $code)->exists();
 

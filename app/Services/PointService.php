@@ -27,6 +27,7 @@ class PointService
     public const RULE_SERVICE_ONTIME = 'ontime_service';
     public const RULE_PROFILE_COMPLETE = 'profile_complete';
     public const RULE_WEEKLY_MISSION = 'weekly_mission';
+    public const RULE_RECEIPT_TRANSACTION = 'receipt_transaction';
 
     public function award(UserPublic $user, int $points, string $ruleKey, array $options = []): array
     {
@@ -96,29 +97,137 @@ class PointService
                 throw $e;
             }
 
-            $this->applyToProfile($user, $awarded);
+            // Point pending (mis. struk menunggu konfirmasi kasir) belum
+            // boleh menambah saldo maupun riwayat aktivitas.
+            if ($status !== 'pending') {
+                $this->applyToProfile($user, $awarded);
 
-            ActivityLog::create([
-                'user_public_id' => $user->id,
-                'source_type' => PointTransaction::class,
-                'source_id' => $transaction->id,
-                'type' => $options['activity_type'] ?? $this->activityType($ruleKey),
-                'title' => $options['title'] ?? $this->title($ruleKey),
-                'description' => $options['note'] ?? null,
-                'points' => $awarded,
-                'activity_date' => now(),
-            ]);
+                ActivityLog::create([
+                    'user_public_id' => $user->id,
+                    'source_type' => PointTransaction::class,
+                    'source_id' => $transaction->id,
+                    'type' => $options['activity_type'] ?? $this->activityType($ruleKey),
+                    'title' => $options['title'] ?? $this->title($ruleKey),
+                    'description' => $options['note'] ?? null,
+                    'points' => $awarded,
+                    'activity_date' => now(),
+                ]);
+            }
 
-            return $this->result($awarded, $user, $capped, false, $transaction);
+            $res = $this->result($awarded, $user, $capped, false, $transaction);
+            $res['pending'] = $status === 'pending';
+
+            return $res;
         };
 
         $result = DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
 
-        if (($result['awarded'] ?? 0) > 0) {
+        if (($result['awarded'] ?? 0) > 0 && empty($result['pending'])) {
             $this->evaluateLevel($user);
         }
 
         return $result;
+    }
+
+    /**
+     * Aktifkan Point yang sebelumnya berstatus pending (mis. konfirmasi kasir
+     * untuk struk belanja). Saldo baru bertambah di langkah ini.
+     *
+     * @return array{activated:int, duplicate:bool, transaction_id:?int, balance:int}
+     */
+    public function activatePending(PointTransaction $transaction, array $options = []): array
+    {
+        $run = function () use ($transaction, $options) {
+            /** @var PointTransaction|null $locked */
+            $locked = PointTransaction::where('id', $transaction->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $locked) {
+                return ['activated' => 0, 'duplicate' => true, 'transaction_id' => null, 'balance' => 0];
+            }
+
+            if ($locked->status !== 'pending') {
+                $user = $locked->user;
+
+                return [
+                    'activated' => 0,
+                    'duplicate' => true,
+                    'transaction_id' => $locked->id,
+                    'balance' => $user ? $this->balance($user) : 0,
+                ];
+            }
+
+            $user = $locked->user;
+
+            if (! $user) {
+                throw new \RuntimeException('Pengguna Point tidak ditemukan', 404);
+            }
+
+            $points = (int) $locked->points;
+
+            $locked->forceFill([
+                'status' => 'active',
+                'remaining_points' => $points,
+                'expires_at' => $options['expires_at'] ?? now()->addMonths((int) config('points.expiry_months', 12)),
+                'note' => $options['note'] ?? $locked->note,
+            ])->save();
+
+            $this->applyToProfile($user, $points);
+
+            ActivityLog::create([
+                'user_public_id' => $user->id,
+                'source_type' => PointTransaction::class,
+                'source_id' => $locked->id,
+                'type' => $options['activity_type'] ?? $this->activityType($locked->rule_key),
+                'title' => $options['title'] ?? $this->title($locked->rule_key),
+                'description' => $options['note'] ?? $locked->note,
+                'points' => $points,
+                'activity_date' => now(),
+            ]);
+
+            return [
+                'activated' => $points,
+                'duplicate' => false,
+                'transaction_id' => $locked->id,
+                'balance' => $this->balance($user),
+            ];
+        };
+
+        $result = DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
+
+        if (($result['activated'] ?? 0) > 0) {
+            $tx = PointTransaction::find($result['transaction_id']);
+
+            if ($tx && $tx->user) {
+                $this->evaluateLevel($tx->user);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Batalkan Point pending (belum pernah masuk saldo): baris ledger dihapus.
+     */
+    public function cancelPending(PointTransaction $transaction): bool
+    {
+        $run = function () use ($transaction) {
+            /** @var PointTransaction|null $locked */
+            $locked = PointTransaction::where('id', $transaction->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $locked || $locked->status !== 'pending') {
+                return false;
+            }
+
+            $locked->delete();
+
+            return true;
+        };
+
+        return DB::transactionLevel() > 0 ? $run() : DB::transaction($run);
     }
 
     /**
@@ -459,6 +568,7 @@ class PointService
             self::RULE_SERVICE_ONTIME => 'Servis',
             self::RULE_PROFILE_COMPLETE => 'Profil',
             self::RULE_WEEKLY_MISSION => 'Misi',
+            self::RULE_RECEIPT_TRANSACTION => 'Belanja',
             default => 'Point',
         };
     }
@@ -472,6 +582,7 @@ class PointService
             self::RULE_SERVICE_ONTIME => 'Servis tepat waktu',
             self::RULE_PROFILE_COMPLETE => 'Lengkapi profil + tambah motor',
             self::RULE_WEEKLY_MISSION => 'Misi mingguan',
+            self::RULE_RECEIPT_TRANSACTION => 'Belanja di merchant',
             default => 'Point masuk',
         };
     }

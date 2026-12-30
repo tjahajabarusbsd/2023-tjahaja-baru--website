@@ -8,7 +8,6 @@ import {
   LogOut,
   RefreshCw,
   Ticket,
-  UserRound,
   X,
 } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
@@ -93,9 +92,6 @@ onMounted(load)
     :show-back="false"
   >
     <template #headerTrailing>
-      <RouterLink class="mrc-logout" to="/merchant/profil" aria-label="Profil">
-        <UserRound :size="18" />
-      </RouterLink>
       <button class="mrc-logout" type="button" aria-label="Keluar" @click="handleLogout">
         <LogOut :size="18" />
       </button>

@@ -14,6 +14,7 @@ import VouchersView from './views/VouchersView.vue'
 import MerchantVouchersView from './views/MerchantVouchersView.vue'
 import MerchantScanView from './views/MerchantScanView.vue'
 import MerchantLogsView from './views/MerchantLogsView.vue'
+import MerchantReceiptView from './views/MerchantReceiptView.vue'
 import MerchantProfileView from './views/MerchantProfileView.vue'
 import MerchantChangePasswordView from './views/MerchantChangePasswordView.vue'
 import AccountView from './views/AccountView.vue'
@@ -115,6 +116,7 @@ const router = createRouter({
     { path: '/merchant', name: 'merchant-vouchers', component: MerchantVouchersView, alias: ['/merchant/vouchers'], meta: { role: 'cashier' } },
     { path: '/merchant/scan', name: 'merchant-scan', component: MerchantScanView, meta: { role: 'cashier' } },
     { path: '/merchant/logs', name: 'merchant-logs', component: MerchantLogsView, meta: { role: 'cashier' } },
+    { path: '/merchant/struk', name: 'merchant-receipts', component: MerchantReceiptView, meta: { role: 'cashier' } },
     { path: '/merchant/profil', name: 'merchant-profile', component: MerchantProfileView, meta: { role: 'cashier' } },
     { path: '/merchant/profil/password', name: 'merchant-change-password', component: MerchantChangePasswordView, meta: { role: 'cashier' } },
     { path: '/cashier', redirect: '/merchant' },

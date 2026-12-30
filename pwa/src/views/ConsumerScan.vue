@@ -11,12 +11,18 @@ const error = ref('')
 const result = ref(null)
 
 const isVoucher = computed(() => result.value?.type === 'voucher')
+const isReceipt = computed(() => result.value?.type === 'receipt')
 const voucherValid = computed(() => isVoucher.value && result.value?.is_valid === true)
+
+function formatRupiah(value) {
+  return `Rp ${Number(value || 0).toLocaleString('id-ID')}`
+}
 
 const resultTitle = computed(() => {
   if (!result.value) return ''
   if (result.value.type === 'event_checkin') return 'Check-in event berhasil'
   if (result.value.type === 'link') return 'QR berisi tautan'
+  if (result.value.type === 'receipt') return result.value.title || 'Struk tercatat'
   if (result.value.type === 'voucher') {
     return voucherValid.value ? 'Voucher berhasil ditukar' : 'Voucher tidak valid'
   }
@@ -31,6 +37,9 @@ const resultDescription = computed(() => {
       : 'Kehadiran kamu sudah tercatat.'
   }
   if (result.value.type === 'link') return 'Buka tautan di bawah untuk melanjutkan.'
+  if (result.value.type === 'receipt') {
+    return result.value.message || 'Point menunggu konfirmasi kasir.'
+  }
   if (result.value.type === 'voucher') {
     return result.value.message
       || (voucherValid.value ? 'Voucher sudah ditandai terpakai.' : 'Periksa kembali voucher konsumen.')
@@ -97,6 +106,10 @@ async function scanAgain() {
         <li v-if="result.merchant_name"><span>Merchant</span><strong>{{ result.merchant_name }}</strong></li>
         <li v-if="result.event_name"><span>Event</span><strong>{{ result.event_name }}</strong></li>
         <li v-if="result.location"><span>Lokasi</span><strong>{{ result.location }}</strong></li>
+        <li v-if="result.kode_transaksi"><span>Kode transaksi</span><strong class="is-code">{{ result.kode_transaksi }}</strong></li>
+        <li v-if="result.kode_struk"><span>No. struk</span><strong>{{ result.kode_struk }}</strong></li>
+        <li v-if="result.total_belanja"><span>Total belanja</span><strong>{{ formatRupiah(result.total_belanja) }}</strong></li>
+        <li v-if="result.points_pending"><span>Point tertunda</span><strong>+{{ result.points_pending }}</strong></li>
         <li v-if="result.scan_id"><span>ID Scan</span><strong class="is-code">{{ result.scan_id }}</strong></li>
         <li v-if="result.usage_count">
           <span>Pemakaian</span><strong>{{ result.usage_count }} / {{ result.max_usage || '-' }}</strong>
@@ -121,6 +134,10 @@ async function scanAgain() {
           <ScanLine :size="16" /> Scan Lagi
         </button>
       </div>
+
+      <p v-if="isReceipt" class="scan-note">
+        Point baru bisa dipakai setelah kasir menekan Transaksi selesai.
+      </p>
     </div>
 
     <div v-else-if="result" class="result-card scan-result">

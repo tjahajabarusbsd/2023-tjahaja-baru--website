@@ -13,13 +13,17 @@ return [
     // (syarat Gold). Ulasan kuliner disiapkan sebagai sumber opsional untuk
     // tahap berikutnya, belum diaktifkan.
     'verified_transaction_sources' => [
-        'qr_merchant' => true,
+        'qr_merchant' => false,
         'store_order' => true,
+        'receipt_transaction' => true,
         'culinary_review' => false,
     ],
 
     // Minimal nilai pesanan toko yang dihitung sebagai transaksi terverifikasi.
     'store_order_min_verified' => 50000,
+
+    // Minimal total belanja struk (QR Code Struk) yang dihitung terverifikasi.
+    'receipt_min_verified' => 50000,
 
     // Peringatan sebelum review level (hari).
     'level_review_warning_days' => [60, 30],
