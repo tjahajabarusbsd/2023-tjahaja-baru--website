@@ -38,6 +38,7 @@ class RegisterRequest extends BaseRequest
             ],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'password_confirmation' => 'required|string|min:8',
+            'referral_code' => ['nullable', 'string', 'max:20'],
         ];
     }
 
@@ -58,6 +59,7 @@ class RegisterRequest extends BaseRequest
             'password.string' => 'Password harus berupa teks',
             'password.min' => 'Password minimal harus :min karakter',
             'password.confirmed' => 'Konfirmasi password tidak cocok',
+            'referral_code.max' => 'Kode referral maksimal 20 karakter',
         ];
     }
 }

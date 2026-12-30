@@ -22,6 +22,7 @@ const categories = [
   { key: 'Nomor Rangka', label: 'Motor' },
   { key: 'Dana Tunai', label: 'Dana Tunai' },
   { key: 'Verifikasi Identitas', label: 'Verifikasi' },
+  { key: 'Referral', label: 'Referral' },
 ]
 
 const hasMore = computed(() => meta.value && meta.value.current_page < meta.value.last_page)
@@ -38,6 +39,7 @@ function categoryIcon(category) {
   if (category === 'Nomor Rangka') return 'M'
   if (category === 'Dana Tunai') return 'D'
   if (category === 'Verifikasi Identitas') return 'V'
+  if (category === 'Referral') return 'R'
   return 'N'
 }
 

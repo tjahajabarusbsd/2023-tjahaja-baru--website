@@ -309,6 +309,18 @@ class IdentityVerificationService
             );
         }
 
+        if ($result['verification']->user) {
+            try {
+                app(\App\Services\Referral\ReferralService::class)
+                    ->rewardPendingStuForReferrer($result['verification']->user->fresh());
+            } catch (Throwable $e) {
+                Log::warning('Reward referral STU setelah verifikasi gagal', [
+                    'user_public_id' => $result['verification']->user_public_id,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+        }
+
         return $this->statusFor($result['verification']->user);
     }
 

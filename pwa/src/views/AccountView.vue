@@ -6,6 +6,7 @@ import {
   Bike,
   ChevronRight,
   CircleHelp,
+  Gift,
   History,
   LogOut,
   Package,
@@ -182,6 +183,11 @@ onMounted(load)
               <RouterLink class="account-menu-item" to="/account/verifikasi">
                 <span class="account-menu-icon green"><ShieldCheck :size="20" /></span>
                 <span>Verifikasi identitas</span>
+                <ChevronRight :size="18" />
+              </RouterLink>
+              <RouterLink class="account-menu-item" to="/account/referral">
+                <span class="account-menu-icon amber"><Gift :size="20" /></span>
+                <span>Kode referral</span>
                 <ChevronRight :size="18" />
               </RouterLink>
             </div>

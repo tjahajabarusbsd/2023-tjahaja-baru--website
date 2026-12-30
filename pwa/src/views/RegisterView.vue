@@ -1,13 +1,15 @@
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { CalendarDays, Eye, EyeOff, LockKeyhole, Phone, UserRound } from 'lucide-vue-next'
+import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { CalendarDays, Eye, EyeOff, Gift, LockKeyhole, Phone, UserRound } from 'lucide-vue-next'
 import AuthFlowLayout from '../components/AuthFlowLayout.vue'
 import { api } from '../lib/api'
 import { backTo } from '../lib/nav'
 
 const router = useRouter()
+const route = useRoute()
 const name = ref('')
+const referralCode = ref('')
 const birthDate = ref('')
 const phone = ref('')
 const password = ref('')
@@ -32,6 +34,15 @@ function minBirthDate() {
 
 const maxBirthDate = isoLocalDate(minBirthDate())
 
+onMounted(() => {
+  const fromQuery = String(route.query.ref || '').trim().toUpperCase().slice(0, 20)
+  if (fromQuery) referralCode.value = fromQuery
+})
+
+function onReferralInput(event) {
+  referralCode.value = String(event.target.value || '').replace(/\s+/g, '').toUpperCase().slice(0, 20)
+}
+
 // Backend menerima birth_date dd/mm/yyyy, sama seperti form Profil Saya.
 function toBackendDate(isoDate) {
   const [year, month, day] = isoDate.split('-')
@@ -51,6 +62,7 @@ function validate() {
   if (!/^(\+62|62|0)8[1-9][0-9]{7,10}$/.test(phone.value.trim())) {
     return 'Format nomor HP tidak valid.'
   }
+  if (referralCode.value.trim().length > 20) return 'Kode referral maksimal 20 karakter.'
   if (password.value.length < 8) return 'Password minimal 8 karakter.'
   if (password.value !== passwordConfirmation.value) return 'Konfirmasi password tidak cocok.'
   return ''
@@ -78,6 +90,7 @@ async function submit() {
         phone_number: phone.value.trim(),
         password: password.value,
         password_confirmation: passwordConfirmation.value,
+        ...(referralCode.value.trim() ? { referral_code: referralCode.value.trim() } : {}),
       },
     })
 
@@ -117,6 +130,23 @@ async function submit() {
           <Phone :size="18" :stroke-width="1.9" />
           <input v-model="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Nomor HP aktif" />
         </div>
+      </label>
+
+      <label class="theta-field">
+        <span>Kode referral (opsional)</span>
+        <div class="theta-field-row">
+          <Gift :size="18" :stroke-width="1.9" />
+          <input
+            :value="referralCode"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            maxlength="20"
+            placeholder="Kosongkan jika tidak ada"
+            @input="onReferralInput"
+          />
+        </div>
+        <small class="theta-field-note">Punya kode dari teman? Isi di sini. Jika kode tidak valid, kosongkan untuk melanjutkan pendaftaran.</small>
       </label>
 
       <label class="theta-field">

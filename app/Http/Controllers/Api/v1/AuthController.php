@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class AuthController extends Controller
@@ -44,6 +45,8 @@ class AuthController extends Controller
         try {
             $user = $this->authService->register($request, $phone, $existingUser);
             Log::info('User ' . $user->id . ', status: ' . $user->status_akun . ', berhasil melakukan registrasi. OTP dikirim ke ' . $phone);
+        } catch (ValidationException $e) {
+            return ApiResponse::error($e->validator->errors()->first(), 422);
         } catch (Throwable $e) {
             Log::error('Registrasi user gagal', [
                 'phone' => $phone,

@@ -29,6 +29,8 @@ class PointService
     public const RULE_WEEKLY_MISSION = 'weekly_mission';
     public const RULE_RECEIPT_TRANSACTION = 'receipt_transaction';
     public const RULE_IDENTITY_VERIFIED = 'identity_verified';
+    public const RULE_REFERRAL_SIGNUP = 'referral_signup';
+    public const RULE_REFERRAL_STU = 'referral_stu';
 
     public function award(UserPublic $user, int $points, string $ruleKey, array $options = []): array
     {
@@ -125,6 +127,7 @@ class PointService
 
         if (($result['awarded'] ?? 0) > 0 && empty($result['pending'])) {
             $this->evaluateLevel($user);
+            $this->qualifyReferralActivity($user, $ruleKey);
         }
 
         return $result;
@@ -202,6 +205,7 @@ class PointService
 
             if ($tx && $tx->user) {
                 $this->evaluateLevel($tx->user);
+                $this->qualifyReferralActivity($tx->user, (string) $tx->rule_key);
             }
         }
 
@@ -555,6 +559,34 @@ class PointService
         ];
     }
 
+    /**
+     * Transaksi/aktivitas pertama teman yang mendaftar dengan kode referral
+     * mengkualifikasi bonus referral akun baru.
+     */
+    private function qualifyReferralActivity(UserPublic $user, string $ruleKey): void
+    {
+        if (in_array($ruleKey, [
+            self::RULE_CHECKIN,
+            self::RULE_PROFILE_COMPLETE,
+            self::RULE_WEEKLY_MISSION,
+            self::RULE_IDENTITY_VERIFIED,
+            self::RULE_REFERRAL_SIGNUP,
+            self::RULE_REFERRAL_STU,
+        ], true)) {
+            return;
+        }
+
+        try {
+            app(\App\Services\Referral\ReferralService::class)->qualifyAccount($user->fresh());
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Kualifikasi referral gagal', [
+                'user_public_id' => $user->id,
+                'rule_key' => $ruleKey,
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
     private function fallbackKey(string $ruleKey, UserPublic $user): string
     {
         return $ruleKey . ':' . $user->id . ':' . Str::uuid();
@@ -571,6 +603,8 @@ class PointService
             self::RULE_WEEKLY_MISSION => 'Misi',
             self::RULE_RECEIPT_TRANSACTION => 'Belanja',
             self::RULE_IDENTITY_VERIFIED => 'Verifikasi',
+            self::RULE_REFERRAL_SIGNUP => 'Referral',
+            self::RULE_REFERRAL_STU => 'Referral',
             default => 'Point',
         };
     }
@@ -586,6 +620,8 @@ class PointService
             self::RULE_WEEKLY_MISSION => 'Misi mingguan',
             self::RULE_RECEIPT_TRANSACTION => 'Belanja di merchant',
             self::RULE_IDENTITY_VERIFIED => 'Verifikasi identitas',
+            self::RULE_REFERRAL_SIGNUP => 'Ajak teman bergabung',
+            self::RULE_REFERRAL_STU => 'Referral beli motor (STU)',
             default => 'Point masuk',
         };
     }

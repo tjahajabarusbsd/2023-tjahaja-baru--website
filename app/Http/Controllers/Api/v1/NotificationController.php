@@ -224,6 +224,13 @@ class NotificationController extends Controller
                 ];
                 break;
 
+            case 'Referral':
+                $detail = [
+                    'title' => $notification->title,
+                    'description' => $notification->description,
+                ];
+                break;
+
             case 'Verifikasi Identitas':
                 $verification = \App\Models\UserIdentityVerification::find($notification->source_id);
 

@@ -34,7 +34,13 @@ class AuthService
     public function register(RegisterRequest $request, string $phone, ?UserPublic $existingUser): UserPublic
     {
         return DB::transaction(function () use ($existingUser, $phone, $request) {
+            // Validasi kode referral SEBELUM membuat user / mengirim OTP: kode
+            // tidak valid harus menghentikan pendaftaran sampai dikosongkan.
+            $referrer = app(\App\Services\Referral\ReferralService::class)
+                ->resolveRegistrationCode($request->input('referral_code'), $existingUser);
+
             $user = $this->upsertPendingUser($existingUser, $request, $phone);
+            $user->forceFill(['pending_referral_code' => $referrer?->referral_code])->saveQuietly();
             $this->otpService->sendOtp($user, 'register', $phone);
 
             return $user->fresh();
@@ -148,6 +154,9 @@ class AuthService
                 'total_points' => 0,
             ]);
         }
+
+        // Catat referral akun baru/STU setelah akun benar-benar aktif (OTP valid).
+        app(\App\Services\Referral\ReferralService::class)->registerOnActivation($user->fresh());
     }
 
     private function pruneOldestTokenIfNeeded(UserPublic $user): void

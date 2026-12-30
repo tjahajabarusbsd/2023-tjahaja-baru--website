@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\v1\MerchantVoucherController;
 use App\Http\Controllers\Api\v1\MissionController;
 use App\Http\Controllers\Api\v1\MyMotorController;
 use App\Http\Controllers\Api\v1\IdentityVerificationController;
+use App\Http\Controllers\Api\v1\ReferralController;
 use App\Http\Controllers\Api\v1\NotificationController;
 use App\Http\Controllers\Api\v1\OnboardingController;
 use App\Http\Controllers\Api\v1\OtpController;
@@ -64,7 +65,7 @@ Route::middleware('auth:api')->get('/user', function (Request $request) {
 
 Route::prefix('v1')->group(function () {
     Route::get('/app-config', [AppConfigController::class, 'index']);
-    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:otp-send');
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware(\App\Http\Middleware\ValidateReferralCode::class);
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,login');
     Route::post('/auth/merchant-login', [AuthController::class, 'merchantLogin'])->middleware('throttle:10,1,merchant-login');
     Route::post('/auth/verify-otp-register', [AuthController::class, 'verifyOtpRegister'])->middleware('throttle:otp-verify');
@@ -145,6 +146,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/account/verify-ganti-nomor-hp', [UserController::class, 'verifyChangeNomorHp'])->middleware('throttle:otp-verify');
         Route::post('/account/resend-otp-change-number', [OtpController::class, 'resendOtpChangeNumber'])->middleware('throttle:otp-send');
         Route::post('/logout', [AuthController::class, 'logout']);
+
+        // Referral pengguna (kode referral, bonus akun baru & STU)
+        Route::get('/referral/me', [ReferralController::class, 'me']);
+        Route::post('/referral/apply', [ReferralController::class, 'apply'])->middleware('throttle:10,60,referral-apply');
 
         // Verifikasi identitas (KTP + swafoto, moderasi manual admin)
         Route::get('/identity', [IdentityVerificationController::class, 'show']);

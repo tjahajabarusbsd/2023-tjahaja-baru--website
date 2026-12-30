@@ -491,7 +491,23 @@ Moderasi manual admin sesuai `docs/PERENCANAAN-VERIFIKASI-IDENTITAS.md`. Dokumen
 - `IdentityVerificationService`: `isVerified`, `statusFor`, `submit`, `approve`, `reject`, `deleteDocuments`, `cleanupRejectedDocuments`; admin CRUD **Verifikasi Identitas** (`admin/identity-verification`, menu Verifikasi Identitas) menampilkan data + foto read-only dan hanya status (`verified`/`rejected`) + catatan admin yang bisa diubah. Menyetujui mengisi `user_public_profiles.identity_status=verified`, `identity_verified_at`, dan memberi **200 Point sekali** (`rule_key=identity_verified`, `idempotency_key=identity:{user_id}`, `count_toward_cap=false`). Menolak wajib catatan; foto dihapus otomatis setelah `identity.retention_days_rejected` (30 hari) oleh command harian `identity:cleanup-rejected` (jadwal 01:00).
 - **Gerbang aktif** (403 dengan pesan Indonesia): `POST /mokas-ads` ("Verifikasi identitas dulu untuk memasang iklan motor bekas."), `POST /bpr/applications` ("Verifikasi identitas dulu untuk mengajukan Kredit Dana Tunai."), `POST /community/clubs` ("Verifikasi identitas dulu untuk mendaftarkan klub atau menjadi pengurus klub."). Penunjukan pengurus saat verifikasi klub (`ClubMembershipService::syncProposedOfficers`) hanya menautkan akun `verified`; admin melihat badge "Belum verifikasi" di tabel calon pengurus. Katalog motor bekas, harga, Hubungi Dealer, belanja, booking, kuliner, dan melihat komunitas tidak digerbang.
 - **PWA**: kartu status identitas di halaman Akun + menu **Verifikasi identitas** → `/account/verifikasi` (`IdentityVerificationView.vue`, `identity.css`); form mengompres foto via `pwa/src/lib/image.js`; halaman Pasang Iklan, Dana Tunai, dan Daftarkan Klub menampilkan panel gerbang + tombol ke halaman verifikasi. Notifikasi kategori `Verifikasi Identitas` dikenali `NotificationController@show` dan filter Notifikasi PWA.
-- **Referral** (kode referral di register, hadiah akun baru/STU) belum dibuat — usul T6b.
+- Referral dijelaskan di §2.23.
+
+### 2.23 Referral (kode undangan akun baru & STU)
+
+Aturan mengikuti `docs/PRD-THETA.md` §12: kode unik per pengguna (format `TH` + 6 karakter, tidak berubah), input opsional di form register, bonus **500 Point** ke pengundang setelah teman bertransaksi pertama dalam **30 hari**, maksimal **10 referral akun baru/bulan** per pengguna, bonus **10.000 Point** untuk teman yang beli motor (STU) setelah order `completed` dan pengundang berstatus Terverifikasi, akun karyawan grup tidak mendapat Point (`REFERRAL_EMPLOYEE_PHONES`).
+
+| Method | Path | Auth | Fungsi |
+|---|---|---|---|
+| — | `POST /auth/register` | publik (middleware `ValidateReferralCode`) | Field opsional `referral_code`. Kode terisi tapi tidak valid → **422** "Kode referral tidak valid. Kosongkan kolom referral untuk melanjutkan." — user tidak dibuat, OTP tidak dikirim, kuota OTP tidak terpakai, sehingga user bisa langsung mengirim ulang setelah mengosongkan input. Kode kosong = lanjut normal. Kode valid disimpan sementara di `user_publics.pending_referral_code` dan baru menjadi baris `referrals` (`account` + `stu`, status `pending`) setelah OTP registrasi berhasil. |
+| GET | `/referral/me` | `user_public` | Kode referral (dibuat otomatis bila belum ada), `share_text`, `share_url` (`/app/#/login/register?ref=KODE`), `monthly_limit` (10), `monthly_used`, `monthly_remaining`, ringkasan `account` & `stu` (pending/qualified/rewarded, points_each), `total_points_earned`. |
+| POST | `/referral/apply` | `user_public` (throttle 10/jam) | Terapkan kode referral untuk akun yang sudah terdaftar: body `{code}`. 422 bila kode tidak valid / kode sendiri / sudah pernah memakai kode referral. |
+
+**Implementasi & hook**
+- Tabel `referrals` (`referrer_id`, `referee_id`, `code`, `type` `account|stu`, `status` `pending|qualified|rewarded|void`, `qualified_at`, `rewarded_at`, unik `referrer_id+referee_id+type`) + kolom `user_publics.referral_code` (unik) dan `pending_referral_code`; migrasi `2026_12_30_150000_create_referrals_table`; config `config/referral.php` (`REFERRAL_ACCOUNT_POINTS` 500, `REFERRAL_STU_POINTS` 10000, `REFERRAL_ACCOUNT_QUALIFY_DAYS` 30, `REFERRAL_MONTHLY_ACCOUNT_LIMIT` 10, `REFERRAL_EMPLOYEE_PHONES`).
+- `ReferralService`: `ensureCode`, `resolveRegistrationCode`, `registerOnActivation`, `applyCode`, `qualifyAccount`, `rewardQualifiedFor`, `qualifyStu`, `rewardPendingStuForReferrer`, `statsFor`, `expireStalePending`, `isEmployeePhone`. Reward memakai `PointService` dengan rule `referral_signup` (idempotency `referral_account:{id}`, kena cap harian) dan `referral_stu` (`referral_stu:{id}`, `count_toward_cap=false`); notifikasi kategori `Referral` + Web Push ke pengundang.
+- Hook kualifikasi: `PointService::award` / `activatePending` (transaksi/aktivitas Point selain check-in, profil, misi mingguan, verifikasi identitas, dan reward referral) memanggil `qualifyAccount`; `OrderMotorWorkflowService` saat status `completed` memanggil `qualifyStu`; `IdentityVerificationService::approve` memanggil `rewardPendingStuForReferrer` agar STU yang menunggu verifikasi langsung dibayar setelah pengundang terverifikasi.
+- PWA: field **Kode referral (opsional)** di Register (prefill dari query `?ref=KODE`, otomatis huruf besar, max 20), menu **Kode referral** di Akun → `/account/referral` (`ReferralView.vue`: kode, salin, bagikan WA, kuota bulanan, rincian hadiah & ringkasan), filter kategori `Referral` di Notifikasi.
 
 ## 3. Pemetaan UI ke API
 
@@ -499,7 +515,8 @@ Moderasi manual admin sesuai `docs/PERENCANAAN-VERIFIKASI-IDENTITAS.md`. Dokumen
 |---|---|
 | Beranda | `/user`, `/user-motor`, `/checkin`, `/loyalty-tiers`, `/rewards`, `/notifications/unread-count` |
 | Login | `/auth/login`, `/auth/merchant-login` |
-| Daftar | `/auth/register` |
+| Daftar | `/auth/register` (opsional `referral_code`) |
+| Kode referral | `/referral/me`, `/referral/apply` |
 | Verifikasi OTP registrasi | `/auth/verify-otp-register`, `/resend-otp-register` |
 | Lupa password | `/auth/forgot-password` |
 | Verifikasi OTP lupa password | `/auth/verify-otp-forgot-password`, `/resend-otp-forgot-password` |

@@ -16,6 +16,8 @@ class UserPublic extends Authenticatable
     protected $fillable = [
         'name',
         'phone_number',
+        'referral_code',
+        'pending_referral_code',
         'email',
         'password',
         'fcm_token',

@@ -43,6 +43,18 @@ class OrderMotorWorkflowService
       status: $new
     );
 
+    // Referral STU: order motor selesai (completed) mengkualifikasi bonus pengundang.
+    if ($new === 'completed' && $user) {
+      try {
+        app(\App\Services\Referral\ReferralService::class)->qualifyStu($user, $orderAfter);
+      } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::warning('Kualifikasi referral STU gagal', [
+          'order_motor_id' => $orderAfter->id ?? null,
+          'message' => $e->getMessage(),
+        ]);
+      }
+    }
+
     return true;
   }
 }

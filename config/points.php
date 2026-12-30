@@ -67,6 +67,18 @@ return [
             // Dinamis: 50 + 10 per menu tambahan + 10 per foto + 10 ulasan tempat.
             'points' => null,
         ],
+        'identity_verified' => [
+            'label' => 'Verifikasi identitas',
+            'points' => 200,
+        ],
+        'referral_signup' => [
+            'label' => 'Ajak teman bergabung',
+            'points' => 500,
+        ],
+        'referral_stu' => [
+            'label' => 'Referral beli motor (STU)',
+            'points' => 10000,
+        ],
     ],
 
     /*
