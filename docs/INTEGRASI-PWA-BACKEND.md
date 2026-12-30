@@ -277,7 +277,7 @@ Scan konsumen dan scan kasir memakai `VoucherRedemptionService` yang sama. Log `
 
 | Endpoint | Metode | Auth | Dipakai di | Keterangan |
 |---|---|---|---|---|
-| `/bpr/applications` | POST | `user_public` | `DanaTunaiView` | `amount` (Rp 1–25 juta), `tenor` (3–36 bulan), `collateral_type` (`motor`/`mobil`), `agree`. Nomor pengajuan `KDT{ym}{0001}`. |
+| `/bpr/applications` | POST | `user_public` | `DanaTunaiView` | **Gerbang:** akun harus `identity_status = verified` (403 "Verifikasi identitas dulu untuk mengajukan Kredit Dana Tunai."). `amount` (Rp 1–25 juta), `tenor` (3–36 bulan), `collateral_type` (`motor`/`mobil`), `agree`. Nomor pengajuan `KDT{ym}{0001}`. |
 | `/bpr/applications/mine` | GET | `user_public` | `DanaTunaiView` | Riwayat pengajuan milik user beserta status dan angsuran, plus `status_label`, `progress_step`, `steps[]` (`key`, `label`, `done`, `active` untuk bar step), `is_rejected`, `notes` (catatan petugas), `status_updated_at`. |
 
 Migrasi baru: `2026_12_08_100000_create_bpr_credit_applications_table` dan `2026_12_26_110000_add_progress_to_bpr_credit_applications_table` (`progress_step`, `status_updated_at`). Jalankan `php artisan migrate --force` di server live sebelum tombol ajukan dipakai.
@@ -341,7 +341,7 @@ Menu **Toko** di panel admin: `admin/accessory`, `admin/apparel`, `admin/apparel
 | Endpoint | Metode | Auth | Keterangan |
 |---|---|---|---|
 | `/mokas` | GET | publik (throttle 60/menit; token opsional) | Daftar motor bekas dari API mokas. Parameter opsional `merek` (mis. `HONDA`) dan `tahun_min` (mis. `2020`). Respons juga memuat facet `brands` (nama + jumlah unit), `tahun` (`min`/`maks`), dan `filter` yang aktif. Tiap baris punya `is_mine` (default `false`): `true` hanya untuk user login pemilik permohonan `mokas_ads` berstatus `sukses` yang sudah dipasangkan admin ke unit tersebut. Unit tampil tanpa foto/harga (`gambar: null`, `harga: null`, `harga_tersedia: false`) sampai admin mengisi di **Toko → Motor Bekas**. |
-| `/mokas/{id}` | GET | publik (throttle 60/menit; token opsional) | Detail satu unit (`id` = `a_nomor`), termasuk `is_mine` untuk pemilik yang login. 404 kalau unit tidak ada / disembunyikan. |
+| `/mokas/{id}` | GET | publik (throttle 60/menit; token opsional) | Detail satu unit (`id` = `a_nomor`), termasuk `is_mine` untuk pemilik yang login dan `whatsapp_number` (nomor pertama dari `NO_SALES_MOKAS`, dipakai tombol "Tanya unit via WhatsApp"). 404 kalau unit tidak ada / disembunyikan. |
 
 Aturan pengambilan data sama dengan riwayat servis: URL dari `config('services.mokas_list.url')` (`GET_URL_MOKAS_LIST`), token `md5(now('Asia/Jakarta')->format('Y_m_d') . secret)` di header `X-XSRF-TOKEN`, `connectTimeout(3)` + `timeout(5)`.
 
@@ -364,7 +364,7 @@ Banner "Jual motormu di THETA" di tab **Motor Bekas** membuka form `Pasang iklan
 
 | Endpoint | Metode | Auth | Keterangan |
 |---|---|---|---|
-| `/mokas-ads` | POST | `auth:user_public` | Kirim iklan (`multipart/form-data`). Wajib minimal 3 foto dari 6 slot (`foto[depan]`, `foto[samping_kiri]`, `foto[samping_kanan]`, `foto[belakang]`, `foto[odometer]`, `foto[mesin]`), tiap foto gambar maks. 5 MB. Semua pernyataan penjual wajib `1`. Mengembalikan `ad_no` (format `IKL{ym}{0001}`) dan `status: pending`. |
+| `/mokas-ads` | POST | `auth:user_public` | Kirim iklan (`multipart/form-data`). **Gerbang:** akun harus **`identity_status = verified`** (403 "Verifikasi identitas dulu untuk memasang iklan motor bekas."). Wajib minimal 3 foto dari 6 slot (`foto[depan]`, `foto[samping_kiri]`, `foto[samping_kanan]`, `foto[belakang]`, `foto[odometer]`, `foto[mesin]`), tiap foto gambar maks. 5 MB (dikompres di PWA). Semua pernyataan penjual wajib `1`. Mengembalikan `ad_no` (format `IKL{ym}{0001}`) dan `status: pending`. |
 | `/mokas-ads/mine` | GET | `auth:user_public` | 20 permohonan terakhir milik user (status, catatan admin, `poin_diberikan`, URL foto internal), plus `tampil_di_daftar` (true bila status `sukses` dan unit terkait masih tersedia di API mokas) dan `unit_id` (`a_nomor` unit terkait). Tidak memuat nomor HP/penjual. |
 
 Field wajib: `merek_tipe`, `tahun`, `km`, `harga` (min Rp 100.000), `lokasi`; opsional `pajak_stnk` (tanggal). Preferensi: `bpkb_nama_sendiri`, `minta_taksiran`, `blur_plat`.
@@ -426,7 +426,7 @@ Modul klub komunitas — Fase A. **T2 baru menyediakan endpoint baca**; endpoint
 | `/community/clubs` | GET | publik | `CommunityView` | Parameter `focus`, `city`, `q`, `sort` (`rating` default, `anggota`, `baru`), `page`, `per_page`. Hanya klub `verified`. Dengan Bearer token respons menambah `my_status` (`active`/`pending`/null), `btn_label` (`Gabung`/`Menunggu admin`/`Anggota ✓`), `btn_state`, `can_manage`, dan gate fokus motor: `focus_rule_text` (`Khusus motor Sport`; null bila fokus `semua`), `focus_gate_message` (alasan penolakan; null bila lolos/tamu), `focus_gate_hint` (catatan tambahan bila semua motor belum dikenali), `my_focus_ok` (`true`/`false`; null untuk tamu), `my_motors` (`[{nama_model, focus_label, category_label, cocok}]` — motor `verified` pengguna). |
 | `/community/clubs/{id}` | GET | publik | `ClubDetailView` | Detail klub: `meta_text`, `mode_text`, `fee_text`, `rating`, `reviews_count`, `aspects` (4 aspek: `org`, `safety`, `cost`, `punctuality`), `reviews_preview` (5 terbaru), `my_membership`, plus gate fokus motor (`focus_rule_text`, `focus_gate_message`, `focus_gate_hint`, `my_focus_ok`, `my_motors`). Klub belum `verified` hanya terbuka untuk pembuat/pengurus; pengguna lain mendapat 404. `bank_account` & `proposed_officers` hanya untuk pengurus/pembuat. |
 | `/community/clubs/{id}/reviews` | GET | publik | `ClubDetailView` (T9 memakainya) | Ulasan berstatus `approved` berhalaman (`items` + `meta`). |
-| `/community/clubs` | POST | `user_public` (throttle 5/menit) | `CreateClubView` (T5) | Pendaftaran klub baru (JSON, tanpa unggahan): `name`, `city`, `focus`, `membership_mode`, `fee_monthly`, `bank_account`, `secretary_name`+`secretary_phone`, `treasurer_name`+`treasurer_phone`, `agree_1..agree_5`. Klub selalu `pending`; nomor HP pengurus dinormalisasi dan ditautkan otomatis ke akun yang sudah ada. 422: nama dipakai, ketua kedua, rekening kosong saat beriuran, nomor HP kembar. |
+| `/community/clubs` | POST | `user_public` (throttle 5/menit) | `CreateClubView` (T5) | **Gerbang:** akun harus `identity_status = verified` (403 "Verifikasi identitas dulu untuk mendaftarkan klub atau menjadi pengurus klub."). Pendaftaran klub baru (JSON, tanpa unggahan): `name`, `city`, `focus`, `membership_mode`, `fee_monthly`, `bank_account`, `secretary_name`+`secretary_phone`, `treasurer_name`+`treasurer_phone`, `agree_1..agree_5`. Klub selalu `pending`; nomor HP pengurus dinormalisasi dan ditautkan otomatis ke akun yang sudah ada. 422: nama dipakai, ketua kedua, rekening kosong saat beriuran, nomor HP kembar. |
 | `/community/clubs/{id}/join` | POST | `user_public` (throttle 20/menit) | `JoinClubSheet` | Body `agree_terms=1`. Klub `open` tanpa iuran → `active`; `approval`/beriuran → `pending` + notifikasi ke pengurus. **Gate fokus motor**: klub dengan fokus selain `semua` hanya menerima pengguna yang punya minimal satu motor `verified` sekategori (kategori diturunkan dari `nomor_rangkas.nama_model` lewat `config/motor_category.php`; `daily` = `matic`) → 422 `Klub ini khusus motor Sport. …`. 403 klub belum verified, 409 sudah anggota / masih ditinjau. Respons memuat `status`, `btn_label`, `btn_state`, `members_count`. |
 | `/community/manage/clubs` | GET | `user_public` (throttle 30/menit) | `MyClubView` | Klub tempat pengguna menjadi pengurus aktif: `members_count`, `pending_count`, `rating`, `aspects`, `admins`, `my_role_label`, rekening & iuran. Kosong bila bukan pengurus. |
 | `/community/manage/clubs/{id}/members` | GET | pengurus klub | `MyClubView` (tab Anggota) | Param `q` (cari nama). Item: `name`, `role_label`, `joined_label`, `motor` (nama model motor terverifikasi), `attended_count`. 403 bila bukan pengurus klub itu. |
@@ -476,6 +476,23 @@ Pengirim: `App\Services\StaffNotifier` (method `orderMotorCreated`, `mokasAdCrea
 - UI: `PushNotificationToggle.vue` + `push.css` — banner/tombol **Aktifkan notifikasi** di halaman Notifikasi & Profil; izin hanya diminta lewat klik (gestur user), status `enabled/denied/needs-install/unsupported` ditampilkan.
 - Build & deploy: `cd pwa && npm run build` → `public/app` + `theta-pwa-build.zip` (16 entri, `sw.js` identik). Uji notifikasi nyata perlu HTTPS production + device (Android Chrome normal; iOS setelah install ke home screen).
 
+### 2.22 Verifikasi identitas (KTP + swafoto) & gerbang fitur
+
+Moderasi manual admin sesuai `docs/PERENCANAAN-VERIFIKASI-IDENTITAS.md`. Dokumen di disk privat `identity` (`storage/app/identity`), NIK disimpan terenkripsi (`cast encrypted`) + `nik_hash` sha256; API tidak pernah mengirim path/URL foto maupun NIK polos.
+
+| Method | Path | Auth | Fungsi |
+|---|---|---|---|
+| GET | `/identity` | `user_public` | Ringkasan status: `status` (`belum`/`pending`/`verified`/`rejected`), `status_label`, `can_submit`, `catatan_admin` (saat rejected), `nik_masked`, `submitted_at`, `reviewed_at`, `verified_at`, `consent_version`, `has_documents`. |
+| POST | `/identity` | `user_public` (throttle 10/jam) | Multipart `nik` (16 digit, valid tanggal lahir, bukan digit berulang), `nama_ktp` (3–100 huruf/spasi/titik/petik/strip), `foto_ktp` + `foto_selfie` (gambar jpg/jpeg/png maks. 5 MB; PWA kompres dulu), `setuju_data=1`. Satu NIK hanya untuk satu akun `verified` (422 "NIK sudah terverifikasi di akun lain."). Satu pengajuan `pending` dalam satu waktu. Menghasilkan baris `pending`, cache profil `identity_status=pending`, notifikasi "Pengajuan verifikasi diterima". |
+| DELETE | `/identity/documents` | `user_public` | Hapus foto KTP/swafoto tersimpan (hak subjek data); status verifikasi tetap. |
+| GET | `/admin/identity-document/{verification}/{jenis}` | admin (`can_manage_menu_mobile`) | Stream foto privat `ktp`/`selfie`; setiap pembukaan tercatat di `identity_document_access_logs` (admin, jenis, IP, waktu). |
+
+**Alur & aturan**
+- `IdentityVerificationService`: `isVerified`, `statusFor`, `submit`, `approve`, `reject`, `deleteDocuments`, `cleanupRejectedDocuments`; admin CRUD **Verifikasi Identitas** (`admin/identity-verification`, menu Verifikasi Identitas) menampilkan data + foto read-only dan hanya status (`verified`/`rejected`) + catatan admin yang bisa diubah. Menyetujui mengisi `user_public_profiles.identity_status=verified`, `identity_verified_at`, dan memberi **200 Point sekali** (`rule_key=identity_verified`, `idempotency_key=identity:{user_id}`, `count_toward_cap=false`). Menolak wajib catatan; foto dihapus otomatis setelah `identity.retention_days_rejected` (30 hari) oleh command harian `identity:cleanup-rejected` (jadwal 01:00).
+- **Gerbang aktif** (403 dengan pesan Indonesia): `POST /mokas-ads` ("Verifikasi identitas dulu untuk memasang iklan motor bekas."), `POST /bpr/applications` ("Verifikasi identitas dulu untuk mengajukan Kredit Dana Tunai."), `POST /community/clubs` ("Verifikasi identitas dulu untuk mendaftarkan klub atau menjadi pengurus klub."). Penunjukan pengurus saat verifikasi klub (`ClubMembershipService::syncProposedOfficers`) hanya menautkan akun `verified`; admin melihat badge "Belum verifikasi" di tabel calon pengurus. Katalog motor bekas, harga, Hubungi Dealer, belanja, booking, kuliner, dan melihat komunitas tidak digerbang.
+- **PWA**: kartu status identitas di halaman Akun + menu **Verifikasi identitas** → `/account/verifikasi` (`IdentityVerificationView.vue`, `identity.css`); form mengompres foto via `pwa/src/lib/image.js`; halaman Pasang Iklan, Dana Tunai, dan Daftarkan Klub menampilkan panel gerbang + tombol ke halaman verifikasi. Notifikasi kategori `Verifikasi Identitas` dikenali `NotificationController@show` dan filter Notifikasi PWA.
+- **Referral** (kode referral di register, hadiah akun baru/STU) belum dibuat — usul T6b.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |
@@ -521,6 +538,7 @@ Pengirim: `App\Services\StaffNotifier` (method `orderMotorCreated`, `mokasAdCrea
 | Komunitas — daftar klub | `/community/clubs` |
 | Komunitas — detail klub | `/community/clubs/{id}`, `/community/clubs/{id}/reviews` |
 | Komunitas — daftarkan klub | `/community/clubs` (POST) |
+| Verifikasi identitas | `/identity` (GET/POST/DELETE dokumen) |
 | Komunitas — gabung klub | `/community/clubs/{id}/join` |
 | Komunitas — kelola klub (anggota, permintaan) | `/community/manage/clubs`, `/community/manage/clubs/{id}/members`, `/community/manage/clubs/{id}/requests` |
 | Komunitas — setujui/tolak permintaan | `/community/manage/clubs/{id}/requests/{member}/approve`, `.../reject` |

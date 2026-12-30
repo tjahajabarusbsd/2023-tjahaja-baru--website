@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\v1\MerchantReceiptController;
 use App\Http\Controllers\Api\v1\MerchantVoucherController;
 use App\Http\Controllers\Api\v1\MissionController;
 use App\Http\Controllers\Api\v1\MyMotorController;
+use App\Http\Controllers\Api\v1\IdentityVerificationController;
 use App\Http\Controllers\Api\v1\NotificationController;
 use App\Http\Controllers\Api\v1\OnboardingController;
 use App\Http\Controllers\Api\v1\OtpController;
@@ -144,6 +145,11 @@ Route::prefix('v1')->group(function () {
         Route::post('/account/verify-ganti-nomor-hp', [UserController::class, 'verifyChangeNomorHp'])->middleware('throttle:otp-verify');
         Route::post('/account/resend-otp-change-number', [OtpController::class, 'resendOtpChangeNumber'])->middleware('throttle:otp-send');
         Route::post('/logout', [AuthController::class, 'logout']);
+
+        // Verifikasi identitas (KTP + swafoto, moderasi manual admin)
+        Route::get('/identity', [IdentityVerificationController::class, 'show']);
+        Route::post('/identity', [IdentityVerificationController::class, 'store'])->middleware('throttle:10,60,identity-submit');
+        Route::delete('/identity/documents', [IdentityVerificationController::class, 'destroyDocuments']);
 
         // My Motor
         Route::get('/user-motor', [MyMotorController::class, 'list']);

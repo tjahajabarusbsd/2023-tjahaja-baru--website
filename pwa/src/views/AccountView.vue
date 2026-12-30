@@ -26,6 +26,7 @@ import { session } from '../lib/session'
 const router = useRouter()
 const user = ref(session.user)
 const profile = ref(null)
+const identity = ref(null)
 const error = ref('')
 const loading = ref(false)
 const showLogoutConfirm = ref(false)
@@ -44,10 +45,28 @@ const avatarUrl = computed(() => {
 const initial = computed(() => (displayName.value || 'θ').trim().charAt(0).toUpperCase())
 const merchantName = computed(() => user.value?.merchant?.name || 'Merchant THETA')
 
+const identityStatus = computed(() => identity.value?.status || 'belum')
+const identityTitle = computed(() => {
+  if (identityStatus.value === 'verified') return 'Identitas terverifikasi'
+  if (identityStatus.value === 'pending') return 'Menunggu verifikasi admin'
+  if (identityStatus.value === 'rejected') return 'Verifikasi identitas ditolak'
+  return 'Verifikasi identitas belum selesai'
+})
+const identityText = computed(() => {
+  if (identityStatus.value === 'verified') return 'KTP dan swafoto Anda sudah diverifikasi.'
+  if (identityStatus.value === 'pending') return 'Dokumen sedang diperiksa admin (maks. 1×24 jam).'
+  if (identityStatus.value === 'rejected') return identity.value?.catatan_admin || 'Unggah ulang dokumen agar dapat memakai fitur yang membutuhkan verifikasi.'
+  return 'Foto KTP + swafoto memegang KTP. Dibutuhkan untuk referral motor, jual motor bekas, Kredit Dana Tunai dan menjadi pengurus klub.'
+})
+const identityCtaLabel = computed(() => (identityStatus.value === 'rejected' ? 'Unggah ulang' : identityStatus.value === 'pending' ? 'Lihat status' : 'Verifikasi sekarang'))
+
 async function load() {
   if (!loggedIn.value || session.role === 'cashier') return
   loading.value = true
   error.value = ''
+  api('/identity', { cache: false })
+    .then((res) => { identity.value = res.data || null })
+    .catch(() => { identity.value = null })
   try {
     const response = await api('/account/profile')
     profile.value = response.data || null
@@ -113,6 +132,26 @@ onMounted(load)
 
         <template v-if="role === 'consumer'">
           <section class="account-menu-section">
+            <div class="identity-card" :class="`is-${identityStatus}`">
+              <div class="identity-card-head">
+                <span class="identity-card-icon"><ShieldCheck :size="20" /></span>
+                <div>
+                  <strong>{{ identityTitle }}</strong>
+                  <p>{{ identityText }}</p>
+                </div>
+              </div>
+              <RouterLink
+                v-if="identityStatus !== 'verified'"
+                class="identity-card-cta"
+                :class="`is-${identityStatus}`"
+                to="/account/verifikasi"
+              >
+                {{ identityCtaLabel }}
+              </RouterLink>
+            </div>
+          </section>
+
+          <section class="account-menu-section">
             <h2>THETA</h2>
             <div class="account-menu-card">
               <RouterLink class="account-menu-item" to="/account/point">
@@ -140,11 +179,11 @@ onMounted(load)
                 <span>Ulasan Kuliner</span>
                 <ChevronRight :size="18" />
               </RouterLink>
-              <button class="account-menu-item" type="button" @click="openSoon('Verifikasi identitas', 'Verifikasi identitas segera hadir')">
+              <RouterLink class="account-menu-item" to="/account/verifikasi">
                 <span class="account-menu-icon green"><ShieldCheck :size="20" /></span>
                 <span>Verifikasi identitas</span>
                 <ChevronRight :size="18" />
-              </button>
+              </RouterLink>
             </div>
           </section>
 

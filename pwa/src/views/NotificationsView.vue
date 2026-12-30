@@ -21,6 +21,7 @@ const categories = [
   { key: 'Service Reminder', label: 'Pengingat Servis' },
   { key: 'Nomor Rangka', label: 'Motor' },
   { key: 'Dana Tunai', label: 'Dana Tunai' },
+  { key: 'Verifikasi Identitas', label: 'Verifikasi' },
 ]
 
 const hasMore = computed(() => meta.value && meta.value.current_page < meta.value.last_page)
@@ -36,6 +37,7 @@ function categoryIcon(category) {
   if (category === 'Booking Service' || category === 'Service Reminder') return 'S'
   if (category === 'Nomor Rangka') return 'M'
   if (category === 'Dana Tunai') return 'D'
+  if (category === 'Verifikasi Identitas') return 'V'
   return 'N'
 }
 

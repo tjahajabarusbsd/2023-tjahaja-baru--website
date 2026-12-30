@@ -61,6 +61,12 @@ class Kernel extends ConsoleKernel
             ->dailyAt('00:30')
             ->withoutOverlapping()
             ->onOneServer();
+
+        // Retensi dokumen verifikasi identitas yang ditolak.
+        $schedule->command('identity:cleanup-rejected')
+            ->dailyAt('01:00')
+            ->withoutOverlapping()
+            ->onOneServer();
     }
 
     /**

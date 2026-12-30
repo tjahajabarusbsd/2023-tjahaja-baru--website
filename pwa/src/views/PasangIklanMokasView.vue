@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next'
+import { RouterLink } from 'vue-router'
+import { CheckCircle2, ImagePlus, ShieldCheck, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 import { compressImageFile } from '../lib/image'
@@ -40,6 +41,8 @@ const submitting = ref(false)
 const berhasil = ref(null)
 const daftarIklan = ref([])
 const memuatDaftar = ref(true)
+const identityChecked = ref(false)
+const identityBlocked = ref(false)
 
 const fotoCount = computed(() => SLOT_FOTO.filter((slot) => files[slot.key]).length)
 const pernyataanLengkap = computed(
@@ -174,7 +177,22 @@ function formatTanggal(value) {
   }
 }
 
-onMounted(muatDaftar)
+async function muatIdentitas() {
+  try {
+    const response = await api('/identity', { cache: false })
+    identityBlocked.value = response.data?.status !== 'verified'
+  } catch (err) {
+    // Kalau cek gagal (gangguan jaringan), form tetap tampil; server tetap menjaga gerbang 403.
+    identityBlocked.value = false
+  } finally {
+    identityChecked.value = true
+  }
+}
+
+onMounted(() => {
+  muatDaftar()
+  muatIdentitas()
+})
 </script>
 
 <template>
@@ -194,6 +212,14 @@ onMounted(muatDaftar)
     </div>
 
     <template v-else>
+      <div v-if="!identityChecked" class="theta-loading">Memeriksa status verifikasi...</div>
+      <div v-else-if="identityBlocked" class="iklan-gate">
+        <ShieldCheck :size="28" />
+        <strong>Verifikasi identitas diperlukan</strong>
+        <p>Verifikasi identitas (KTP + swafoto memegang KTP) dulu sebelum memasang iklan motor bekas.</p>
+        <RouterLink class="iklan-submit iklan-gate-cta" to="/account/verifikasi">Verifikasi identitas</RouterLink>
+      </div>
+      <template v-else>
       <div class="iklan-disclaimer">
         Penting: iklan motor bekas dari pengguna adalah tanggung jawab penjual. Theta (CV. Tjahaja
         Baru) tidak memeriksa, menjamin atau menjadi pihak dalam transaksi ini.
@@ -306,6 +332,7 @@ onMounted(muatDaftar)
       <button type="button" class="iklan-submit" :disabled="!bisaKirim || submitting" @click="kirim">
         {{ labelTombol }}
       </button>
+      </template>
 
       <section class="iklan-daftar">
         <h2 class="iklan-section">IKLAN SAYA</h2>
@@ -340,6 +367,39 @@ onMounted(muatDaftar)
 </template>
 
 <style scoped>
+.iklan-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #f5c47c;
+  border-radius: 14px;
+  background: #fff8ec;
+  text-align: center;
+  color: #5b6475;
+}
+
+.iklan-gate strong {
+  font-size: 15px;
+  color: #1c2333;
+}
+
+.iklan-gate p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.iklan-gate-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  margin-top: 4px;
+}
+
 .iklan-daftar-tampil {
   margin: 6px 0 0;
   color: #15803d;

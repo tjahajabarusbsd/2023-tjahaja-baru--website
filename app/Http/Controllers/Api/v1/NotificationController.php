@@ -224,6 +224,22 @@ class NotificationController extends Controller
                 ];
                 break;
 
+            case 'Verifikasi Identitas':
+                $verification = \App\Models\UserIdentityVerification::find($notification->source_id);
+
+                if (!$verification) {
+                    return $this->sourceNotFound();
+                }
+
+                $detail = [
+                    'status' => $verification->status,
+                    'status_label' => \App\Models\UserIdentityVerification::STATUS[$verification->status] ?? $verification->status,
+                    'catatan_admin' => $verification->catatan_admin,
+                    'submitted_at' => optional($verification->created_at)->format('d M Y H:i'),
+                    'reviewed_at' => optional($verification->reviewed_at)->format('d M Y H:i'),
+                ];
+                break;
+
             default:
                 return response()->json([
                     'status' => 'error',

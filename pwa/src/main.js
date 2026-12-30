@@ -8,6 +8,7 @@ import './community.css'
 import './scan.css'
 import './receipt.css'
 import './push.css'
+import './identity.css'
 import './responsive.css'
 
 createApp(App).use(router).mount('#app')

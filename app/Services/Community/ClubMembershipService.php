@@ -127,6 +127,14 @@ class ClubMembershipService
                 continue;
             }
 
+            // Gerbang verifikasi identitas: pengurus hanya ditunjuk bila
+            // akunnya sudah terverifikasi (KTP + swafoto).
+            $officerUser = UserPublic::find($userId);
+
+            if (! $officerUser || ! app(\App\Services\Identity\IdentityVerificationService::class)->isVerified($officerUser)) {
+                continue;
+            }
+
             $member = $club->members()->firstOrNew(['user_public_id' => $userId]);
             $member->fill([
                 'role' => $officer['role'],

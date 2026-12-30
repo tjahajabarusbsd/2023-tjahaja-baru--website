@@ -320,10 +320,10 @@ privat `identity`, serta pemindahan foto KTP/KK motor keluar dari `public/upload
 | Fase | Status |
 |---|---|
 | T1 — skema + penyimpanan privat | **Selesai** (3 migrasi, disk `identity`, `identity:secure-motor-documents`, rute `admin/motor-document`) |
-| T2 — API pengajuan + gerbang | **Ditahan** — menunggu keputusan bos apakah iklan motor bekas & pembuatan klub dikaitkan ke verifikasi akun |
-| T3 — layar Akun & form verifikasi | Belum (menunggu keputusan T2) |
-| T4 — moderasi admin + Point + retensi | Belum |
-| T5 — dokumentasi & deploy | Belum |
+| T2 — API pengajuan + gerbang | **Selesai** (30 Des 2026) — `IdentityVerificationController` (GET/POST/DELETE `/identity`), `IdentityVerificationService`, `StoreIdentityVerificationRequest`; gerbang 403 di `MokasAdController@store`, `BprCreditApplicationController@store`, `ClubController@store`, dan penunjukan pengurus (`ClubMembershipService::syncProposedOfficers` hanya menunjuk akun `verified`, admin melihat badge status di `ClubCrudController`) |
+| T3 — layar Akun & form verifikasi | **Selesai** — `AccountView.vue` kartu status + menu, `IdentityVerificationView.vue` (`/account/verifikasi`), `identity.css`; kompres foto via `lib/image.js` |
+| T4 — moderasi admin + Point + retensi | **Selesai** — `admin/identity-verification` + `admin/identity-document/{id}/{ktp\|selfie}` (log akses), `IdentityVerificationCrudController`, `IdentityVerificationRequest`, partial `admin/identity_verification_detail.blade.php`, Point 200 (`identity_verified`, idempotency `identity:{user_id}`), command `identity:cleanup-rejected` (jadwal harian 01:00) |
+| T5 — dokumentasi & deploy | **Selesai** — `INTEGRASI-PWA-BACKEND.md` §2.22, build PWA + ZIP; uji end-to-end lokal (lihat §16) |
 
 ## 14. Catatan penting T1 (insiden di database lokal)
 
@@ -345,6 +345,10 @@ belum tersentuh.
 
 ## 15. Status keputusan (diperbarui)
 
+**Disetujui bos 30 Des 2026: T2–T5 dilanjutkan dan gerbang diterapkan** — pasang iklan motor bekas, Kredit Dana Tunai, pendaftaran klub, dan penunjukan pengurus klub (hanya akun `verified` yang ditunjuk pengurus; admin melihat penanda "Belum verifikasi" di tabel calon pengurus). Referral STU/akun baru belum digerbang karena fiturnya belum dibuat (usul T6b).
+
+<details><summary>Catatan penahanan sebelumnya</summary>
+
 Verifikasi **ditahan** atas permintaan pemilik produk: iklan motor bekas dan
 pembuatan klub akan ditunjukkan lebih dulu ke bos. Bila bos menyetujui, kedua
 menu itu dikaitkan dengan verifikasi akun dan T2 dilanjutkan.
@@ -362,6 +366,13 @@ Sampai keputusan itu keluar:
 
 Bila nanti ditolak: modul bisa dibuang tanpa menyentuh fitur lain (semua tabel
 dan service baru berdiri sendiri). Bila disetujui: lanjut T2 sesuai §8–§10.
+
+</details>
+
+## 16. Uji lokal T2–T5 (30 Des 2026)
+
+- Service (transaksi rollback): NIK 15 digit / tanggal salah / digit berulang ditolak; submit valid → `pending`, NIK terenkripsi di DB, foto tersimpan di disk `identity`, payload tanpa path foto, notifikasi "Pengajuan verifikasi diterima"; submit kedua saat pending ditolak; approve → `verified`, `identity_verified_at` terisi, 200 Point (`identity_verified`) sekali (approve ulang tidak menambah ledger/notifikasi); NIK sama akun lain ditolak; reject → `rejected` + catatan, foto belum dihapus, `identity:cleanup-rejected` menghapus setelah >30 hari; `DELETE /identity/documents` menghapus foto dan status verified tetap; rollback bersih & berkas uji dihapus.
+- HTTP (`artisan serve` + `WA_API_URL` diarahkan ke port mati, tanpa WA asli): akun belum verified → 403 untuk `POST /mokas-ads`, `POST /bpr/applications`, `POST /community/clubs`; akun verified → BPR 200, klub 201, iklan mokas 200; `POST /identity` multipart → 200 `pending`, submit ulang → 422; `GET /identity` tidak memuat path foto; `GET /admin/identity-document/{id}/ktp` oleh akun konsumen → 302 ke login dan jumlah log akses tidak bertambah; fixture dibersihkan (user/verifikasi/iklan/BPR/klub = 0).
 
 ### 14.1 Pemulihan sementara motor #1 dan #7 (placeholder)
 

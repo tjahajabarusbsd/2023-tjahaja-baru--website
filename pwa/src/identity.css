@@ -1,0 +1,261 @@
+/* Verifikasi identitas: kartu status, form, slot unggah */
+.identity-card {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid #f5c47c;
+  border-radius: 14px;
+  background: #fff8ec;
+}
+
+.identity-card.is-pending {
+  border-color: #f5c47c;
+  background: #fff8ec;
+}
+
+.identity-card.is-verified {
+  border-color: #b7e4c7;
+  background: #effaf2;
+}
+
+.identity-card.is-rejected {
+  border-color: #f4bfbf;
+  background: #fff2f2;
+}
+
+.identity-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.identity-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(242, 140, 40, 0.16);
+  color: #b45309;
+}
+
+.identity-card.is-verified .identity-card-icon {
+  background: rgba(21, 128, 61, 0.14);
+  color: #15803d;
+}
+
+.identity-card.is-rejected .identity-card-icon {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.identity-card-head strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c2333;
+}
+
+.identity-card-head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #5b6475;
+}
+
+.identity-meta {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 4px 10px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  font-size: 12px;
+}
+
+.identity-meta dt {
+  color: #6b7280;
+}
+
+.identity-meta dd {
+  margin: 0;
+  color: #1c2333;
+  overflow-wrap: anywhere;
+}
+
+.identity-delete-link {
+  margin-top: 10px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #b42318;
+  font-size: 11.5px;
+  text-decoration: underline;
+}
+
+.identity-home-link {
+  display: inline-flex;
+  margin-top: 12px;
+}
+
+.identity-card-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #002e8a;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.identity-card-cta.is-pending {
+  background: #b45309;
+}
+
+.identity-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.identity-section {
+  padding: 14px;
+  border: 1px solid #e3e8ef;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.identity-section h2 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.identity-hint {
+  display: block;
+  margin-top: 6px;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.identity-guide {
+  margin: 0 0 12px;
+  color: #5b6475;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.identity-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.identity-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 120px;
+  padding: 10px;
+  border: 1.5px dashed #c7d0dd;
+  border-radius: 12px;
+  background: #f9fafc;
+  color: #5b6475;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.identity-slot strong {
+  font-size: 11.5px;
+  color: #1c2333;
+}
+
+.identity-slot span {
+  font-size: 10.5px;
+  color: #6b7280;
+}
+
+.identity-slot.is-filled {
+  padding: 0;
+  border-style: solid;
+}
+
+.identity-slot img {
+  display: block;
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+}
+
+.identity-slot-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(17, 24, 39, 0.72);
+  color: #fff;
+}
+
+.identity-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #374151;
+}
+
+.identity-consent input {
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+
+.identity-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 11.5px;
+}
+
+.identity-submit {
+  width: 100%;
+  justify-content: center;
+}
+
+.identity-submit:disabled {
+  opacity: 0.55;
+}
+
+.identity-success {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #b7e4c7;
+  border-radius: 10px;
+  background: #effaf2;
+  color: #166534;
+  font-size: 12px;
+}
+
+@media (max-width: 360px) {
+  .identity-slots {
+    grid-template-columns: 1fr;
+  }
+}

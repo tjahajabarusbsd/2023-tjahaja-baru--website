@@ -25,6 +25,10 @@ class MokasAdController extends Controller
             return ApiResponse::error('Unauthorized', 401);
         }
 
+        if (! app(\App\Services\Identity\IdentityVerificationService::class)->isVerified($user)) {
+            return ApiResponse::error(\App\Services\Identity\IdentityVerificationService::GATE_MOKAS_MESSAGE, 403);
+        }
+
         $request->validate([
             'merek_tipe' => ['required', 'string', 'max:255'],
             'tahun' => ['required', 'integer', 'min:1950', 'max:2100'],

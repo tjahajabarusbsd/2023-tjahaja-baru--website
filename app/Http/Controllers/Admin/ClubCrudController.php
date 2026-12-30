@@ -147,6 +147,7 @@ class ClubCrudController extends CrudController
             'allows_null' => false,
             'default' => 'pending',
             'hint' => 'Ubah ke <b>Terverifikasi</b> untuk menampilkan klub ke publik dan menunjuk pengurus. '
+                . 'Pengurus hanya ditunjuk bila akunnya sudah <b>Terverifikasi identitas</b> (menu Verifikasi Identitas). '
                 . 'Pilih <b>Ditolak</b> dan isi alasan bila data tidak memenuhi syarat.',
         ]);
 
@@ -223,12 +224,20 @@ class ClubCrudController extends CrudController
         }
 
         $html = '<table class="table table-sm mb-0"><thead><tr>'
-            . '<th>Jabatan</th><th>Nama</th><th>Nomor HP</th><th>Akun Theta</th>'
+            . '<th>Jabatan</th><th>Nama</th><th>Nomor HP</th><th>Akun Theta</th><th>Verifikasi identitas</th>'
             . '</tr></thead><tbody>';
 
         foreach ($rows as $row) {
             $role = ClubMember::ROLE[$row['role'] ?? ''] ?? ($row['role'] ?? '-');
             $hasAccount = ! empty($row['user_public_id']);
+            $identityStatus = $hasAccount
+                ? \App\Models\UserPublicProfile::where('user_public_id', $row['user_public_id'])->value('identity_status')
+                : null;
+            $identityBadge = ! $hasAccount
+                ? '<span class="text-muted">-</span>'
+                : ($identityStatus === 'verified'
+                    ? '<span class="badge badge-success">Terverifikasi</span>'
+                    : '<span class="badge badge-danger">Belum verifikasi</span>');
 
             $html .= '<tr>'
                 . '<td>' . e($role) . '</td>'
@@ -237,7 +246,8 @@ class ClubCrudController extends CrudController
                 . '<td>' . ($hasAccount
                     ? '<span class="badge badge-success">Terdaftar</span>'
                     : '<span class="badge badge-warning">Belum punya akun</span>')
-                . '</td></tr>';
+                . '</td>'
+                . '<td>' . $identityBadge . '</td></tr>';
         }
 
         return $html . '</tbody></table>';

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
 
 class UserIdentityVerification extends Model
 {
+    use CrudTrait;
     public const STATUS = [
         'pending' => 'Menunggu verifikasi',
         'verified' => 'Terverifikasi',

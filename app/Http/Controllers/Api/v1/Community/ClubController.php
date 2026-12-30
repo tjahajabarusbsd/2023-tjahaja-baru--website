@@ -136,6 +136,10 @@ class ClubController extends Controller
         /** @var UserPublic $user */
         $user = auth()->user();
 
+        if (! app(\App\Services\Identity\IdentityVerificationService::class)->isVerified($user)) {
+            return ApiResponse::error(\App\Services\Identity\IdentityVerificationService::GATE_CLUB_MESSAGE, 403);
+        }
+
         try {
             $club = $this->registration->register($user, $request->validated());
         } catch (ValidationException $exception) {

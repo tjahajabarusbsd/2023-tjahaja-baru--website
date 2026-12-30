@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ShieldCheck } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 import { CLUB_FOCUS, CLUB_STATEMENTS, rupiah } from '../lib/community'
@@ -32,6 +33,8 @@ const submitting = ref(false)
 const error = ref('')
 const loadingEdit = ref(false)
 const loaded = ref(false)
+const identityChecked = ref(false)
+const identityBlocked = ref(false)
 
 const memberName = computed(() => session.user?.name || 'Kamu')
 
@@ -152,7 +155,25 @@ async function submit() {
   }
 }
 
-onMounted(loadSubmission)
+async function cekIdentitas() {
+  if (isEdit.value) {
+    identityChecked.value = true
+    return
+  }
+  try {
+    const res = await api('/identity', { cache: false })
+    identityBlocked.value = res.data?.status !== 'verified'
+  } catch (err) {
+    identityBlocked.value = false
+  } finally {
+    identityChecked.value = true
+  }
+}
+
+onMounted(() => {
+  loadSubmission()
+  cekIdentitas()
+})
 </script>
 
 <template>
@@ -167,6 +188,16 @@ onMounted(loadSubmission)
     <div v-if="!loaded" class="theta-loading">Memuat pengajuan...</div>
 
     <template v-if="loaded">
+      <div v-if="!isEdit && !identityChecked" class="theta-loading">Memeriksa status verifikasi...</div>
+      <div v-else-if="!isEdit && identityBlocked" class="kom-block" style="text-align:center">
+        <ShieldCheck :size="28" style="margin: 0 auto 6px" />
+        <strong style="display:block; margin-bottom: 6px">Verifikasi identitas diperlukan</strong>
+        <p class="kom-note" style="margin: 0 0 12px">
+          Untuk mendaftarkan klub atau menjadi pengurus klub, verifikasi identitas (KTP + swafoto memegang KTP) dulu.
+        </p>
+        <RouterLink class="theta-primary-button" to="/account/verifikasi">Verifikasi identitas</RouterLink>
+      </div>
+      <template v-else>
       <div class="kom-block">
         <span class="kom-section-label">NAMA DAN KOTA</span>
 
@@ -334,6 +365,7 @@ onMounted(loadSubmission)
       >
         {{ submitting ? 'Mengirim...' : submitLabel }}
       </button>
+      </template>
     </template>
   </AppShell>
 </template>

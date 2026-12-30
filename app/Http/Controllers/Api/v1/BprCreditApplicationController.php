@@ -15,6 +15,11 @@ class BprCreditApplicationController extends Controller
     public function store(StoreBprCreditApplicationRequest $request): JsonResponse
     {
         $user = auth()->user();
+
+        if (! app(\App\Services\Identity\IdentityVerificationService::class)->isVerified($user)) {
+            return ApiResponse::error(\App\Services\Identity\IdentityVerificationService::GATE_BPR_MESSAGE, 403);
+        }
+
         $amount = (int) $request->input('amount');
         $tenor = (int) $request->input('tenor');
 

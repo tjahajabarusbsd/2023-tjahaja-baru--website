@@ -67,6 +67,12 @@ Route::group([
         Route::crud('culinary-review', 'CulinaryReviewCrudController');
         Route::get('culinary-review/{id}/receipt', 'CulinaryReviewCrudController@receipt')->whereNumber('id');
 
+        // Verifikasi identitas (KTP + swafoto) oleh admin, dokumen privat ber-log
+        Route::crud('identity-verification', 'IdentityVerificationCrudController');
+        Route::get('identity-document/{verification}/{jenis}', 'IdentityVerificationCrudController@document')
+            ->whereNumber('verification')
+            ->where('jenis', 'ktp|selfie');
+
         // Komunitas: verifikasi klub & penunjukan pengurus
         Route::crud('community-club', 'ClubCrudController');
         // Komunitas T8.1: audit acara klub & antrean peserta (lihat, batalkan, setujui/tolak)

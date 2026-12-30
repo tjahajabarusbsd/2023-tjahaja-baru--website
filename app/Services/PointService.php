@@ -28,6 +28,7 @@ class PointService
     public const RULE_PROFILE_COMPLETE = 'profile_complete';
     public const RULE_WEEKLY_MISSION = 'weekly_mission';
     public const RULE_RECEIPT_TRANSACTION = 'receipt_transaction';
+    public const RULE_IDENTITY_VERIFIED = 'identity_verified';
 
     public function award(UserPublic $user, int $points, string $ruleKey, array $options = []): array
     {
@@ -569,6 +570,7 @@ class PointService
             self::RULE_PROFILE_COMPLETE => 'Profil',
             self::RULE_WEEKLY_MISSION => 'Misi',
             self::RULE_RECEIPT_TRANSACTION => 'Belanja',
+            self::RULE_IDENTITY_VERIFIED => 'Verifikasi',
             default => 'Point',
         };
     }
@@ -583,6 +585,7 @@ class PointService
             self::RULE_PROFILE_COMPLETE => 'Lengkapi profil + tambah motor',
             self::RULE_WEEKLY_MISSION => 'Misi mingguan',
             self::RULE_RECEIPT_TRANSACTION => 'Belanja di merchant',
+            self::RULE_IDENTITY_VERIFIED => 'Verifikasi identitas',
             default => 'Point masuk',
         };
     }

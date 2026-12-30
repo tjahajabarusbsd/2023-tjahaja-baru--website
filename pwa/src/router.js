@@ -18,6 +18,7 @@ import MerchantReceiptView from './views/MerchantReceiptView.vue'
 import MerchantProfileView from './views/MerchantProfileView.vue'
 import MerchantChangePasswordView from './views/MerchantChangePasswordView.vue'
 import AccountView from './views/AccountView.vue'
+import IdentityVerificationView from './views/IdentityVerificationView.vue'
 import ComingSoonView from './views/ComingSoonView.vue'
 import CommunityView from './views/CommunityView.vue'
 import ClubDetailView from './views/ClubDetailView.vue'
@@ -104,6 +105,7 @@ const router = createRouter({
     { path: '/consumer/kuliner/ulas', name: 'consumer-culinary-review', component: CulinaryReviewView, meta: { role: 'consumer' } },
     { path: '/consumer/soon', name: 'consumer-soon', component: ComingSoonView },
     { path: '/account', name: 'account', component: AccountView },
+    { path: '/account/verifikasi', name: 'account-identity', component: IdentityVerificationView, meta: { role: 'consumer' } },
     { path: '/account/point', name: 'account-point', component: PointView, meta: { role: 'consumer' } },
     { path: '/account/ulasan-kuliner', name: 'account-culinary-reviews', component: MyCulinaryReviewsView, meta: { role: 'consumer' } },
     { path: '/account/notifications', name: 'account-notifications', component: NotificationsView, meta: { role: 'consumer' } },

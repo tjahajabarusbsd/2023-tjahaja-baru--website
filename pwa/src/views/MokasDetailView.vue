@@ -5,9 +5,6 @@ import { Bike, ChevronLeft, MessageCircle } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 
-// Nomor CRO/CS yang sama dengan halaman Bantuan.
-const WA_NUMBER = '628116602116'
-
 const route = useRoute()
 const router = useRouter()
 const loading = ref(true)
@@ -16,11 +13,12 @@ const unit = ref(null)
 
 const unitId = computed(() => String(route.params.id || ''))
 const waLink = computed(() => {
-  if (!unit.value) return `https://wa.me/${WA_NUMBER}`
+  const nomor = String(unit.value?.whatsapp_number || '').trim()
+  if (!nomor) return ''
 
   const teks = `Halo, saya tertarik dengan motor bekas ${[unit.value.merek, unit.value.nama].filter(Boolean).join(' ')} ${unit.value.tahun || ''} (${unit.value.warna || '-'}) yang ada di THETA. Apakah unit ini masih tersedia?`
 
-  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(teks.trim())}`
+  return `https://wa.me/${nomor}?text=${encodeURIComponent(teks.trim())}`
 })
 
 function formatRupiah(value) {
@@ -129,10 +127,11 @@ watch(unitId, (value) => {
           Ini motor yang Anda ajukan untuk dijual. Unit sudah masuk daftar motor bekas.
         </p>
 
-        <a class="theta-primary-button store-cta" :href="waLink" target="_blank" rel="noopener noreferrer">
+        <a v-if="waLink" class="theta-primary-button store-cta" :href="waLink" target="_blank" rel="noopener noreferrer">
           <MessageCircle :size="17" />
           Tanya unit via WhatsApp
         </a>
+        <p v-else class="store-note">Nomor WhatsApp sales motor bekas belum diatur. Hubungi dealer untuk informasi unit ini.</p>
         <p class="store-note">
           Harga dan ketersediaan unit dapat berubah. Konfirmasi kondisi, kelengkapan dokumen,
           dan harga final langsung ke dealer sebelum pembayaran.

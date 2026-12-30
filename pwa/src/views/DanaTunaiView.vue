@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import {
   CheckCircle2,
   ChevronRight,
@@ -27,6 +27,7 @@ const applications = ref([])
 const error = ref('')
 const applicationsError = ref('')
 const success = ref(null)
+const identityVerified = ref(null)
 
 const loggedIn = computed(() => Boolean(session.token))
 const monthly = computed(() => Math.round((amount.value / tenor.value + amount.value * 0.20 / 12) / 100) * 100)
@@ -150,7 +151,20 @@ async function loadApplications() {
   }
 }
 
-onMounted(loadApplications)
+async function cekIdentitas() {
+  if (!loggedIn.value) return
+  try {
+    const res = await api('/identity', { cache: false })
+    identityVerified.value = res.data?.status === 'verified'
+  } catch (err) {
+    identityVerified.value = null
+  }
+}
+
+onMounted(() => {
+  loadApplications()
+  cekIdentitas()
+})
 </script>
 
 <template>
@@ -289,16 +303,23 @@ onMounted(loadApplications)
           Siapkan foto BPKB, STNK, nota pajak, KTP, dan KK. Dokumen dapat dilengkapi saat petugas BPR menghubungi Anda.
         </p>
 
-        <label class="dana-consent">
-          <input v-model="agree" type="checkbox" />
-          <span>Saya setuju data dan dokumen ini dikirim ke PT BPR Tjahaja Baru untuk diproses.</span>
-        </label>
-
         <p v-if="error" class="alert">{{ error }}</p>
 
-        <button class="theta-primary-button dana-submit" type="button" :disabled="submitting" @click="submitApplication">
-          {{ submitting ? 'Mengirim Pengajuan...' : 'Kirim ke PT BPR Tjahaja Baru' }}
-        </button>
+        <div v-if="identityVerified === false" class="dana-login-prompt">
+          Verifikasi identitas dulu untuk mengajukan Kredit Dana Tunai.
+          <RouterLink to="/account/verifikasi">Verifikasi sekarang</RouterLink>
+        </div>
+
+        <template v-else>
+          <label class="dana-consent">
+            <input v-model="agree" type="checkbox" />
+            <span>Saya setuju data dan dokumen ini dikirim ke PT BPR Tjahaja Baru untuk diproses.</span>
+          </label>
+
+          <button class="theta-primary-button dana-submit" type="button" :disabled="submitting" @click="submitApplication">
+            {{ submitting ? 'Mengirim Pengajuan...' : 'Kirim ke PT BPR Tjahaja Baru' }}
+          </button>
+        </template>
       </div>
     </div>
 

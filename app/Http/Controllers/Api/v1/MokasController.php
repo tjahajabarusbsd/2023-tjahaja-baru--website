@@ -61,8 +61,14 @@ class MokasController extends Controller
 
         $payload = $this->service->tandaiMilikPermohonan($payload, Auth::guard('user_public')->user());
 
+        $waNumber = app(\App\Services\StaffNotifier::class)
+            ->recipients(\App\Services\StaffNotifier::CHANNEL_SALES_MOKAS)[0] ?? null;
+
         foreach ($payload['rows'] as $row) {
             if (($row['id'] ?? null) === $id) {
+                // Nomor WA tombol "Tanya unit" diambil dari NO_SALES_MOKAS.
+                $row['whatsapp_number'] = $waNumber;
+
                 return ApiResponse::success('Detail motor bekas berhasil diambil', $row);
             }
         }
