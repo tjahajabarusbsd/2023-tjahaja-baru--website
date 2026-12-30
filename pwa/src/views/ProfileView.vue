@@ -114,7 +114,7 @@ const maxBirthDate = isoLocalDate(minBirthDate())
 function validate() {
   const trimmedName = name.value.trim()
   if (!trimmedName) return 'Nama lengkap wajib diisi.'
-  if (!/^[a-zA-Z\s'\-]+$/.test(trimmedName)) return 'Nama hanya boleh berisi huruf, spasi, tanda petik, atau tanda hubung.'
+  if (!/^(?=.*\p{L})[\p{L}\s.'-]+$/u.test(trimmedName)) return 'Nama hanya boleh berisi huruf, spasi, titik, tanda petik, atau tanda hubung.'
   if (trimmedName.length > 50) return 'Nama maksimal 50 karakter.'
   if (!gender.value) return 'Jenis kelamin wajib dipilih.'
   if (!birthDate.value) return 'Tanggal lahir wajib diisi.'

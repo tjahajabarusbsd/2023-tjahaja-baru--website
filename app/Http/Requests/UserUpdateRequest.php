@@ -24,7 +24,7 @@ class UserUpdateRequest extends FormRequest
     public function rules()
     {
         return [
-            'name' => ['required', 'max:50', 'regex:/^[a-zA-Z\s]+$/'],
+            'name' => ['required', 'max:50', 'regex:/^(?=.*\p{L})[\p{L}\s.\'-]+$/u'],
             'email' => ['required', 'email', 'unique:users,email,'.$this->user()->id],
             'phone_number' => ['nullable', 'numeric', 'regex:/^(\62|0)8[1-9][0-9]{6,10}$/', 'unique:users,phone_number,'.$this->user()->id],
         ];
@@ -40,7 +40,7 @@ class UserUpdateRequest extends FormRequest
         return [
             'name.required' => 'Nama harus diisi.',
             'name.max' => 'Nama tidak boleh lebih dari :max karakter.',
-            'name.regex' => 'Nama hanya boleh mengandung huruf dan spasi.',
+            'name.regex' => 'Nama hanya boleh mengandung huruf, spasi, titik, tanda petik, dan tanda hubung.',
             'email.required' => 'Email harus diisi.',
             'email.email' => 'Email harus berupa alamat email yang valid.',
             'email.unique' => 'Email sudah digunakan oleh pengguna lain.',

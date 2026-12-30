@@ -15,7 +15,7 @@ class SkySubmissionRequest extends FormRequest
     public function rules()
     {
         return [
-            'sky_name' => ['required', 'max:50', 'regex:/^[a-zA-Z\s]+$/'],
+            'sky_name' => ['required', 'max:50', 'regex:/^(?=.*\p{L})[\p{L}\s.\'-]+$/u'],
             'sky_phone_number' => ['nullable', 'numeric', 'regex:/^(\62|0)8[1-9][0-9]{6,10}$/', 'unique:users,phone_number,'.$this->user()->id],
             'sky_alamat' => ['required', 'string', 'max:100'],
             'sky_tipe' => ['required', 'string', 'max:12'],
@@ -28,7 +28,7 @@ class SkySubmissionRequest extends FormRequest
         return [
             'sky_name.required' => 'Nama wajib diisi.',
             'sky_name.max' => 'Nama tidak boleh lebih dari :max karakter.',
-            'sky_name.regex' => 'Nama hanya boleh mengandung huruf dan spasi.',
+            'sky_name.regex' => 'Nama hanya boleh mengandung huruf, spasi, titik, tanda petik, dan tanda hubung.',
             'sky_phone_number.numeric' => 'Nomor HP harus berupa karakter numerik.',
             'sky_phone_number.regex' => 'Format nomor telepon tidak valid.',
             'sky_phone_number.unique' => 'Nomor handphone sudah digunakan.',

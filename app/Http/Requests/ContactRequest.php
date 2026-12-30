@@ -25,7 +25,7 @@ class ContactRequest extends FormRequest
     public function rules()
     {
         return [
-            'name'    => 'required|max:50|regex:/^[a-zA-Z\s]+$/',
+            'name'    => ['required', 'max:50', 'regex:/^(?=.*\p{L})[\p{L}\s.\'-]+$/u'],
             'nohp'    => ['required', 'numeric', 'regex:/^(\+62|62|0)8[1-9][0-9]{7,10}$/'],
             'message' => 'required',
             'g-recaptcha-response' => 'required',

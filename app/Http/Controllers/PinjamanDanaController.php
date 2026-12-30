@@ -95,7 +95,7 @@ class PinjamanDanaController extends Controller
                 $messageBody = $this->buildMessageBody($request, $user);
             } else {
                 $validateData = $request->validate([
-                    'name' => ['required', 'max:50', 'regex:/^[a-zA-Z\s]+$/'],
+                    'name' => ['required', 'max:50', 'regex:/^(?=.*\p{L})[\p{L}\s.\'-]+$/u'],
                     'nohp' => ['required', 'numeric', 'regex:/^(\+62|62|0)8[1-9][0-9]{6,10}$/'],
                 ], [
                     'name.required'     => 'Nama belum diisi',

@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
  * Misi sekali: lengkapi profil (tanpa foto) + tambah motor = 200 Point.
  *
  * Profil dianggap lengkap bila nama, tanggal lahir, dan jenis kelamin terisi.
- * Motor dianggap ada bila user punya minimal satu nomor rangka yang tidak ditolak.
+ * Motor dianggap ada bila user punya minimal satu nomor rangka berstatus verified
+ * (motor pending/rejected belum berhak atas 200 Point).
  */
 class ProfileCompletionPointService
 {
@@ -33,7 +34,7 @@ class ProfileCompletionPointService
             && in_array($profile->jenis_kelamin, ['L', 'P'], true);
 
         $motorDone = NomorRangka::where('user_public_id', $user->id)
-            ->where('status_verifikasi', '!=', 'rejected')
+            ->where('status_verifikasi', 'verified')
             ->exists();
 
         $tx = PointTransaction::where('idempotency_key', $this->idempotencyKey($user))
@@ -53,7 +54,7 @@ class ProfileCompletionPointService
             'rewarded_at' => $tx && $tx->created_at ? $tx->created_at->format('d/m/Y H:i') : null,
             'steps' => [
                 ['key' => 'profile', 'label' => 'Lengkapi profil', 'done' => (bool) $profileDone],
-                ['key' => 'motor', 'label' => 'Tambah motor', 'done' => (bool) $motorDone],
+                ['key' => 'motor', 'label' => 'Tambah motor terverifikasi', 'done' => (bool) $motorDone],
             ],
         ];
     }

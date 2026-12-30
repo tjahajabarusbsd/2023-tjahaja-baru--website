@@ -24,7 +24,7 @@ class RegisterRequest extends BaseRequest
     public function rules()
     {
         return [
-            'name' => ['required', 'max:50', 'regex:/^[a-zA-Z\s]+$/'],
+            'name' => ['required', 'max:50', 'regex:/^(?=.*\p{L})[\p{L}\s.\'-]+$/u'],
             'birth_date' => [
                 'required',
                 'date_format:d/m/Y',
@@ -47,7 +47,7 @@ class RegisterRequest extends BaseRequest
             'name.required' => 'Nama wajib diisi',
             'name.string' => 'Nama harus berupa teks',
             'name.max' => 'Nama tidak boleh lebih dari :max karakter',
-            'name.regex' => 'Nama wajib menggunakan huruf',
+            'name.regex' => 'Nama hanya boleh berisi huruf, spasi, titik, tanda petik, dan tanda hubung',
             'birth_date.required' => 'Tanggal lahir wajib diisi',
             'birth_date.date_format' => 'Format tanggal lahir harus dd/mm/yyyy',
             'birth_date.before_or_equal' => 'Anda harus berusia minimal 18 tahun untuk mendaftar',

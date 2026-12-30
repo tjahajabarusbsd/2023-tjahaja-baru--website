@@ -57,7 +57,7 @@ class RegisterController extends Controller
     protected function validator(array $data)
     {
         return Validator::make($data, [
-            'name' => ['required', 'max:50', 'regex:/^[a-zA-Z\s]+$/'],
+            'name' => ['required', 'max:50', 'regex:/^(?=.*\p{L})[\p{L}\s.\'-]+$/u'],
             'phone_number' => [
                 'required',
                 'numeric',

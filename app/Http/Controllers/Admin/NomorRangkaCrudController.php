@@ -8,6 +8,8 @@ use App\Models\Notification;
 use App\Services\Notification\FcmService;
 use App\Models\IdentityDocumentAccessLog;
 use App\Services\Identity\IdentityDocumentService;
+use App\Services\Account\ProfileCompletionPointService;
+use Illuminate\Support\Facades\Log;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 use Illuminate\Support\Facades\Storage;
@@ -213,6 +215,18 @@ class NomorRangkaCrudController extends CrudController
                 'description' => 'Nomor rangka Anda telah berhasil diverifikasi.',
                 'is_read' => false,
             ]);
+
+            // 200 Point misi "Lengkapi profil + tambah motor" baru cair setelah motor verified.
+            try {
+                if ($entry->user) {
+                    app(ProfileCompletionPointService::class)->awardIfEligible($entry->user);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gagal memberi Point misi profil setelah verifikasi motor', [
+                    'nomor_rangka_id' => $entry->id,
+                    'message' => $e->getMessage(),
+                ]);
+            }
         }
 
         if ($oldStatus === 'pending' && $newStatus === 'rejected') {

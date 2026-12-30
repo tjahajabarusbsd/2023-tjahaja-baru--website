@@ -241,7 +241,7 @@ Route::prefix('v1')->group(function () {
 
         // QR Scan
         Route::post('/qr/scan', [QrScanController::class, 'scan'])->middleware(['feature:qr_scan', 'throttle:10,1']);
-        Route::post('/qr/redeem', [QrScanController::class, 'manualInput']);
+        Route::post('/qr/redeem', [QrScanController::class, 'manualInput'])->middleware(['feature:qr_scan', 'throttle:10,1']);
         Route::post('/qr/consumer-scan', [ConsumerScanController::class, 'resolve'])->middleware('throttle:10,1');
 
         // Rewards

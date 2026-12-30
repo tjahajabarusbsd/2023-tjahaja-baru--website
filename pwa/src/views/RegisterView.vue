@@ -41,7 +41,7 @@ function toBackendDate(isoDate) {
 function validate() {
   const fullName = name.value.trim()
   if (!fullName) return 'Nama wajib diisi.'
-  if (!/^[a-zA-Z\s]+$/.test(fullName)) return 'Nama wajib menggunakan huruf.'
+  if (!/^(?=.*\p{L})[\p{L}\s.'-]+$/u.test(fullName)) return 'Nama hanya boleh berisi huruf, spasi, titik, tanda petik, dan tanda hubung.'
   if (fullName.length > 50) return 'Nama tidak boleh lebih dari 50 karakter.'
   if (!birthDate.value) return 'Tanggal lahir wajib diisi.'
   if (new Date(`${birthDate.value}T00:00:00`) > minBirthDate()) {

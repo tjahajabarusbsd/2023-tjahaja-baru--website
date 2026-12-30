@@ -17,7 +17,8 @@ return [
     | voucher miliknya sendiri. Matikan (false) saat akun kasir merchant
     | sudah tersedia supaya voucher hanya bisa dipakai oleh kasir merchant.
     */
-    'voucher_self_redeem_enabled' => (bool) env('VOUCHER_SELF_REDEEM_ENABLED', true),
+    // Sejak akun kasir merchant tersedia (K2), self-redeem dimatikan secara default.
+    'voucher_self_redeem_enabled' => (bool) env('VOUCHER_SELF_REDEEM_ENABLED', false),
 
     /*
     |--------------------------------------------------------------------------

@@ -25,7 +25,7 @@ class EditProfileRequest extends BaseRequest
     public function rules()
     {
         return [
-            'full_name' => ['required', 'max:50', 'regex:/^[\p{L}\s\'\-]+$/u'],
+            'full_name' => ['required', 'max:50', 'regex:/^(?=.*\p{L})[\p{L}\s.\'-]+$/u'],
             'gender' => ['nullable', 'in:L,P'],
             'birth_date' => [
                 'nullable',
@@ -44,7 +44,7 @@ class EditProfileRequest extends BaseRequest
         return [
             'full_name.required' => 'Nama wajib diisi.',
             'full_name.max' => 'Nama maksimal :max karakter.',
-            'full_name.regex' => 'Nama hanya boleh berisi huruf, spasi, tanda petik, dan tanda hubung.',
+            'full_name.regex' => 'Nama hanya boleh berisi huruf, spasi, titik, tanda petik, dan tanda hubung.',
             'gender.in' => 'Jenis kelamin harus L (Laki-laki) atau P (Perempuan).',
             'birth_date.date_format' => 'Format tanggal lahir harus dd/mm/yyyy.',
             'birth_date.before_or_equal' => 'Anda harus berusia minimal 18 tahun.',
