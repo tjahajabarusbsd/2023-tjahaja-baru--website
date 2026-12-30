@@ -54,6 +54,10 @@ return [
         'cro_numbers' => env('NO_CRO'),
         'markom_number' => env('NO_MARKOM'),
         'bpr_number' => env('NO_BPR'),
+        // Penerima notifikasi staf (K5), boleh beberapa nomor dipisah koma.
+        'sales_number' => env('NO_SALES'),
+        'sales_mokas_number' => env('NO_SALES_MOKAS'),
+        'cs_number' => env('NO_CS'),
     ],
 
     'riwayat_service' => [

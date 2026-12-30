@@ -54,7 +54,7 @@ class WhatsAppService
         // Kirim request dan dapatkan response MENTAH dari API
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post($this->apiUrl, $data);
+        ])->timeout(10)->post($this->apiUrl, $data);
 
         $body = $response->json();
         // Provider ini bisa balas HTTP 200 tapi tetap gagal kirim,

@@ -6,6 +6,7 @@ use App\Models\BookingService;
 use App\Models\UserPublic;
 use App\Services\BookingServiceCreator;
 use App\Services\N8n\N8nWebhookClient;
+use App\Services\StaffNotifier;
 use Exception;
 use Illuminate\Support\Facades\Log;
 
@@ -13,7 +14,8 @@ class BookingServiceWorkflow
 {
   public function __construct(
     private BookingServiceCreator $creator,
-    private N8nWebhookClient $n8nClient
+    private N8nWebhookClient $n8nClient,
+    private StaffNotifier $staffNotifier
   ) {
   }
 
@@ -51,6 +53,16 @@ class BookingServiceWorkflow
       'user_id' => $booking->user_id,
       'status' => $booking->status,
     ]);
+
+    // Notifikasi WA ke CS untuk booking dealer maupun SKY (best-effort).
+    try {
+      $this->staffNotifier->bookingServiceCreated($booking, $user);
+    } catch (Exception $e) {
+      Log::channel('whatsapp')->warning('Staff notifier booking gagal', [
+        'booking_id' => $booking->booking_id,
+        'error' => $e->getMessage(),
+      ]);
+    }
 
     if ($booking->type === 'sky') {
       // SKY bukan booking dealer, jadi tidak diteruskan ke N8n/DPACK.

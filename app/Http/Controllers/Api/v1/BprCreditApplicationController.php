@@ -51,6 +51,12 @@ class BprCreditApplicationController extends Controller
             'is_read' => false,
         ]);
 
+        try {
+            app(\App\Services\StaffNotifier::class)->bprApplicationCreated($application, $user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notifier BPR gagal', ['error' => $e->getMessage()]);
+        }
+
         return ApiResponse::success('Pengajuan dana tunai berhasil dikirim', $application);
     }
 

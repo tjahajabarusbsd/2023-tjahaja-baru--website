@@ -248,6 +248,13 @@ class ProductController extends Controller
         }
 
         $orderMotor = $result['order']->load(['variant.group']);
+
+        try {
+            app(\App\Services\StaffNotifier::class)->orderMotorCreated($orderMotor, $user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notifier pesanan motor gagal', ['error' => $e->getMessage()]);
+        }
+
         $payload = $orderMotor->toApiArray();
         $payload['setuju_dihubungi'] = (string) $request->setuju_dihubungi;
 

@@ -120,6 +120,12 @@ class MokasAdController extends Controller
             'is_read' => false,
         ]);
 
+        try {
+            app(\App\Services\StaffNotifier::class)->mokasAdCreated($ad, $user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notifier iklan mokas gagal', ['error' => $e->getMessage()]);
+        }
+
         return ApiResponse::success('Iklan berhasil dikirim dan sedang ditinjau.', $this->format($ad));
     }
 
