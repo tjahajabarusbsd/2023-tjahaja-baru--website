@@ -60,7 +60,7 @@ class StaffNotifier
             'Waktu: ' . $this->formatDateTime($order->created_at),
         ];
 
-        $this->send(self::CHANNEL_SALES, implode("\n", $lines), [
+        $this->send(self::CHANNEL_SALES, $this->compose($lines), [
             'type' => 'order_motor',
             'id' => $order->id,
         ]);
@@ -83,7 +83,7 @@ class StaffNotifier
             'BPKB atas nama sendiri: ' . ($ad->bpkb_nama_sendiri ? 'Ya' : 'Tidak'),
         ];
 
-        $this->send(self::CHANNEL_SALES_MOKAS, implode("\n", $lines), [
+        $this->send(self::CHANNEL_SALES_MOKAS, $this->compose($lines), [
             'type' => 'mokas_ad',
             'id' => $ad->id,
         ]);
@@ -104,7 +104,7 @@ class StaffNotifier
             'Jaminan: BPKB ' . ($application->collateral_type === 'mobil' ? 'Mobil' : 'Motor'),
         ];
 
-        $this->send(self::CHANNEL_BPR, implode("\n", $lines), [
+        $this->send(self::CHANNEL_BPR, $this->compose($lines), [
             'type' => 'bpr_application',
             'id' => $application->id,
         ]);
@@ -148,7 +148,7 @@ class StaffNotifier
             $lines[] = 'Catatan: ' . $booking->permintaan_khusus;
         }
 
-        $this->send(self::CHANNEL_CS, implode("\n", $lines), [
+        $this->send(self::CHANNEL_CS, $this->compose($lines), [
             'type' => 'booking_service',
             'id' => $booking->id,
         ]);
@@ -159,6 +159,8 @@ class StaffNotifier
      */
     public function send(string $channel, string $message, array $context = []): void
     {
+        // Provider template menolak newline/tab dan >4 spasi berturut-turut.
+        $message = $this->sanitize($message);
         $phones = $this->recipients($channel);
 
         if ($phones === []) {
@@ -185,6 +187,29 @@ class StaffNotifier
                 ] + $context);
             }
         }
+    }
+
+    /**
+     * Susun pesan menjadi satu baris (gaya ConsultationController/ContactController):
+     * "Judul. Field: nilai, Field: nilai, ...".
+     *
+     * @param string[] $lines
+     */
+    private function compose(array $lines): string
+    {
+        $title = array_shift($lines);
+
+        return $title . '. ' . implode(', ', $lines) . '.';
+    }
+
+    /**
+     * Bersihkan whitespace agar lolos validasi parameter template WA.
+     */
+    private function sanitize(string $message): string
+    {
+        $message = str_replace(["\r\n", "\r", "\n", "\t"], ' ', $message);
+
+        return trim((string) preg_replace('/ {2,}/', ' ', $message));
     }
 
     private function configKey(string $channel): string
