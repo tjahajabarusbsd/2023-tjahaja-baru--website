@@ -346,7 +346,55 @@ class MokasService
             'harga_dp' => $listing?->harga_dp !== null ? (int) $listing->harga_dp : null,
             'kondisi' => $listing?->kondisi,
             'deskripsi' => $listing?->deskripsi,
+
+            // Diisi ulang per request oleh tandaiMilikPermohonan() (tidak di-cache).
+            'is_mine' => false,
         ];
+    }
+
+    /**
+     * Tandai unit yang berasal dari permohonan jual milik user yang sedang
+     * login. Hanya permohonan berstatus `sukses` yang sudah dipasangkan admin
+     * ke unit di sistem penjualan (mokas_listing_id) yang dianggap milik user.
+     * Payload cache tidak diubah; perubahan hanya pada salinan request ini.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    public function tandaiMilikPermohonan(array $payload, ?\App\Models\UserPublic $user): array
+    {
+        foreach ($payload['rows'] as &$row) {
+            $row['is_mine'] = false;
+        }
+        unset($row);
+
+        if (!$user) {
+            return $payload;
+        }
+
+        $ownedExternalIds = \App\Models\MokasAd::query()
+            ->where('user_public_id', $user->id)
+            ->where('status', 'sukses')
+            ->whereNotNull('mokas_listing_id')
+            ->with('listing')
+            ->get()
+            ->map(fn ($ad) => $ad->listing?->external_id)
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if (empty($ownedExternalIds)) {
+            return $payload;
+        }
+
+        $lookup = array_flip($ownedExternalIds);
+
+        foreach ($payload['rows'] as &$row) {
+            $row['is_mine'] = isset($lookup[(int) ($row['id'] ?? 0)]);
+        }
+        unset($row);
+
+        return $payload;
     }
 
     private function _normalizeTotal($total, int $fallback): int

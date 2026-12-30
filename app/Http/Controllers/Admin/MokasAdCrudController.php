@@ -56,6 +56,15 @@ class MokasAdCrudController extends CrudController
             'function' => fn ($entry) => MokasAd::STATUS[$entry->status] ?? $entry->status,
         ]);
         CRUD::addColumn([
+            'name' => 'unit_permohonan',
+            'type' => 'closure',
+            'label' => 'Unit di sistem penjualan',
+            'function' => fn ($entry) => $entry->listing
+                ? trim(($entry->listing->brand ?? '') . ' ' . ($entry->listing->nama ?? '') . ' · ID ' . $entry->listing->external_id)
+                : '-',
+            'visibleInTable' => false,
+        ]);
+        CRUD::addColumn([
             'name' => 'minta_taksiran',
             'type' => 'check',
             'label' => 'Taksiran',
@@ -104,11 +113,17 @@ class MokasAdCrudController extends CrudController
             'label' => false,
         ]);
 
+        CRUD::field('mokas_listing_id')
+            ->type('select_from_array')
+            ->label('Unit di sistem penjualan')
+            ->allows_null(true)
+            ->options($this->listingOptions())
+            ->hint('Pilih unit mokas yang sudah masuk sistem penjualan (daftar dari API mokas / menu Harga motor bekas). Bila status "Sukses" dan unit dipilih, penjual melihat tanda "Motor Anda" di daftar Motor Bekas. Harga & foto unit tetap diisi manual di menu Harga motor bekas.');
         CRUD::field('status')
             ->type('select_from_array')
             ->label('Status iklan')
             ->options(MokasAd::STATUS)
-            ->hint('Ubah ke "Sukses" untuk menyetujui iklan. Kalau penjual minta taksiran dealer, 1.000 Point otomatis diberikan sekali.');
+            ->hint('Ubah ke "Sukses" untuk menyetujui permohonan. Kalau penjual minta taksiran dealer, 1.000 Point otomatis diberikan sekali.');
         CRUD::field('catatan_admin')
             ->type('textarea')
             ->label('Catatan admin (opsional)')
@@ -134,6 +149,14 @@ class MokasAdCrudController extends CrudController
             'function' => fn ($entry) => trim(($entry->user?->name ?? '-') . ' · ' . ($entry->user?->phone_number ?? '')),
         ]);
         CRUD::column('merek_tipe')->label('Motor');
+        CRUD::addColumn([
+            'name' => 'unit_permohonan',
+            'type' => 'closure',
+            'label' => 'Unit di sistem penjualan',
+            'function' => fn ($entry) => $entry->listing
+                ? trim(($entry->listing->brand ?? '') . ' ' . ($entry->listing->nama ?? '') . ' · ID ' . $entry->listing->external_id)
+                : '-',
+        ]);
         CRUD::addColumn([
             'name' => 'tahun',
             'type' => 'closure',
@@ -194,5 +217,24 @@ class MokasAdCrudController extends CrudController
         CRUD::column('poin_diberikan_at')->type('datetime')->label('Waktu poin');
         CRUD::column('catatan_admin')->label('Catatan admin');
         CRUD::column('created_at')->label('Dikirim');
+    }
+
+    /** Pilihan unit dari tabel mokas_listings untuk dipasangkan ke permohonan. */
+    private function listingOptions(): array
+    {
+        return \App\Models\MokasListing::query()
+            ->orderByDesc('tersedia')
+            ->orderBy('brand')
+            ->orderBy('nama')
+            ->orderByDesc('tahun')
+            ->get()
+            ->mapWithKeys(function ($listing) {
+                $label = trim(($listing->brand ?? '') . ' ' . ($listing->nama ?? '') . ' ' . ($listing->tahun ?? ''))
+                    . ' — ID ' . $listing->external_id
+                    . ($listing->tersedia ? '' : ' (tidak tersedia di API)');
+
+                return [$listing->id => $label];
+            })
+            ->all();
     }
 }

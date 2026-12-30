@@ -7,6 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\MyMotorRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use App\Models\NomorRangka;
 use App\Models\MasterPart;
@@ -119,23 +122,70 @@ class MyMotorController extends Controller
      * duplikasi logic membangun token & memanggil API eksternal yang
      * sama persis.
      */
+    private const RIWAYAT_CACHE_TTL = 1800;
+    private const RIWAYAT_CONNECT_TIMEOUT = 3;
+    private const RIWAYAT_TIMEOUT = 5;
+
+    private function _riwayatCacheKey(string $nomorRangka): string
+    {
+        return 'riwayat_servis:' . strtoupper(trim($nomorRangka));
+    }
+
     private function _fetchRiwayatServisMentah(string $nomorRangka): ?array
     {
+        $cacheKey = $this->_riwayatCacheKey($nomorRangka);
+        $cached = Cache::get($cacheKey);
+
+        if (is_array($cached)) {
+            return $cached;
+        }
+
         $urlServices = config('services.riwayat_service.url');
-        $apiUrl = $urlServices . '?id=' . $nomorRangka;
+
+        if (empty($urlServices)) {
+            Log::warning('Konfigurasi API database penjualan belum lengkap', [
+                'nomor_rangka' => $nomorRangka,
+            ]);
+            return null;
+        }
+
         $secret = config('services.riwayat_service.secret');
-        $now = date('Y_m_d');
-        $token = md5($now . $secret);
+        $token = md5(date('Y_m_d') . $secret);
+        $apiUrl = $urlServices . '?id=' . $nomorRangka;
 
         try {
             $response = Http::withoutVerifying()
-                ->timeout(10)
+                ->connectTimeout(self::RIWAYAT_CONNECT_TIMEOUT)
+                ->timeout(self::RIWAYAT_TIMEOUT)
                 ->withHeaders(['X-XSRF-TOKEN' => $token])
                 ->get($apiUrl);
         } catch (ConnectionException $e) {
             Log::warning('Gagal konek ke API database penjualan', [
                 'nomor_rangka' => $nomorRangka,
                 'message' => $e->getMessage(),
+            ]);
+            return null;
+        }
+
+        $data = $this->_interpretRiwayatResponse($response, $nomorRangka);
+
+        if ($data !== null) {
+            Cache::put($cacheKey, $data, self::RIWAYAT_CACHE_TTL);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Validasi bentuk response API database penjualan. Null kalau gagal dengan
+     * cara APAPUN (koneksi, status non-2xx, bukan list).
+     */
+    private function _interpretRiwayatResponse($response, string $nomorRangka): ?array
+    {
+        if (! $response instanceof Response) {
+            Log::warning('Gagal konek ke API database penjualan', [
+                'nomor_rangka' => $nomorRangka,
+                'message' => is_object($response) ? get_class($response) : gettype($response),
             ]);
             return null;
         }
@@ -163,6 +213,77 @@ class MyMotorController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Ambil riwayat servis untuk beberapa nomor rangka sekaligus.
+     * Yang sudah ada di cache tidak memanggil API; sisanya diambil paralel
+     * dengan Http::pool supaya daftar motor tidak menunggu timeout per motor.
+     *
+     * @param string[] $nomorRangkaList
+     * @return array<string, ?array>
+     */
+    private function _fetchRiwayatServisBanyak(array $nomorRangkaList): array
+    {
+        $nomorRangkaList = array_values(array_unique($nomorRangkaList));
+        $result = [];
+        $missing = [];
+
+        foreach ($nomorRangkaList as $nomorRangka) {
+            $cached = Cache::get($this->_riwayatCacheKey($nomorRangka));
+
+            if (is_array($cached)) {
+                $result[$nomorRangka] = $cached;
+            } else {
+                $result[$nomorRangka] = null;
+                $missing[] = $nomorRangka;
+            }
+        }
+
+        if (empty($missing)) {
+            return $result;
+        }
+
+        $urlServices = config('services.riwayat_service.url');
+
+        if (empty($urlServices)) {
+            Log::warning('Konfigurasi API database penjualan belum lengkap', [
+                'jumlah_motor' => count($missing),
+            ]);
+            return $result;
+        }
+
+        $secret = config('services.riwayat_service.secret');
+        $token = md5(date('Y_m_d') . $secret);
+
+        try {
+            $responses = Http::pool(function (Pool $pool) use ($missing, $urlServices, $token) {
+                foreach ($missing as $index => $nomorRangka) {
+                    $pool->as('m' . $index)
+                        ->withoutVerifying()
+                        ->connectTimeout(self::RIWAYAT_CONNECT_TIMEOUT)
+                        ->timeout(self::RIWAYAT_TIMEOUT)
+                        ->withHeaders(['X-XSRF-TOKEN' => $token])
+                        ->get($urlServices . '?id=' . $nomorRangka);
+                }
+            });
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengambil riwayat servis paralel', [
+                'message' => $e->getMessage(),
+            ]);
+            return $result;
+        }
+
+        foreach ($missing as $index => $nomorRangka) {
+            $data = $this->_interpretRiwayatResponse($responses['m' . $index] ?? null, $nomorRangka);
+
+            if ($data !== null) {
+                Cache::put($this->_riwayatCacheKey($nomorRangka), $data, self::RIWAYAT_CACHE_TTL);
+                $result[$nomorRangka] = $data;
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -263,16 +384,20 @@ class MyMotorController extends Controller
             return ApiResponse::error('Tidak ada motor terdaftar pada akun ini.', 404);
         }
 
-        $registeredMotors = $getAllNomorRangka->map(function ($item) {
+        // Motor berstatus 'rejected' tidak pernah ada di API penjualan, jadi
+        // tidak perlu dicek. Sisanya diambil paralel + cache per nomor rangka.
+        $rangkaUntukRiwayat = $getAllNomorRangka
+            ->filter(fn ($item) => $item->status_verifikasi !== 'rejected')
+            ->pluck('nomor_rangka')
+            ->all();
+
+        $riwayatByRangka = $this->_fetchRiwayatServisBanyak($rangkaUntukRiwayat);
+
+        $registeredMotors = $getAllNomorRangka->map(function ($item) use ($riwayatByRangka) {
             $riwayatServis = [];
 
-            // Motor berstatus 'reject' ditolak manual dari dashboard admin --
-            // nomor rangkanya tidak akan pernah tercatat di database
-            // penjualan, jadi tidak perlu (dan tidak akan pernah berhasil)
-            // dicek ke API eksternal. Skip supaya tidak boros API call dan
-            // tidak menghasilkan warning log palsu di production.
             if ($item->status_verifikasi !== 'rejected') {
-                $dataMentah = $this->_fetchRiwayatServisMentah($item->nomor_rangka);
+                $dataMentah = $riwayatByRangka[$item->nomor_rangka] ?? null;
 
                 if ($dataMentah !== null) {
                     foreach ($dataMentah as $d) {

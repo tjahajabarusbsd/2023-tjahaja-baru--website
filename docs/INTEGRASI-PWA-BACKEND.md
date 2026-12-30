@@ -132,7 +132,7 @@ Catatan: `api()` di PWA mendukung opsi `clearAuthOn401: false` agar password lam
 | `/credit-simulation/tenors` | GET | Publik | `CreditSimulationView` | Pilihan tenor aktif. |
 | `/credit-simulation/variants/{id}` | GET | Publik | `CreditSimulationView` | OTR, DP minimal, dan nama varian. |
 | `/credit-simulation/calculate` | POST | Publik | `CreditSimulationView` | `variant_id`, `tenor_id`, `dp`; hasil angsuran dan disclaimer. |
-| `/user-motor` | GET | `user_public` | `ConsumerHome`, `MyMotorView`, `BookingServiceView` | Motor milik user dan riwayat servis. |
+| `/user-motor` | GET | `user_public` | `ConsumerHome`, `MyMotorView`, `BookingServiceView` | Motor milik user dan riwayat servis. Riwayat diambil dari cache per nomor rangka (30 menit, kunci `riwayat_servis:{rangka}`); motor yang belum ada di cache diambil paralel (`Http::pool`, `connectTimeout(3)`, `timeout(5)`), motor `rejected` dilewati. |
 | `/motor-registration` | POST | `user_public` | `AddMotorView` | JSON `nomor_rangka`, `phone_number`, `nik` (16 digit). **Verifikasi otomatis:** backend mengecek kepemilikan lewat API data penjualan (`POST` nomor_rangka + NIK, endpoint sama dengan riwayat servis) → cocok: status `verified` + notifikasi/FCM "Verifikasi Nomor Rangka Berhasil"; tidak cocok atau API gagal/timeout: status `pending` untuk verifikasi manual admin. NIK tidak disimpan. KTP/KK tidak lagi diunggah di tambah motor (kolom, disk privat `identity`, command `identity:secure-motor-documents`, dan route admin `GET /admin/motor-document/{id}/{ktp\|kk}` tetap ada untuk data lama dan pengajuan Dana Tunai). Throttle `10,60` (10 percobaan/jam per user). |
 | `/services/{nomorRangka}/{svsId}` | GET | `user_public` | `ServiceDetailView` | Detail satu riwayat servis: invoice, dealer, mekanik, paket, part, total biaya. |
 | `/dealers?feature=service` | GET | Publik | `BookingServiceView` | Dealer yang tersedia untuk booking servis. |
@@ -340,8 +340,8 @@ Menu **Toko** di panel admin: `admin/accessory`, `admin/apparel`, `admin/apparel
 
 | Endpoint | Metode | Auth | Keterangan |
 |---|---|---|---|
-| `/mokas` | GET | publik (throttle 60/menit) | Daftar motor bekas. Parameter opsional `merek` (mis. `HONDA`) dan `tahun_min` (mis. `2020`). Respons juga memuat facet `brands` (nama + jumlah unit), `tahun` (`min`/`maks`), dan `filter` yang aktif. |
-| `/mokas/{id}` | GET | publik (throttle 60/menit) | Detail satu unit (`id` = `a_nomor`). 404 kalau unit tidak ada / disembunyikan. |
+| `/mokas` | GET | publik (throttle 60/menit; token opsional) | Daftar motor bekas dari API mokas. Parameter opsional `merek` (mis. `HONDA`) dan `tahun_min` (mis. `2020`). Respons juga memuat facet `brands` (nama + jumlah unit), `tahun` (`min`/`maks`), dan `filter` yang aktif. Tiap baris punya `is_mine` (default `false`): `true` hanya untuk user login pemilik permohonan `mokas_ads` berstatus `sukses` yang sudah dipasangkan admin ke unit tersebut. Unit tampil tanpa foto/harga (`gambar: null`, `harga: null`, `harga_tersedia: false`) sampai admin mengisi di **Toko → Motor Bekas**. |
+| `/mokas/{id}` | GET | publik (throttle 60/menit; token opsional) | Detail satu unit (`id` = `a_nomor`), termasuk `is_mine` untuk pemilik yang login. 404 kalau unit tidak ada / disembunyikan. |
 
 Aturan pengambilan data sama dengan riwayat servis: URL dari `config('services.mokas_list.url')` (`GET_URL_MOKAS_LIST`), token `md5(now('Asia/Jakarta')->format('Y_m_d') . secret)` di header `X-XSRF-TOKEN`, `connectTimeout(3)` + `timeout(5)`.
 
@@ -365,15 +365,17 @@ Banner "Jual motormu di THETA" di tab **Motor Bekas** membuka form `Pasang iklan
 | Endpoint | Metode | Auth | Keterangan |
 |---|---|---|---|
 | `/mokas-ads` | POST | `auth:user_public` | Kirim iklan (`multipart/form-data`). Wajib minimal 3 foto dari 6 slot (`foto[depan]`, `foto[samping_kiri]`, `foto[samping_kanan]`, `foto[belakang]`, `foto[odometer]`, `foto[mesin]`), tiap foto gambar maks. 5 MB. Semua pernyataan penjual wajib `1`. Mengembalikan `ad_no` (format `IKL{ym}{0001}`) dan `status: pending`. |
-| `/mokas-ads/mine` | GET | `auth:user_public` | 20 iklan terakhir milik user (status, catatan admin, `poin_diberikan`, URL foto). |
+| `/mokas-ads/mine` | GET | `auth:user_public` | 20 permohonan terakhir milik user (status, catatan admin, `poin_diberikan`, URL foto internal), plus `tampil_di_daftar` (true bila status `sukses` dan unit terkait masih tersedia di API mokas) dan `unit_id` (`a_nomor` unit terkait). Tidak memuat nomor HP/penjual. |
 
 Field wajib: `merek_tipe`, `tahun`, `km`, `harga` (min Rp 100.000), `lokasi`; opsional `pajak_stnk` (tanggal). Preferensi: `bpkb_nama_sendiri`, `minta_taksiran`, `blur_plat`.
 
-Tabel `mokas_ads` (migrasi `2026_12_10_100000`): data motor, `foto` (JSON slot → path `uploads/mokas-ads/{user_id}/...`), empat kolom `setuju_*`, `status` (`pending`/`gagal`/`sukses`), `catatan_admin`, serta `poin_diberikan` + `poin_diberikan_at`.
+Tabel `mokas_ads` (migrasi `2026_12_10_100000`; kolom `mokas_listing_id` nullable FK ke `mokas_listings` ditambahkan migrasi `2026_12_30_140000`): data motor, `foto` (JSON slot → path `uploads/mokas-ads/{user_id}/...`), empat kolom `setuju_*`, `status` (`pending`/`gagal`/`sukses`), `catatan_admin`, serta `poin_diberikan` + `poin_diberikan_at`. Alur: permohonan user → WA ke sales mokas → unit diproses di sistem penjualan → unit muncul dari API mokas di `/mokas` → admin memasangkan unit di `mokas_listing_id` dan mengubah status manual. Kontak penjual hanya ada di WA sales mokas dan halaman CRUD admin, tidak pernah keluar di API publik/PWA.
+
+Foto profil dan foto permohonan mokas dikompres di browser lewat `pwa/src/lib/image.js` (`compressImageFile`: canvas → JPEG, dimensi & kualitas turun otomatis sampai di bawah batas) sebelum dikirim; batas server tetap 2 MB (foto profil) dan 5 MB (foto mokas).
 
 **Reward Point:** saat admin mengubah status menjadi `sukses` **dan** iklan `minta_taksiran = true`, `MokasAdPointService` memberi **1.000 Point** lewat `PointService` (rule `mokas_ad_verified`, `count_toward_cap = false`, kunci idempotensi `mokas_ad:{id}`) plus notifikasi. Status bolak-balik tidak menggandakan poin karena `poin_diberikan` dan kunci idempotensi. Iklan tanpa taksiran tetap bisa `sukses` tetapi tanpa Point.
 
-Admin: menu **Toko → Iklan Motor Bekas** (`admin/mokas-ad`) — daftar dengan filter status dan "minta taksiran", halaman **Lihat** menampilkan semua data + grid foto (klik untuk ukuran penuh), halaman **Ubah** menampilkan seluruh data kiriman pengguna (termasuk nama & no HP penjual, pernyataan, dan preview foto) sebagai teks read-only — hanya status dan catatan admin yang bisa diubah. Hapus iklan juga menghapus file fotonya.
+Admin: menu **Toko → Iklan Motor Bekas** (`admin/mokas-ad`) — daftar dengan filter status dan "minta taksiran", halaman **Lihat** menampilkan semua data + grid foto (klik untuk ukuran penuh), halaman **Ubah** menampilkan seluruh data kiriman pengguna (termasuk nama & no HP penjual, pernyataan, dan preview foto) sebagai teks read-only — yang bisa diubah hanya **status**, **Unit di sistem penjualan** (`mokas_listing_id`, pilihan dari `mokas_listings`), dan **catatan admin**. Status `sukses` + unit dipilih membuat unit ditandai `is_mine` untuk penjual di `/mokas` (badge "Motor Anda") dan `tampil_di_daftar: true` di `/mokas-ads/mine`. Hapus iklan juga menghapus file fotonya.
 
 `blur_plat` saat ini hanya **disimpan sebagai preferensi**; pengaburan plat nomor belum diproses otomatis di server.
 

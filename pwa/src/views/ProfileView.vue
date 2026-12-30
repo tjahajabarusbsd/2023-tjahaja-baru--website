@@ -5,6 +5,7 @@ import { Camera, CheckCircle2, Phone, Save, UserRound, X } from 'lucide-vue-next
 import AppShell from '../components/AppShell.vue'
 import PushNotificationToggle from '../components/PushNotificationToggle.vue'
 import { api } from '../lib/api'
+import { compressImageFile } from '../lib/image'
 import { session, setSession } from '../lib/session'
 
 const router = useRouter()
@@ -69,24 +70,30 @@ function pickPhoto() {
   photoInput.value?.click()
 }
 
-function onPhotoChange(event) {
+async function onPhotoChange(event) {
   const file = event.target.files?.[0] || null
+  event.target.value = ''
   if (!file) return
   if (!['image/jpeg', 'image/png'].includes(file.type)) {
     error.value = 'Foto profil harus berformat JPG atau PNG.'
-    event.target.value = ''
     return
   }
-  if (file.size > 2 * 1024 * 1024) {
-    error.value = 'Ukuran foto profil maksimal 2MB.'
-    event.target.value = ''
-    return
+
+  try {
+    // Foto kamera HP bisa > 2 MB; kompres dulu sebelum dikirim ke server.
+    const compressed = await compressImageFile(file, {
+      maxDimension: 1200,
+      quality: 0.82,
+      maxBytes: 2 * 1024 * 1024,
+    })
+    if (photoPreview.value) URL.revokeObjectURL(photoPreview.value)
+    photoFile.value = compressed
+    photoPreview.value = URL.createObjectURL(compressed)
+    photoBroken.value = false
+    error.value = ''
+  } catch (err) {
+    error.value = err?.message || 'Foto profil tidak dapat diproses.'
   }
-  if (photoPreview.value) URL.revokeObjectURL(photoPreview.value)
-  photoFile.value = file
-  photoPreview.value = URL.createObjectURL(file)
-  photoBroken.value = false
-  error.value = ''
 }
 
 function clearPhoto() {

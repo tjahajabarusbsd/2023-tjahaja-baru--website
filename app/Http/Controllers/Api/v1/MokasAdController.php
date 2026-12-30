@@ -140,7 +140,8 @@ class MokasAdController extends Controller
             return ApiResponse::error('Unauthorized', 401);
         }
 
-        $ads = MokasAd::where('user_public_id', $user->id)
+        $ads = MokasAd::with('listing')
+            ->where('user_public_id', $user->id)
             ->latest()
             ->limit(20)
             ->get()
@@ -164,6 +165,11 @@ class MokasAdController extends Controller
             'minta_taksiran' => $ad->minta_taksiran,
             'blur_plat' => $ad->blur_plat,
             'status' => $ad->status,
+            // true bila permohonan disetujui dan unitnya sudah tampil di daftar API mokas.
+            'tampil_di_daftar' => $ad->status === 'sukses'
+                && $ad->listing !== null
+                && (bool) $ad->listing->tersedia,
+            'unit_id' => $ad->listing?->external_id,
             'poin_diberikan' => $ad->poin_diberikan,
             'catatan_admin' => $ad->catatan_admin,
             'foto' => collect(MokasAd::SLOT_FOTO)

@@ -113,6 +113,6 @@
 
     <p class="ro-note">
         Data di atas berasal dari form pengguna dan tidak dapat diubah dari halaman ini.
-        Hanya <strong>status iklan</strong> dan <strong>catatan admin</strong> di bawah yang bisa diubah.
+        Hanya <strong>status iklan</strong>, <strong>unit di sistem penjualan</strong>, dan <strong>catatan admin</strong> di bawah yang bisa diubah.
     </p>
 </div>

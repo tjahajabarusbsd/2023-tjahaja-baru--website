@@ -38,7 +38,7 @@ async function load() {
   error.value = ''
 
   try {
-    const response = await api(`/mokas/${unitId.value}`, { auth: false })
+    const response = await api(`/mokas/${unitId.value}`)
     unit.value = response.data || null
   } catch (err) {
     error.value = err?.message || 'Detail motor bekas belum bisa dimuat.'
@@ -82,6 +82,7 @@ watch(unitId, (value) => {
       </div>
 
       <section class="store-detail">
+        <span v-if="unit.is_mine" class="mokas-mine-badge">Motor Anda</span>
         <h1 class="store-detail-title">{{ [unit.merek, unit.nama].filter(Boolean).join(' ') }}</h1>
 
         <strong v-if="unit.harga_tersedia" class="store-detail-price">{{ formatRupiah(unit.harga) }}</strong>
@@ -124,6 +125,10 @@ watch(unitId, (value) => {
           <p>{{ unit.deskripsi || 'Belum ada catatan tambahan untuk unit ini.' }}</p>
         </div>
 
+        <p v-if="unit.is_mine" class="mokas-mine-note">
+          Ini motor yang Anda ajukan untuk dijual. Unit sudah masuk daftar motor bekas.
+        </p>
+
         <a class="theta-primary-button store-cta" :href="waLink" target="_blank" rel="noopener noreferrer">
           <MessageCircle :size="17" />
           Tanya unit via WhatsApp
@@ -140,3 +145,26 @@ watch(unitId, (value) => {
     </template>
   </AppShell>
 </template>
+
+<style scoped>
+.mokas-mine-badge {
+  display: inline-flex;
+  margin-bottom: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e8f7ee;
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mokas-mine-note {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e8f7ee;
+  color: #166534;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+</style>

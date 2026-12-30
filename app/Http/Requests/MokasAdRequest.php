@@ -17,6 +17,7 @@ class MokasAdRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::in(array_keys(MokasAd::STATUS))],
+            'mokas_listing_id' => ['nullable', 'integer', 'exists:mokas_listings,id'],
             'catatan_admin' => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -25,6 +26,7 @@ class MokasAdRequest extends FormRequest
     {
         return [
             'status' => 'Status',
+            'mokas_listing_id' => 'Unit di sistem penjualan',
             'catatan_admin' => 'Catatan admin',
         ];
     }
@@ -34,6 +36,7 @@ class MokasAdRequest extends FormRequest
         return [
             'status.required' => 'Status wajib dipilih.',
             'status.in' => 'Status harus salah satu dari: pending, gagal, sukses.',
+            'mokas_listing_id.exists' => 'Unit motor bekas yang dipilih tidak ditemukan.',
         ];
     }
 }

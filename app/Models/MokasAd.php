@@ -36,6 +36,7 @@ class MokasAd extends Model
     protected $fillable = [
         'ad_no',
         'user_public_id',
+        'mokas_listing_id',
         'merek_tipe',
         'tahun',
         'km',
@@ -57,6 +58,7 @@ class MokasAd extends Model
     ];
 
     protected $casts = [
+        'mokas_listing_id' => 'integer',
         'tahun' => 'integer',
         'km' => 'integer',
         'harga' => 'integer',
@@ -76,6 +78,12 @@ class MokasAd extends Model
     public function user()
     {
         return $this->belongsTo(UserPublic::class, 'user_public_id');
+    }
+
+    /** Unit di sistem penjualan (mokas_listings) yang dipasangkan admin. */
+    public function listing()
+    {
+        return $this->belongsTo(MokasListing::class, 'mokas_listing_id');
     }
 
     public function fotoUrl(string $slot): ?string

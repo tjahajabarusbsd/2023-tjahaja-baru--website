@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
+import { compressImageFile } from '../lib/image'
 
 const SLOT_FOTO = [
   { key: 'depan', label: '+ Depan' },
@@ -58,27 +59,32 @@ function formatRupiah(value) {
   return `Rp ${Number(value || 0).toLocaleString('id-ID')}`
 }
 
-function pilihFoto(slot, event) {
-  const file = event.target.files?.[0] || null
+async function pilihFoto(slot, event) {
+  const input = event.target
+  const file = input.files?.[0] || null
+  input.value = ''
+
   if (!file) return
 
   if (!file.type.startsWith('image/')) {
     errMsg.value = 'Berkas harus berupa gambar.'
-    event.target.value = ''
     return
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    errMsg.value = 'Ukuran foto maksimal 5 MB.'
-    event.target.value = ''
-    return
+  try {
+    // Kompres foto kamera (3-6 MB) supaya tidak melewati batas 5 MB server.
+    const compressed = await compressImageFile(file, {
+      maxDimension: 1600,
+      quality: 0.82,
+      maxBytes: 5 * 1024 * 1024,
+    })
+    if (previews[slot]) URL.revokeObjectURL(previews[slot])
+    files[slot] = compressed
+    previews[slot] = URL.createObjectURL(compressed)
+    errMsg.value = ''
+  } catch (err) {
+    errMsg.value = err?.message || 'Foto gagal diproses.'
   }
-
-  if (previews[slot]) URL.revokeObjectURL(previews[slot])
-  files[slot] = file
-  previews[slot] = URL.createObjectURL(file)
-  errMsg.value = ''
-  event.target.value = ''
 }
 
 function hapusFoto(slot) {
@@ -319,6 +325,12 @@ onMounted(muatDaftar)
               Dikirim {{ formatTanggal(iklan.created_at) }}
               <template v-if="iklan.poin_diberikan"> · +1.000 Point diterima</template>
             </p>
+            <p v-if="iklan.tampil_di_daftar" class="iklan-daftar-tampil">
+              Motor Anda sudah tampil di daftar Motor Bekas.
+            </p>
+            <p v-else-if="iklan.status === 'sukses'" class="iklan-daftar-meta">
+              Permohonan disetujui. Unit tampil di daftar setelah masuk sistem penjualan.
+            </p>
             <p v-if="iklan.catatan_admin" class="iklan-daftar-catatan">Catatan admin: {{ iklan.catatan_admin }}</p>
           </article>
         </div>
@@ -326,3 +338,12 @@ onMounted(muatDaftar)
     </template>
   </AppShell>
 </template>
+
+<style scoped>
+.iklan-daftar-tampil {
+  margin: 6px 0 0;
+  color: #15803d;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+</style>

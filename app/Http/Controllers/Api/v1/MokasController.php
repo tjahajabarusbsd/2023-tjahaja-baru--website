@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Services\MokasService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Daftar motor bekas (mokas). Pengambilan data, penggabungan harga dari
@@ -38,6 +39,9 @@ class MokasController extends Controller
             );
         }
 
+        // Token opsional: tamu tetap bisa melihat daftar, user login mendapat is_mine.
+        $payload = $this->service->tandaiMilikPermohonan($payload, Auth::guard('user_public')->user());
+
         return ApiResponse::success('Daftar motor bekas berhasil diambil', $payload);
     }
 
@@ -54,6 +58,8 @@ class MokasController extends Controller
                 503
             );
         }
+
+        $payload = $this->service->tandaiMilikPermohonan($payload, Auth::guard('user_public')->user());
 
         foreach ($payload['rows'] as $row) {
             if (($row['id'] ?? null) === $id) {

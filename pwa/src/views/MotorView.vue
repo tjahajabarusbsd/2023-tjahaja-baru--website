@@ -101,7 +101,6 @@ async function fetchMokas({ initial = false } = {}) {
 
   try {
     const response = await api('/mokas', {
-      auth: false,
       query: {
         merek: mokasBrand.value || undefined,
         tahun_min: mokasTahunMin.value || undefined,
@@ -365,6 +364,7 @@ onMounted(() => {
             </span>
             <span class="store-card-body">
               <strong class="store-name">{{ unit.nama }}</strong>
+              <span v-if="unit.is_mine" class="store-mine-badge">Motor Anda</span>
               <span class="store-price" :class="{ muted: !unit.harga_tersedia }">
                 {{ unit.harga_tersedia ? formatPrice(unit.harga) : 'Hubungi dealer' }}
               </span>
@@ -444,3 +444,17 @@ onMounted(() => {
     </div>
   </AppShell>
 </template>
+
+<style scoped>
+.store-mine-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  margin: 1px 0 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e8f7ee;
+  color: #15803d;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+</style>
