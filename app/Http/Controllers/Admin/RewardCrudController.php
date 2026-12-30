@@ -46,6 +46,7 @@ class RewardCrudController extends CrudController
         CRUD::column('kind')->type('select_from_array')->options(Reward::KINDS)->label('Tipe Reward');
         CRUD::column('point')->label('Total Poin untuk Ditukar');
         CRUD::column('quantity')->label('Kuantitas');
+        CRUD::column('max_per_user')->label('Maks. klaim per pengguna');
         CRUD::column('masa_berlaku_mulai')->type('date')->label('Masa Berlaku Mulai');
         CRUD::column('masa_berlaku_selesai')->type('date')->label('Masa Berlaku Selesai');
 
@@ -83,6 +84,11 @@ class RewardCrudController extends CrudController
         CRUD::field('image')->type('image')->upload(true);
         CRUD::field('point')->type('number')->label('Total Poin untuk Ditukar');
         CRUD::field('quantity')->type('number')->label('Kuantitas Reward');
+        CRUD::field('max_per_user')
+            ->type('number')
+            ->label('Maks. klaim per pengguna')
+            ->hint('Kosongkan untuk tanpa batas. Default 1 (satu kali klaim per pengguna untuk reward ini).')
+            ->attributes(['min' => 1]);
         CRUD::field('discount_type')
             ->type('select_from_array')
             ->options(Reward::DISCOUNT_TYPES)

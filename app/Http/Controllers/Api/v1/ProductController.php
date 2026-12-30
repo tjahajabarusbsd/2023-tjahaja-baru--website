@@ -196,17 +196,17 @@ class ProductController extends Controller
                 return ['state' => 'pending', 'order' => $pending];
             }
 
-            // Ambil tahun & bulan
-            $year = Carbon::now()->format('y');
-            $month = Carbon::now()->format('m');
+            // Nomor order: ORD{yy}{mm}{4 digit}, ambil dari sequence atomik.
+            $period = Carbon::now()->format('ym');
+            $orderId = app(\App\Services\Sequence\DocumentNumberService::class)->next(
+                'ORD',
+                $period,
+                function () use ($period) {
+                    $max = OrderMotor::where('order_id', 'like', 'ORD' . $period . '%')->max('order_id');
 
-            // Hitung order bulan ini
-            $countThisMonth = OrderMotor::whereYear('created_at', Carbon::now()->year)
-                ->whereMonth('created_at', Carbon::now()->month)
-                ->count() + 1;
-
-            // Contoh: ORD25090001
-            $orderId = sprintf("ORD%s%s%04d", $year, $month, $countThisMonth);
+                    return $max ? (int) substr((string) $max, -4) : 0;
+                }
+            );
 
             // Simpan ke database
             $orderMotor = OrderMotor::create([

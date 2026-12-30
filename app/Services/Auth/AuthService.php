@@ -60,7 +60,10 @@ class AuthService
     {
         $this->pruneOldestTokenIfNeeded($user);
 
-        return (string) $user->createToken($tokenName)->plainTextToken;
+        $minutes = (int) config('sanctum.expiration', 43200);
+        $expiresAt = $minutes > 0 ? now()->addMinutes($minutes) : null;
+
+        return (string) $user->createToken($tokenName, ['*'], $expiresAt)->plainTextToken;
     }
 
     public function logout(UserPublic $user): void

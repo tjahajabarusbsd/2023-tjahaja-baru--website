@@ -8,6 +8,7 @@ use App\Services\BookingServiceCreator;
 use App\Services\N8n\N8nWebhookClient;
 use App\Services\StaffNotifier;
 use Exception;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class BookingServiceWorkflow
@@ -31,21 +32,30 @@ class BookingServiceWorkflow
       'menu_layanan' => $data['menu_layanan'],
     ]);
 
-    $lastBooking = BookingService::where('user_id', $user->id)
-      ->latest('id')
-      ->first();
+    $booking = DB::transaction(function () use ($user, $data) {
+      // Kunci baris user agar dua request bersamaan tidak sama-sama lolos
+      // pengecekan booking aktif.
+      UserPublic::whereKey($user->id)->lockForUpdate()->first();
 
-    if ($lastBooking && in_array($lastBooking->status, ['pending', 'confirmed', 'progress'], true)) {
-      Log::info('Booking rejected - user still has active booking', [
-        'user_id' => $user->id,
-        'last_booking_id' => $lastBooking->id,
-        'last_booking_status' => $lastBooking->status,
-      ]);
+      // Cek SEMUA booking aktif milik user, bukan hanya booking terakhir.
+      $activeBooking = BookingService::where('user_id', $user->id)
+        ->whereIn('status', BookingService::ACTIVE_STATUSES)
+        ->orderByDesc('id')
+        ->first();
 
-      throw new ActiveBookingException($lastBooking);
-    }
+      if ($activeBooking) {
+        Log::info('Booking rejected - user still has active booking', [
+          'user_id' => $user->id,
+          'active_booking_id' => $activeBooking->id,
+          'active_booking_code' => $activeBooking->booking_id,
+          'active_booking_status' => $activeBooking->status,
+        ]);
 
-    $booking = $this->creator->handle($data, $user);
+        throw new ActiveBookingException($activeBooking);
+      }
+
+      return $this->creator->handle($data, $user);
+    });
 
     Log::info('Booking saved to database', [
       'booking_id' => $booking->id,

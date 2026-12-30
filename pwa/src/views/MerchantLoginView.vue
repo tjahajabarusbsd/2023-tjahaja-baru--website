@@ -11,7 +11,7 @@ const route = useRoute()
 const login = ref('')
 const password = ref('')
 const loading = ref(false)
-const error = ref('')
+const error = ref(route.query.expired ? 'Sesi berakhir. Silakan masuk kembali.' : '')
 const showPassword = ref(false)
 
 // Arrow back tidak boleh kembali ke halaman auth lain: sama seperti login konsumen.

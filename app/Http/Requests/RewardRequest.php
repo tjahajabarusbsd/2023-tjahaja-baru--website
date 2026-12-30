@@ -30,6 +30,7 @@ class RewardRequest extends FormRequest
             'type' => 'required|in:' . implode(',', array_keys(Reward::TYPES)),
             'kind' => 'required|in:' . implode(',', array_keys(Reward::KINDS)),
             'title' => 'required|string|max:255',
+            'max_per_user' => 'nullable|integer|min:1',
             'aktif' => 'boolean',
             'discount_type' => 'nullable|required_if:kind,' . Reward::KIND_DISKON . '|in:' . implode(',', array_keys(Reward::DISCOUNT_TYPES)),
             'discount_value' => 'nullable|required_if:kind,' . Reward::KIND_DISKON . '|integer|min:0',
@@ -87,6 +88,8 @@ class RewardRequest extends FormRequest
         return [
             'merchant_id.required' => 'Merchant wajib diisi.',
             'title.required' => 'Nama reward wajib diisi.',
+            'max_per_user.integer' => 'Batas klaim per pengguna harus berupa angka.',
+            'max_per_user.min' => 'Batas klaim per pengguna minimal 1.',
             'type.required' => 'Jenis reward wajib diisi.',
             'kind.required' => 'Tipe reward wajib diisi.',
             'kind.in' => 'Tipe reward tidak valid.',

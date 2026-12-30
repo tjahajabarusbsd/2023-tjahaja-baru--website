@@ -11,6 +11,9 @@ class BookingService extends Model
     use CrudTrait;
     use HasFactory;
 
+    /** Status yang dianggap booking masih aktif (mengunci pembuatan booking baru). */
+    public const ACTIVE_STATUSES = ['pending', 'booking', 'confirmed', 'progress'];
+
     protected $fillable = [
         'user_id',
         'motor_id',

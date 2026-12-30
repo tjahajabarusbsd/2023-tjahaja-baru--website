@@ -2,11 +2,10 @@
 
 namespace App\Services\Mission;
 
-use App\Models\AccessoryOrder;
-use App\Models\ApparelOrder;
 use App\Models\CulinaryReviewMenu;
 use App\Models\DailyCheckin;
 use App\Models\PointTransaction;
+use App\Models\ReceiptTransaction;
 use App\Models\UserPublic;
 use App\Services\PointService;
 use Carbon\Carbon;
@@ -217,16 +216,15 @@ class WeeklyMissionService
                 })
                 ->count(),
 
-            'store_order_completed' => AccessoryOrder::query()
+            // Misi "Belanja di Theta Mart": transaksi QR Code Struk kasir
+            // (merchant internal/unit grup) minimal Rp 50.000 yang terkonfirmasi.
+            'receipt_transaction_confirmed', 'store_order_completed' => ReceiptTransaction::query()
                 ->where('user_public_id', $user->id)
-                ->where('status', 'completed')
-                ->whereBetween('poin_diberikan_at', [$start, $end])
-                ->count()
-                + ApparelOrder::query()
-                    ->where('user_public_id', $user->id)
-                    ->where('status', 'completed')
-                    ->whereBetween('poin_diberikan_at', [$start, $end])
-                    ->count(),
+                ->where('status', ReceiptTransaction::STATUS_CONFIRMED)
+                ->where('total_belanja', '>=', 50000)
+                ->whereBetween('confirmed_at', [$start, $end])
+                ->whereHas('merchant', fn ($query) => $query->where('is_internal', true))
+                ->count(),
 
             'daily_checkin_days' => (int) DailyCheckin::query()
                 ->where('user_public_id', $user->id)

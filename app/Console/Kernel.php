@@ -67,6 +67,12 @@ class Kernel extends ConsoleKernel
             ->dailyAt('01:00')
             ->withoutOverlapping()
             ->onOneServer();
+
+        // Bersihkan token login yang sudah kedaluwarsa (Sanctum expiration 30 hari).
+        $schedule->command('sanctum:prune-expired --hours=24')
+            ->dailyAt('01:30')
+            ->withoutOverlapping()
+            ->onOneServer();
     }
 
     /**

@@ -88,11 +88,16 @@ class MokasAdController extends Controller
             return ApiResponse::error('Unggah minimal 3 foto motor.', 422);
         }
 
-        $countThisMonth = MokasAd::whereYear('created_at', now()->year)
-            ->whereMonth('created_at', now()->month)
-            ->count() + 1;
+        $period = now('Asia/Jakarta')->format('ym');
+        $adNo = app(\App\Services\Sequence\DocumentNumberService::class)->next(
+            'IKL',
+            $period,
+            function () use ($period) {
+                $max = MokasAd::where('ad_no', 'like', 'IKL' . $period . '%')->max('ad_no');
 
-        $adNo = sprintf('IKL%s%04d', now('Asia/Jakarta')->format('ym'), $countThisMonth);
+                return $max ? (int) substr((string) $max, -4) : 0;
+            }
+        );
 
         $ad = MokasAd::create([
             'ad_no' => $adNo,

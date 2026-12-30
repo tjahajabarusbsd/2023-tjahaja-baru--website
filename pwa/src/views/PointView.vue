@@ -171,7 +171,8 @@ function goHistoryPage(page) {
 async function loadRewards() {
   rewardsLoading.value = true
   try {
-    const response = await api('/rewards', { auth: false })
+    // Kirim token bila ada supaya server mengembalikan kuota klaim per pengguna.
+    const response = await api('/rewards')
     rewards.value = Array.isArray(response.data) ? response.data : []
   } catch {
     rewards.value = []
@@ -203,8 +204,17 @@ async function load() {
   loading.value = false
 }
 
+function rewardUnavailable(reward) {
+  return points.value < Number(reward.points_required || 0) || reward?.can_claim === false
+}
+
+function rewardButtonLabel(reward) {
+  if (reward?.can_claim === false) return 'Batas klaim'
+  return points.value < Number(reward.points_required || 0) ? 'Point kurang' : 'Tukar'
+}
+
 function openRedeem(reward) {
-  if (points.value < Number(reward.points_required || 0)) return
+  if (rewardUnavailable(reward)) return
   selectedReward.value = reward
 }
 
@@ -447,10 +457,10 @@ onMounted(load)
           <button
             class="theta-reward-button"
             type="button"
-            :disabled="points < Number(reward.points_required || 0)"
+            :disabled="rewardUnavailable(reward)"
             @click="openRedeem(reward)"
           >
-            {{ points < Number(reward.points_required || 0) ? 'Point kurang' : 'Tukar' }}
+            {{ rewardButtonLabel(reward) }}
           </button>
         </div>
       </div>
@@ -484,6 +494,10 @@ onMounted(load)
             <dt>Periode</dt>
             <dd>{{ rewardPeriodText(detailReward) }}</dd>
           </div>
+          <div v-if="detailReward.max_per_user != null">
+            <dt>Batas klaim</dt>
+            <dd>{{ detailReward.claimed_count || 0 }} / {{ detailReward.max_per_user }} kali</dd>
+          </div>
         </dl>
 
         <div v-if="detailReward.description || detailReward.detail" class="reward-detail-block">
@@ -501,10 +515,10 @@ onMounted(load)
           <button
             class="theta-primary-button"
             type="button"
-            :disabled="points < Number(detailReward.points_required || 0)"
+            :disabled="rewardUnavailable(detailReward)"
             @click="openRedeem(detailReward); detailReward = null"
           >
-            {{ points < Number(detailReward.points_required || 0) ? 'Point kurang' : 'Tukar' }}
+            {{ rewardButtonLabel(detailReward) }}
           </button>
         </div>
       </div>

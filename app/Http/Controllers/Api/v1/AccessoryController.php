@@ -169,11 +169,16 @@ class AccessoryController extends Controller
             );
         }
 
-        $countThisMonth = AccessoryOrder::whereYear('created_at', now()->year)
-            ->whereMonth('created_at', now()->month)
-            ->count() + 1;
+        $period = now()->format('ym');
+        $orderNo = app(\App\Services\Sequence\DocumentNumberService::class)->next(
+            'ACC',
+            $period,
+            function () use ($period) {
+                $max = AccessoryOrder::where('order_no', 'like', 'ACC' . $period . '%')->max('order_no');
 
-        $orderNo = sprintf('ACC%s%04d', now()->format('ym'), $countThisMonth);
+                return $max ? (int) substr((string) $max, -4) : 0;
+            }
+        );
 
         $order = AccessoryOrder::create([
             'order_no' => $orderNo,

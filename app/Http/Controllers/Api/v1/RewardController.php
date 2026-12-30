@@ -9,7 +9,9 @@ use App\Models\RewardClaim;
 use App\Services\PointService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class RewardController extends Controller
@@ -30,10 +32,19 @@ class RewardController extends Controller
             })
             ->get();
 
-        $formatted = $rewards->map(function ($reward) {
+        $profile = optional(Auth::guard('user_public')->user())->profile;
+        $claimedCounts = $profile
+            ? RewardClaim::where('user_profile_id', $profile->id)
+                ->selectRaw('reward_id, COUNT(*) as total')
+                ->groupBy('reward_id')
+                ->pluck('total', 'reward_id')
+                ->all()
+            : null;
+
+        $formatted = $rewards->map(function ($reward) use ($profile, $claimedCounts) {
             $merchant = $reward->merchant;
 
-            return [
+            return array_merge([
                 'id' => (string) $reward->id,
                 'title' => $reward->title,
                 'merchant_name' => $merchant?->title,
@@ -58,7 +69,7 @@ class RewardController extends Controller
                         ? \Carbon\Carbon::parse($reward->masa_berlaku_selesai)->toDateString()
                         : null,
                 ],
-            ];
+            ], $this->claimInfo($reward, $profile, $claimedCounts));
         });
 
         return ApiResponse::success('List reward berhasil diambil', $formatted);
@@ -79,7 +90,8 @@ class RewardController extends Controller
             return ApiResponse::error('Reward tidak ditemukan', 404);
         }
 
-        $rewardDetails = [
+        $profile = optional(Auth::guard('user_public')->user())->profile;
+        $rewardDetails = array_merge([
             'id' => (string) $reward->id,
             'title' => $reward->title,
             'merchant_name' => $reward->merchant?->title,
@@ -104,7 +116,7 @@ class RewardController extends Controller
                     : null,
             ],
             'is_redeemable' => true,
-        ];
+        ], $this->claimInfo($reward, $profile));
 
         return ApiResponse::success('Detail reward berhasil diambil', $rewardDetails);
     }
@@ -112,6 +124,32 @@ class RewardController extends Controller
     /**
      * Label singkat jenis reward untuk ditampilkan di detail voucher konsumen.
      */
+    /**
+     * Status kuota klaim reward untuk pengguna yang sedang login (opsional).
+     *
+     * @return array{max_per_user:?int, claimed_count:int, remaining_claim_quota:?int, can_claim:bool}
+     */
+    private function claimInfo(Reward $reward, $profile, ?array $claimedCounts = null): array
+    {
+        $max = $reward->max_per_user !== null ? (int) $reward->max_per_user : null;
+        $claimed = 0;
+
+        if ($profile) {
+            $claimed = $claimedCounts !== null
+                ? (int) ($claimedCounts[$reward->id] ?? 0)
+                : RewardClaim::where('user_profile_id', $profile->id)
+                    ->where('reward_id', $reward->id)
+                    ->count();
+        }
+
+        return [
+            'max_per_user' => $max,
+            'claimed_count' => $claimed,
+            'remaining_claim_quota' => $max !== null ? max(0, $max - $claimed) : null,
+            'can_claim' => $max === null || $claimed < $max,
+        ];
+    }
+
     private function discountLabel(Reward $reward): string
     {
         if (! $reward->isDiscount() || $reward->discount_value === null) {
@@ -165,6 +203,18 @@ class RewardController extends Controller
                 return ApiResponse::error('Stok reward habis', 400);
             }
 
+            $limit = $reward->max_per_user !== null ? (int) $reward->max_per_user : null;
+            if ($limit !== null) {
+                $claimedByUser = RewardClaim::where('user_profile_id', $userProfile->id)
+                    ->where('reward_id', $reward->id)
+                    ->count();
+
+                if ($claimedByUser >= $limit) {
+                    DB::rollBack();
+                    return ApiResponse::error('Kamu sudah mencapai batas klaim reward ini.', 422);
+                }
+            }
+
             $points = (int) $reward->point;
 
             if ((int) $userProfile->total_points < $points) {
@@ -210,12 +260,21 @@ class RewardController extends Controller
         } catch (\RuntimeException $e) {
             DB::rollBack();
 
-            return ApiResponse::error($e->getMessage(), $e->getCode() ?: 400);
+            $code = (int) $e->getCode();
+            if (in_array($code, [400, 422], true)) {
+                return ApiResponse::error($e->getMessage(), $code);
+            }
+
+            report($e);
+            Log::error('Klaim reward gagal', ['error' => $e->getMessage()]);
+
+            return ApiResponse::error('Gagal memproses klaim reward. Silakan coba lagi nanti.', 500);
         } catch (\Throwable $e) {
             DB::rollBack();
             report($e);
+            Log::error('Klaim reward gagal', ['error' => $e->getMessage()]);
 
-            return ApiResponse::error('Gagal klaim reward: ' . $e->getMessage(), 500);
+            return ApiResponse::error('Gagal memproses klaim reward. Silakan coba lagi nanti.', 500);
         }
     }
 }

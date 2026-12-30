@@ -226,7 +226,7 @@ class BookingServiceController extends Controller
             );
         } catch (ActiveBookingException $e) {
             return ApiResponse::error(
-                'Anda masih memiliki booking servis yang belum selesai (status: ' . $e->booking->status . '). Selesaikan atau batalkan booking tersebut terlebih dahulu sebelum membuat booking baru.',
+                'Anda masih memiliki booking servis yang belum selesai (' . $e->booking->booking_id . ' · status: ' . $e->booking->status . '). Selesaikan atau batalkan booking tersebut terlebih dahulu sebelum membuat booking baru.',
                 422
             );
         } catch (\Exception $e) {

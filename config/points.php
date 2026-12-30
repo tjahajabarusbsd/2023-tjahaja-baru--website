@@ -100,8 +100,8 @@ return [
         [
             'key' => 'store_order_1',
             'title' => 'Belanja di Theta Mart',
-            'description' => '1 pesanan selesai minimal Rp 50.000',
-            'metric' => 'store_order_completed',
+            'description' => '1 transaksi QR Code Struk selesai minimal Rp 50.000',
+            'metric' => 'receipt_transaction_confirmed',
             'target' => 1,
             'points' => 25,
         ],

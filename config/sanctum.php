@@ -46,7 +46,7 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => (int) (is_numeric(env('SANCTUM_EXPIRATION_MINUTES')) ? env('SANCTUM_EXPIRATION_MINUTES') : 43200),
 
     /*
     |--------------------------------------------------------------------------

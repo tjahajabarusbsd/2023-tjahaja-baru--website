@@ -19,6 +19,7 @@ class Reward extends Model
         'image',
         'point',
         'quantity',
+        'max_per_user',
         'discount_type',
         'discount_value',
         'masa_berlaku_mulai',
@@ -32,6 +33,7 @@ class Reward extends Model
 
     protected $casts = [
         'masa_berlaku_selesai' => 'datetime',
+        'max_per_user' => 'integer',
     ];
 
     const KIND_HADIAH = 'hadiah';

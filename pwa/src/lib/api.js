@@ -57,7 +57,18 @@ export async function api(path, { method = 'GET', body, auth = true, query, clea
   const payload = await response.json().catch(() => null)
 
   if (response.status === 401 && clearAuthOn401) {
+    const hadSession = Boolean(auth && session.token)
+    const expiredRole = session.role
     clearSession()
+
+    // Hanya sesi login yang habis (bukan percobaan login gagal) yang
+    // diarahkan kembali ke halaman login dengan pesan sesi berakhir.
+    if (hadSession) {
+      const loginPath = expiredRole === 'cashier' ? '/merchant/login' : '/login'
+      if (!window.location.hash.startsWith(`#${loginPath}`)) {
+        window.location.hash = `#${loginPath}?expired=1`
+      }
+    }
   }
 
   if (!response.ok || payload?.status === 'error') {

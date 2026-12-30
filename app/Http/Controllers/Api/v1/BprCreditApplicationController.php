@@ -27,11 +27,16 @@ class BprCreditApplicationController extends Controller
         $monthlyInstallment = round(($amount / $tenor + $amount * 0.20 / 12) / 100) * 100;
         $adminFee = 150000 * (int) ceil($tenor / 12);
 
-        $countThisMonth = BprCreditApplication::whereYear('created_at', now()->year)
-            ->whereMonth('created_at', now()->month)
-            ->count() + 1;
+        $period = Carbon::now()->format('ym');
+        $applicationNo = app(\App\Services\Sequence\DocumentNumberService::class)->next(
+            'KDT',
+            $period,
+            function () use ($period) {
+                $max = BprCreditApplication::where('application_no', 'like', 'KDT' . $period . '%')->max('application_no');
 
-        $applicationNo = sprintf('KDT%s%04d', Carbon::now()->format('ym'), $countThisMonth);
+                return $max ? (int) substr((string) $max, -4) : 0;
+            }
+        );
 
         $application = BprCreditApplication::create([
             'application_no' => $applicationNo,

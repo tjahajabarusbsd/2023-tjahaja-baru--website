@@ -17,7 +17,16 @@ class BookingServiceCreator
       ->where('status_verifikasi', 'verified')
       ->firstOrFail();
 
-    $bookingId = $this->generateBookingId();
+    $period = now()->format('ym');
+    $bookingId = app(\App\Services\Sequence\DocumentNumberService::class)->next(
+      'BKG',
+      $period,
+      function () use ($period) {
+        $max = BookingService::where('booking_id', 'like', 'BKG' . $period . '%')->max('booking_id');
+
+        return $max ? (int) substr((string) $max, -4) : 0;
+      }
+    );
 
     $type = $data['type'] ?? 'dealer';
     $dealerId = $data['dealer_id'] ?? null;
@@ -59,22 +68,5 @@ class BookingServiceCreator
     ]);
 
     return $booking;
-  }
-
-  protected function generateBookingId(): string
-  {
-    $prefix = 'BKG' . now()->format('ym');
-
-    $lastBooking = BookingService::where('booking_id', 'like', $prefix . '%')
-        ->latest('id')
-        ->first();
-
-    $nextNumber = 1;
-
-    if ($lastBooking) {
-        $nextNumber = ((int) substr($lastBooking->booking_id, -4)) + 1;
-    }
-
-    return $prefix . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
   }
 }
