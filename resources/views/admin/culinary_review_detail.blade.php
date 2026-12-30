@@ -5,6 +5,7 @@
     $rupiah = fn ($value) => 'Rp ' . number_format((int) $value, 0, ',', '.');
     $ratings = $review->place_ratings ?: [];
     $receiptUrl = $review->receipt_path ? backpack_url('culinary-review/' . $review->id . '/receipt') : null;
+    $duplicates = app(\App\Services\CulinaryReviewService::class)->possibleDuplicates($review);
 @endphp
 
 @include('admin.partials.mokas_ad_style')
@@ -46,9 +47,22 @@
             <dd>{{ $review->receipt_merchant_name }}</dd>
             <dt>Total belanja</dt>
             <dd>{{ $rupiah($review->receipt_total) }}</dd>
+            <dt>Nomor struk</dt>
+            <dd>{{ $review->receipt_number ?: '-' }}</dd>
             <dt>Hash struk</dt>
             <dd><code>{{ \Illuminate\Support\Str::limit($review->receipt_hash, 24) }}</code></dd>
+            <dt>Sidik visual</dt>
+            <dd><code>{{ $review->receipt_phash ?: '-' }}</code></dd>
         </dl>
+
+        @if ($duplicates->isNotEmpty())
+            <div style="margin:10px 0;padding:10px 12px;border:1px solid #f5c26b;border-radius:8px;background:#fff8e8;color:#7a4b00;font-size:12px;line-height:1.5">
+                <strong>Kemungkinan duplikat:</strong> ada {{ $duplicates->count() }} ulasan lain dengan nomor struk / sidik visual / merchant-tanggal-total yang sama.
+                @foreach ($duplicates->take(5) as $dup)
+                    <a href="{{ backpack_url('culinary-review/' . $dup->id . '/show') }}" target="_blank" rel="noopener">#{{ $dup->id }} ({{ $dup->statusLabel() }})</a>@if (! $loop->last), @endif
+                @endforeach
+            </div>
+        @endif
 
         @if ($receiptUrl)
             <div class="ro-struk">

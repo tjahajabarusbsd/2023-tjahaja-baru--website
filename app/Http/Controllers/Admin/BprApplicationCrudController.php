@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\BprCreditApplication;
+use App\Models\IdentityDocumentAccessLog;
 use App\Services\Bpr\BprApplicationService;
+use App\Services\Identity\IdentityDocumentService;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 use Illuminate\Support\Facades\Log;
@@ -105,6 +107,12 @@ class BprApplicationCrudController extends CrudController
             'label' => 'Ditangani oleh',
             'function' => fn ($entry) => $entry->handler?->name ?? '-',
         ]);
+        CRUD::addColumn([
+            'name' => 'dokumen_pengajuan',
+            'type' => 'view',
+            'view' => 'admin.bpr_application_documents',
+            'label' => false,
+        ]);
     }
 
     protected function setupUpdateOperation(): void
@@ -119,6 +127,13 @@ class BprApplicationCrudController extends CrudController
                 'application' => $entry,
                 'statusLabel' => $entry ? $entry->statusLabel() : '-',
             ])->render(),
+        ]);
+
+        CRUD::addField([
+            'name' => 'dokumen_pengajuan',
+            'type' => 'view',
+            'view' => 'admin.bpr_application_documents',
+            'label' => false,
         ]);
 
         CRUD::field('status')
@@ -187,6 +202,31 @@ class BprApplicationCrudController extends CrudController
         Alert::success('Status pengajuan diperbarui.')->flash();
 
         return redirect()->to($this->crud->route . '/' . $id . '/edit');
+    }
+
+    /** Menyajikan dokumen pengajuan dari disk privat + mencatat akses admin. */
+    public function document($application, $jenis)
+    {
+        $row = BprCreditApplication::find($application);
+        abort_unless($row, 404);
+
+        $documents = is_array($row->documents) ? $row->documents : [];
+        $path = $documents[$jenis]['path'] ?? null;
+        abort_unless($path, 404, 'Dokumen tidak ditemukan.');
+
+        $service = app(IdentityDocumentService::class);
+        abort_unless($service->disk()->exists($path), 404, 'Dokumen tidak ditemukan.');
+
+        IdentityDocumentAccessLog::create([
+            'admin_user_id' => backpack_user()?->id,
+            'subject_type' => BprCreditApplication::class,
+            'subject_id' => $row->id,
+            'jenis' => substr((string) $jenis, 0, 20),
+            'ip' => request()->ip(),
+            'created_at' => now(),
+        ]);
+
+        return $service->disk()->response($path);
     }
 
     private function rupiah($value): string

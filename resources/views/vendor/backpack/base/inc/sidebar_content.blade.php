@@ -140,6 +140,9 @@
             <li class="nav-item"><a class="nav-link" href="{{ backpack_url('bpr-application') }}"><i
                         class="nav-icon las la-file-invoice-dollar"></i>
                     Pengajuan Dana Tunai</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('bpr-setting') }}"><i
+                        class="nav-icon las la-sliders-h"></i>
+                    Pengaturan Dana Tunai</a></li>
         </ul>
     </li>
 @endcan

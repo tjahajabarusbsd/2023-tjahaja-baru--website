@@ -56,6 +56,7 @@ class CulinaryReviewController extends Controller
             ],
             'receipt_total' => ['required', 'integer', 'min:1', 'max:100000000'],
             'receipt_merchant' => ['nullable', 'string', 'max:150'],
+            'receipt_number' => ['nullable', 'string', 'max:60'],
 
             'place_ratings' => ['nullable', 'array'],
             'place_ratings.design' => ['nullable', 'integer', 'between:1,5'],
@@ -84,6 +85,7 @@ class CulinaryReviewController extends Controller
             'receipt_date.after_or_equal' => "Tanggal struk maksimal {$maxAgeDays} hari terakhir.",
             'receipt_date.before_or_equal' => 'Tanggal struk tidak boleh melewati hari ini.',
             'receipt_total.required' => 'Total belanja di struk wajib diisi.',
+            'receipt_number.max' => 'Nomor struk maksimal 60 karakter.',
             'menus.required' => 'Minimal satu menu wajib diulas.',
             'menus.min' => 'Minimal satu menu wajib diulas.',
             'menus.max' => "Maksimal {$maxMenus} menu per struk.",

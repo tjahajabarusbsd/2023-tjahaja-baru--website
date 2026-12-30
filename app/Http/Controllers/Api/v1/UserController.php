@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\v1;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangePasswordRequest;
+use App\Http\Requests\DeleteAccountRequest;
 use App\Http\Requests\EditProfileRequest;
 use App\Http\Requests\RequestChangePhoneNumberRequest;
 use App\Http\Requests\VerifyChangePhoneNumberRequest;
@@ -14,6 +15,7 @@ use App\Http\Resources\AccountResource;
 use App\Http\Resources\ProfileResource;
 use App\Http\Resources\UserSummaryResource;
 use App\Models\UserPublic;
+use App\Services\Account\AccountDeletionService;
 use App\Services\Account\AccountProfileService;
 use App\Services\Account\PhoneChangeException;
 use App\Services\Account\PhoneChangeService;
@@ -170,6 +172,29 @@ class UserController extends Controller
     /**
      * User yang terautentikasi lewat guard user_public.
      */
+    /** DELETE /account — nonaktifkan akun tanpa menghapus data. */
+    public function deleteAccount(DeleteAccountRequest $request, AccountDeletionService $deletionService): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $data = $request->validated();
+
+        if (! Hash::check((string) $data['password'], (string) $user->password)) {
+            return ApiResponse::error('Password tidak sesuai.', 422);
+        }
+
+        try {
+            $deletionService->deactivate($user);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return ApiResponse::error($e->validator->errors()->first(), 422);
+        } catch (\Throwable $e) {
+            Log::error('Penonaktifan akun gagal', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+
+            return ApiResponse::error('Akun gagal dinonaktifkan. Silakan coba lagi nanti.', 500);
+        }
+
+        return ApiResponse::success('Akun berhasil dinonaktifkan.', ['status_akun' => 'nonaktif']);
+    }
+
     private function currentUser(Request $request): UserPublic
     {
         /** @var UserPublic $user */

@@ -52,7 +52,7 @@ const showMap = ref(false)
 
 const receiptFile = ref(null)
 const receiptPreview = ref('')
-const receipt = reactive({ date: isoDate(new Date()), total: '', merchant: '' })
+const receipt = reactive({ date: isoDate(new Date()), total: '', merchant: '', number: '' })
 
 const ratings = reactive({ design: 0, service: 0, price: 0 })
 const comment = ref('')
@@ -357,6 +357,7 @@ async function kirim() {
       || selectedPlace.value?.name
       || manual.name.trim()
     if (merchant) body.append('receipt_merchant', merchant)
+    if (receipt.number.trim()) body.append('receipt_number', receipt.number.trim())
 
     if (placeRatingsComplete.value) {
       body.append('place_ratings[design]', String(ratings.design))
@@ -402,6 +403,7 @@ function ulang() {
   receipt.date = today
   receipt.total = ''
   receipt.merchant = ''
+  receipt.number = ''
   ratings.design = 0
   ratings.service = 0
   ratings.price = 0
@@ -562,6 +564,11 @@ onBeforeUnmount(() => {
         <label class="review-field">
           <span>Nama tempat di struk (opsional)</span>
           <input v-model="receipt.merchant" type="text" maxlength="150" placeholder="Otomatis memakai nama tempat">
+        </label>
+
+        <label class="review-field">
+          <span>Nomor struk (opsional)</span>
+          <input v-model="receipt.number" type="text" maxlength="60" placeholder="Contoh: INV-00123 / 2431001">
         </label>
       </section>
 

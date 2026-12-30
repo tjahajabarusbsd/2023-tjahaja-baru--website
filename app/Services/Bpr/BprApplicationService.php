@@ -19,12 +19,13 @@ class BprApplicationService
 {
     /** Status tujuan yang sah dari tiap status saat ini. */
     public const TRANSITIONS = [
-        'submitted' => ['contacted', 'rejected'],
-        'contacted' => ['surveyed', 'rejected'],
-        'surveyed' => ['approved', 'rejected'],
-        'approved' => ['disbursed'],
+        'submitted' => ['contacted', 'rejected', 'cancelled'],
+        'contacted' => ['surveyed', 'rejected', 'cancelled'],
+        'surveyed' => ['approved', 'rejected', 'cancelled'],
+        'approved' => ['disbursed', 'cancelled'],
         'disbursed' => [],
         'rejected' => [],
+        'cancelled' => [],
     ];
 
     /**
@@ -81,7 +82,7 @@ class BprApplicationService
                 'status_updated_at' => now(),
             ];
 
-            if ($status === 'rejected') {
+            if (in_array($status, ['rejected', 'cancelled'], true)) {
                 // Pertahankan langkah terakhir yang sudah dilalui.
                 $payload['progress_step'] = max(1, (int) $application->progress_step);
             } else {
@@ -101,6 +102,34 @@ class BprApplicationService
             $application->forceFill($payload)->save();
 
             return $application->refresh();
+        });
+
+        $this->notify($application);
+
+        return $application;
+    }
+
+    /** Pembatalan pengajuan oleh pengguna; hanya boleh saat masih aktif. */
+    public function cancelByUser(BprCreditApplication $application, ?string $reason = null): BprCreditApplication
+    {
+        $application = DB::transaction(function () use ($application, $reason) {
+            $locked = BprCreditApplication::whereKey($application->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($locked->status, BprCreditApplication::CANCELLABLE_STATUSES, true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Pengajuan ini tidak dapat dibatalkan.',
+                ]);
+            }
+
+            $locked->forceFill([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancel_reason' => $reason,
+                'status_updated_at' => now(),
+                'progress_step' => max(1, (int) $locked->progress_step),
+            ])->save();
+
+            return $locked->refresh();
         });
 
         $this->notify($application);
@@ -166,6 +195,10 @@ class BprApplicationService
             'rejected' => [
                 'Pengajuan Dana Tunai Ditolak',
                 "Pengajuan {$no} tidak dapat disetujui.",
+            ],
+            'cancelled' => [
+                'Pengajuan Dana Tunai Dibatalkan',
+                "Pengajuan {$no} telah dibatalkan.",
             ],
             default => [
                 'Status Pengajuan Dana Tunai',

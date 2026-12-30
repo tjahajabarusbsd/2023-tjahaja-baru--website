@@ -76,6 +76,12 @@ class CulinaryReviewCrudController extends CrudController
             'label' => 'Total struk',
             'function' => fn ($entry) => 'Rp ' . number_format((int) $entry->receipt_total, 0, ',', '.'),
         ]);
+        CRUD::addColumn([
+            'name' => 'receipt_number',
+            'type' => 'text',
+            'label' => 'No. struk',
+            'visibleInTable' => false,
+        ]);
         CRUD::column('points_awarded')->type('number')->label('Point');
         CRUD::column('created_at')->type('datetime')->label('Dikirim');
         CRUD::addColumn([

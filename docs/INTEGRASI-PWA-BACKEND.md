@@ -106,6 +106,7 @@ Catatan: halaman detail notifikasi (`GET /notifications/{id}`) belum dibuat di P
 | `/user` | GET | `user_public` | fallback `AccountView` | Dipakai jika endpoint profil gagal. |
 | `/account/profile/edit` | POST | `user_public` | `ProfileView` | Multipart `full_name`, `gender`, `birth_date` (`dd/mm/yyyy`, minimal 18 tahun — ditolak 422 "Anda harus berusia minimal 18 tahun."), `photo_filename` opsional. |
 | `/account/profile/ganti-password` | POST | `user_public` | `ChangePasswordView` | `old_password`, `new_password`, `new_password_confirmation`. |
+| `/account` | DELETE | `user_public` (throttle 5/jam) | `SettingsView` | Body `password` + `confirm` (`HAPUS`). Nonaktifkan akun (`status_akun=nonaktif`) **tanpa menghapus data**; 422 bila ada transaksi aktif (booking, pesanan toko/motor, pengajuan BPR, iklan mokas pending); password salah 422 "Password tidak sesuai."; sukses mencabut token login & token push. |
 | `/account/request-ganti-nomor-hp` | POST | `user_public` | `ChangePhoneView` | `new_phone_number`; mengirim OTP ke nomor baru. |
 | `/account/verify-ganti-nomor-hp` | POST | `user_public` | `PhoneOtpView` | `phone_number`, `otp` 6 digit. Maks. 5 salah per OTP (OTP hangus), limiter `otp-verify` per nomor HP. |
 | `/account/resend-otp-change-number` | POST | `user_public` | `PhoneOtpView` | `new_phone_number`; kirim ulang OTP. |
@@ -277,8 +278,9 @@ Scan konsumen dan scan kasir memakai `VoucherRedemptionService` yang sama. Log `
 
 | Endpoint | Metode | Auth | Dipakai di | Keterangan |
 |---|---|---|---|---|
-| `/bpr/applications` | POST | `user_public` | `DanaTunaiView` | **Gerbang:** akun harus `identity_status = verified` (403 "Verifikasi identitas dulu untuk mengajukan Kredit Dana Tunai."). `amount` (Rp 1–25 juta), `tenor` (3–36 bulan), `collateral_type` (`motor`/`mobil`), `agree`. Nomor pengajuan `KDT{ym}{0001}`. |
-| `/bpr/applications/mine` | GET | `user_public` | `DanaTunaiView` | Riwayat pengajuan milik user beserta status dan angsuran, plus `status_label`, `progress_step`, `steps[]` (`key`, `label`, `done`, `active` untuk bar step), `is_rejected`, `notes` (catatan petugas), `status_updated_at`. |
+| `/bpr/applications` | POST | `user_public` | `DanaTunaiView` | **Gerbang:** akun harus `identity_status = verified` (403 "Verifikasi identitas dulu untuk mengajukan Kredit Dana Tunai."). Multipart: `amount` (Rp 1–25 juta), `tenor` (3–36 bulan), `collateral_type` (`motor`/`mobil`), `agree=1`, dan **5 dokumen wajib** `dokumen[bpkb]`, `dokumen[stnk]`, `dokumen[nota_pajak]`, `dokumen[ktp]`, `dokumen[kk]` (gambar JPG/JPEG/PNG maks. 5 MB, disimpan disk privat `identity`). Ditolak 422 bila masih ada pengajuan aktif ("Masih ada pengajuan Dana Tunai yang sedang diproses (...). Batalkan...") atau batas bulanan tercapai ("Batas 3 pengajuan Dana Tunai per bulan sudah tercapai.", angka dari Backpack **Pengaturan Dana Tunai**). Nomor `KDT{ym}{0001}`. |
+| `/bpr/applications/mine` | GET | `user_public` | `DanaTunaiView` | Riwayat pengajuan milik user beserta status dan angsuran, plus `status_label`, `progress_step`, `steps[]`, `is_rejected`, `notes`, `status_updated_at`, `cancelled_at`, `cancel_reason`, `can_cancel`. Status `cancelled` = Dibatalkan. |
+| `/bpr/applications/{id}/cancel` | POST | `user_public` | `DanaTunaiView` | Batalkan pengajuan milik user yang masih aktif (`submitted/contacted/surveyed/approved`); body opsional `alasan`. 422 bila tidak bisa dibatalkan; sukses status `cancelled`, `cancelled_at` terisi, pengguna bisa membuat pengajuan baru. |
 
 Migrasi baru: `2026_12_08_100000_create_bpr_credit_applications_table` dan `2026_12_26_110000_add_progress_to_bpr_credit_applications_table` (`progress_step`, `status_updated_at`). Jalankan `php artisan migrate --force` di server live sebelum tombol ajukan dipakai.
 
@@ -412,7 +414,7 @@ Modul ulasan berstruk. Semua endpoint baca publik; tulis butuh token konsumen da
 | `/culinary/menus` | GET | publik | `CulinaryView` (segmen Menu) | Peringkat menu; parameter sama dengan daftar tempat. |
 | `/culinary/types` | GET | publik | `CulinaryView` | Jenis tempat + jumlah tempat per jenis (chip filter). |
 | `/culinary/map-resolve` | GET | publik (throttle 20/menit) | `PlaceLocationPicker` | Parameter `url` = link "Bagikan" Google Maps atau `lat, lng`. Mengembalikan `lat`, `lng`, `name` (bila ada), `maps_url`. Klien melakukan satu retry diam-diam sebelum menampilkan error. |
-| `/culinary/reviews` | POST | `user_public` | `CulinaryReviewView` | Multipart: `place_id` **atau** `place_name`+`place_type` (+ `place_address`, `place_lat`, `place_lng`), `receipt` (jpg/png/webp ≤ 5 MB, wajib), `receipt_date` (maks 7 hari lalu), `receipt_total`, `receipt_merchant`, `place_ratings.{design,service,price}`, `menus[]` (maks 5, tiap menu bintang wajib, foto opsional), `comment`. Masuk sebagai `pending`; Point cair setelah disetujui. |
+| `/culinary/reviews` | POST | `user_public` | `CulinaryReviewView` | Multipart: `place_id` **atau** `place_name`+`place_type` (+ `place_address`, `place_lat`, `place_lng`), `receipt` (jpg/png/webp ≤ 5 MB, wajib), `receipt_date` (maks 7 hari lalu), `receipt_total`, `receipt_merchant`, `receipt_number` (opsional, dinormalisasi huruf besar/alnum), `place_ratings.{design,service,price}`, `menus[]` (maks 5, tiap menu bintang wajib, foto opsional), `comment`. Ditolak 409 "Struk sudah pernah digunakan." bila hash file sama, phash (dHash) mirip ≤5 bit, atau nomor struk sama di merchant sama. Masuk sebagai `pending`; Point cair setelah disetujui. |
 | `/culinary/reviews/mine` | GET | `user_public` | `MyCulinaryReviewsView` | Ulasan milik pengguna + status + alasan tolak; `per_page` default 10 (maks 20). |
 
 Admin: `admin/culinary-place`, `admin/culinary-menu`, `admin/culinary-review` (grup `can_manage_menu_mobile`), foto struk privat di `storage/app/culinary-receipts` lewat route bertanda tangan `admin/culinary-review/{id}/receipt`. Feature gate: `feature:theta_kuliner`.
@@ -519,6 +521,13 @@ Aturan mengikuti `docs/PRD-THETA.md` §12: kode unik per pengguna (format `TH` +
 - **R1**: `QrScanLogController.php` (rename dari `QrScanlogController.php`); route `/qr-scan-logs/{id}` tetap.
 - **Deploy Tahap 3A**: `git pull` → `php artisan migrate --force` (dua migrasi: `2026_12_30_160000_create_document_sequences_table`, `2026_12_30_170000_add_max_per_user_to_rewards_table`) → `php artisan route:clear` → `php artisan optimize:clear` → upload `theta-pwa-build.zip` ke `public_html/app`. Opsional: isi `SANCTUM_EXPIRATION_MINUTES` di `.env` production (default 43200 = 30 hari; jangan diisi kosong). Tidak ada env wajib baru.
 
+### 2.25 Hardening Tahap 3B (struk kuliner, Dana Tunai, nonaktifkan akun)
+
+- **S3 Struk kuliner**: migrasi `culinary_reviews.receipt_number` (string 60 nullable, index) + `receipt_phash` (string 16 nullable); `CulinaryReviewService` menghitung dHash 64-bit dari foto struk via GD (`perceptualHash`), normalisasi nomor struk (uppercase alnum), dan menolak 409 bila hash file sama / Hamming phash ≤ 5 / nomor struk + merchant sama; `possibleDuplicates()` memberi peringatan "Kemungkinan duplikat" di partial admin `culinary_review_detail.blade.php` (nomor struk & sidik visual ditampilkan). PWA `CulinaryReviewView.vue` menambah input **Nomor struk (opsional)**. OCR tetap manual.
+- **S4 Dana Tunai**: request `StoreBprCreditApplicationRequest` mewajibkan `dokumen[bpkb|stnk|nota_pajak|ktp|kk]` (image JPG/JPEG/PNG ≤ 5 MB); `BprCreditApplicationController@store` dalam transaksi mengunci user, menolak bila ada pengajuan aktif (`BprCreditApplication::ACTIVE_STATUSES`) atau jumlah pengajuan bulan ini ≥ `BprSetting::maxMonthlyApplications()` (default 3, diubah admin di **Dana Tunai → Pengaturan Dana Tunai**, `admin/bpr-setting`), menyimpan 5 file ke disk privat `identity` folder `bpr/{user_id}/{application_no}` dan metadata di `documents` JSON; file dibersihkan bila transaksi gagal. `POST /bpr/applications/{id}/cancel` (`BprApplicationService::cancelByUser`) → status `cancelled`, `cancelled_at`, `cancel_reason`, langkah progres dipertahankan; `mine` mengembalikan `can_cancel`/`cancelled_at`/`cancel_reason`. Admin `BprApplicationCrudController@document` menyajikan file privat lewat `admin/bpr-application/{id}/dokumen/{jenis}` (grup `can_manage_menu_bpr`) dan mencatat `identity_document_access_logs`; partial `admin/bpr_application_documents.blade.php` dipakai di Update & Show. PWA `DanaTunaiView.vue`: 5 slot unggah dokumen (kompres via `lib/image.js`), tombol kirim nonaktif sampai semua dokumen + centang, pemberitahuan pengajuan aktif di tab simulasi, tombol **Batalkan pengajuan** + modal konfirmasi di tab status.
+- **S6 Nonaktifkan akun**: `DeleteAccountRequest` (`password` + `confirm=HAPUS`), `UserController@deleteAccount`, `AccountDeletionService` (`activeTransactions`, `deactivate`); `DELETE /account` menolak 422 dengan daftar transaksi aktif (booking aktif, pesanan toko/motor, BPR aktif, iklan mokas pending), lalu set `status_akun=nonaktif`, cabut token Sanctum + token FCM, **tidak menghapus data** (profil, dokumen, riwayat tetap ada). Login akun nonaktif → 403 "Akun Anda sudah dinonaktifkan."; registrasi ulang nomor sama → 403 "Akun dengan nomor ini sudah dinonaktifkan.". PWA `SettingsView.vue` menambah menu **Nonaktifkan akun** + modal password/konfirmasi `HAPUS`; sukses → clear sesi, redirect login `?deleted=1` (pesan "Akun berhasil dinonaktifkan.").
+- **Deploy Tahap 3B**: `git pull` → `php artisan migrate --force` (3 migrasi: `2026_12_30_180000_add_receipt_number_and_phash_to_culinary_reviews_table`, `2026_12_30_190000_create_bpr_settings_table`, `2026_12_30_200000_add_cancellation_fields_to_bpr_credit_applications_table`) → `php artisan route:clear` → `php artisan optimize:clear` → upload `theta-pwa-build.zip` (build `assets/index-aXzm235c.js`) ke `public_html/app`. Tidak ada env baru.
+
 ## 3. Pemetaan UI ke API
 
 | UI PWA | API utama |
@@ -537,7 +546,7 @@ Aturan mengikuti `docs/PRD-THETA.md` §12: kode unik per pengguna (format `TH` +
 | Detail Motor | `/products/{id}` |
 | Form Pemesanan Motor | `/products/order` |
 | Simulasi Kredit | `/credit-simulation/tenors`, `/credit-simulation/variants/{id}`, `/credit-simulation/calculate` |
-| Dana Tunai / BPR | `/bpr/applications`, `/bpr/applications/mine` (kelola status: admin menu **Dana Tunai → Pengajuan Dana Tunai**, `admin/bpr-application`) |
+| Dana Tunai / BPR | `/bpr/applications`, `/bpr/applications/mine`, `/bpr/applications/{id}/cancel` (admin: **Dana Tunai → Pengajuan Dana Tunai**, `admin/bpr-application`; batas bulanan: **Dana Tunai → Pengaturan Dana Tunai**, `admin/bpr-setting`) |
 | Aksesoris | `/accessories`, `/accessories/motor-context` |
 | Detail Aksesoris | `/accessories/{id}` |
 | Pesan Aksesoris | `/accessories/{id}/order` |
@@ -553,7 +562,7 @@ Aturan mengikuti `docs/PRD-THETA.md` §12: kode unik per pengguna (format `TH` +
 | Detail Servis | `/services/{nomorRangka}/{svsId}` |
 | Booking Servis | `/booking-servis`, `/dealers?feature=service` |
 | Status Booking | `/booking-servis/status`, `/booking-servis/batal` |
-| Akun | `/account/profile` |
+| Akun | `/account/profile`, `DELETE /account` (nonaktifkan) |
 | Profil Saya | `/account/profile`, `/account/profile/edit` |
 | Pengaturan / Ganti Password | `/account/profile/ganti-password` |
 | Pengaturan / Ganti Nomor HP | `/account/request-ganti-nomor-hp`, `/account/verify-ganti-nomor-hp`, `/account/resend-otp-change-number` |

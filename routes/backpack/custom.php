@@ -92,6 +92,9 @@ Route::group([
         'middleware' => ['can:can_manage_menu_bpr'],
     ], function () {
         Route::crud('bpr-application', 'BprApplicationCrudController');
+        Route::get('bpr-application/{application}/dokumen/{jenis}', 'BprApplicationCrudController@document')
+            ->whereNumber('application');
+        Route::crud('bpr-setting', 'BprSettingCrudController');
     });
 
     // Dashboard merchant: log scan voucher (voucher_scan_logs), discoped di controller.

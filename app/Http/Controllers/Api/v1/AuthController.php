@@ -34,6 +34,10 @@ class AuthController extends Controller
             return ApiResponse::error('Nomor sudah terdaftar.', 409);
         }
 
+        if ($existingUser && $existingUser->status_akun === 'nonaktif') {
+            return ApiResponse::error('Akun dengan nomor ini sudah dinonaktifkan.', 403);
+        }
+
         $remaining = $this->authService->getOtpCooldownSeconds($existingUser);
         if ($remaining !== null) {
             return ApiResponse::error(
@@ -120,6 +124,10 @@ class AuthController extends Controller
 
         if (!$user) {
             return ApiResponse::error('Nomor Handphone belum terdaftar', 404);
+        }
+
+        if ($user->status_akun === 'nonaktif') {
+            return ApiResponse::error('Akun Anda sudah dinonaktifkan.', 403);
         }
 
         if ($user->status_akun !== 'aktif') {

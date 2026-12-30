@@ -35,6 +35,8 @@ class CulinaryReview extends Model
         'receipt_date',
         'receipt_total',
         'receipt_merchant_name',
+        'receipt_number',
+        'receipt_phash',
         'place_ratings',
         'comment',
         'status',

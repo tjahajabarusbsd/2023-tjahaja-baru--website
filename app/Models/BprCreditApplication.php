@@ -23,6 +23,8 @@ class BprCreditApplication extends Model
         'status',
         'progress_step',
         'status_updated_at',
+        'cancelled_at',
+        'cancel_reason',
         'submitted_at',
         'handled_by',
         'notes',
@@ -36,6 +38,7 @@ class BprCreditApplication extends Model
         'progress_step' => 'integer',
         'submitted_at' => 'datetime',
         'status_updated_at' => 'datetime',
+        'cancelled_at' => 'datetime',
     ];
 
     /** Semua status yang dikenal beserta label Indonesianya. */
@@ -46,7 +49,14 @@ class BprCreditApplication extends Model
         'approved' => 'Disetujui',
         'disbursed' => 'Dicairkan',
         'rejected' => 'Ditolak',
+        'cancelled' => 'Dibatalkan',
     ];
+
+    /** Status yang masih berjalan (mengunci pengajuan baru). */
+    public const ACTIVE_STATUSES = ['submitted', 'contacted', 'surveyed', 'approved'];
+
+    /** Status yang boleh dibatalkan oleh pengguna. */
+    public const CANCELLABLE_STATUSES = ['submitted', 'contacted', 'surveyed', 'approved'];
 
     /** Urutan langkah pada bar step di PWA (tanpa status terminal ditolak). */
     public const STEPS = [
@@ -81,7 +91,7 @@ class BprCreditApplication extends Model
     public function stepsProgress(): array
     {
         $step = max(1, min(count(self::STEPS), (int) $this->progress_step));
-        $isRejected = $this->status === 'rejected';
+        $isRejected = in_array($this->status, ['rejected', 'cancelled'], true);
         $index = 0;
         $steps = [];
 

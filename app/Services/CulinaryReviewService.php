@@ -54,9 +54,19 @@ class CulinaryReviewService
 
         $receiptDate = (string) $data['receipt_date'];
         $receiptTotal = (int) $data['receipt_total'];
+        $receiptNumber = $this->normalizeReceiptNumber($data['receipt_number'] ?? null);
+        $receiptPhash = $this->perceptualHash($receipt);
         $hash = $this->receiptHash($receipt, $merchant, $receiptDate, $receiptTotal);
 
         if (CulinaryReview::where('receipt_hash', $hash)->exists()) {
+            throw new \RuntimeException('Struk sudah pernah digunakan.', 409);
+        }
+
+        if ($receiptPhash !== null && $this->hasSimilarPhash($receiptPhash)) {
+            throw new \RuntimeException('Struk sudah pernah digunakan.', 409);
+        }
+
+        if ($receiptNumber !== null && $this->hasDuplicateReceiptNumber($receiptNumber, $merchant)) {
             throw new \RuntimeException('Struk sudah pernah digunakan.', 409);
         }
 
@@ -80,6 +90,8 @@ class CulinaryReviewService
                 $merchant,
                 $receiptDate,
                 $receiptTotal,
+                $receiptNumber,
+                $receiptPhash,
                 $hash,
                 $receiptPath,
                 &$storedPhotos
@@ -110,6 +122,8 @@ class CulinaryReviewService
                     'receipt_date' => $receiptDate,
                     'receipt_total' => $receiptTotal,
                     'receipt_merchant_name' => $merchant,
+                    'receipt_number' => $receiptNumber,
+                    'receipt_phash' => $receiptPhash,
                     'place_ratings' => $placeRatings,
                     'comment' => $data['comment'] ?? null,
                     'status' => 'pending',
@@ -284,15 +298,152 @@ class CulinaryReviewService
     /** Gabungan isi file + data struk agar struk yang sama tidak bisa dipakai dua kali. */
     private function receiptHash(UploadedFile $receipt, string $merchant, string $date, int $total): string
     {
-        $merchantKey = mb_strtolower(trim($merchant));
-        $merchantKey = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $merchantKey) ?? $merchantKey;
-        $merchantKey = preg_replace('/\s+/u', ' ', $merchantKey) ?? $merchantKey;
-
         return hash('sha256', implode('|', [
             hash_file('sha256', $receipt->getRealPath()),
-            trim($merchantKey),
+            $this->merchantKey($merchant),
             $date,
             (string) $total,
         ]));
+    }
+
+    private function merchantKey(?string $merchant): string
+    {
+        $key = mb_strtolower(trim((string) $merchant));
+        $key = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $key) ?? $key;
+        $key = preg_replace('/\s+/u', ' ', $key) ?? $key;
+
+        return trim($key);
+    }
+
+    public function normalizeReceiptNumber(?string $number): ?string
+    {
+        $normalized = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $number));
+
+        return $normalized === '' ? null : substr($normalized, 0, 60);
+    }
+
+    /** dHash 64-bit (9x8 grayscale) menjadi 16 karakter hex. */
+    public function perceptualHash(UploadedFile $receipt): ?string
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        try {
+            $bytes = file_get_contents($receipt->getRealPath());
+            $src = $bytes !== false ? @imagecreatefromstring($bytes) : false;
+
+            if (! $src) {
+                return null;
+            }
+
+            $width = 9;
+            $height = 8;
+            $dst = imagecreatetruecolor($width, $height);
+            imagecopyresampled($dst, $src, 0, 0, 0, 0, $width, $height, imagesx($src), imagesy($src));
+
+            $hex = '';
+            for ($y = 0; $y < 8; $y++) {
+                $bits = '';
+                for ($x = 0; $x < 8; $x++) {
+                    $bits .= $this->grayAt($dst, $x, $y) > $this->grayAt($dst, $x + 1, $y) ? '1' : '0';
+                }
+                $hex .= str_pad(dechex((int) bindec($bits)), 2, '0', STR_PAD_LEFT);
+            }
+
+            imagedestroy($src);
+            imagedestroy($dst);
+
+            return strtolower($hex);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    private function grayAt($image, int $x, int $y): int
+    {
+        $rgb = imagecolorat($image, $x, $y);
+        $r = ($rgb >> 16) & 0xFF;
+        $g = ($rgb >> 8) & 0xFF;
+        $b = $rgb & 0xFF;
+
+        return (int) round(0.299 * $r + 0.587 * $g + 0.114 * $b);
+    }
+
+    public function hammingPhash(string $a, string $b): int
+    {
+        $len = min(strlen($a), strlen($b));
+        $lookup = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
+        $distance = 0;
+
+        for ($i = 0; $i < $len; $i++) {
+            $xa = @hexdec($a[$i]);
+            $xb = @hexdec($b[$i]);
+            if ($xa === false || $xb === false) {
+                return 64;
+            }
+            $distance += $lookup[((int) $xa) ^ ((int) $xb)] ?? 4;
+        }
+
+        return $distance;
+    }
+
+    private function hasSimilarPhash(string $phash): bool
+    {
+        $rows = CulinaryReview::whereNotNull('receipt_phash')->pluck('receipt_phash');
+
+        foreach ($rows as $existing) {
+            if ($this->hammingPhash($phash, (string) $existing) <= 5) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function hasDuplicateReceiptNumber(string $receiptNumber, string $merchant): bool
+    {
+        $merchantKey = $this->merchantKey($merchant);
+        $rows = CulinaryReview::where('receipt_number', $receiptNumber)->get(['receipt_merchant_name']);
+
+        foreach ($rows as $row) {
+            if ($this->merchantKey($row->receipt_merchant_name) === $merchantKey) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Kandidat duplikat untuk ditampilkan sebagai peringatan di layar admin.
+     * Keputusan akhir tetap manual tanpa OCR.
+     */
+    public function possibleDuplicates(CulinaryReview $review)
+    {
+        $merchantKey = $this->merchantKey($review->receipt_merchant_name);
+        $date = $review->receipt_date?->toDateString();
+        $rows = CulinaryReview::where('id', '!=', $review->id)
+            ->latest('id')
+            ->limit(300)
+            ->get(['id', 'status', 'receipt_number', 'receipt_phash', 'receipt_merchant_name', 'receipt_date', 'receipt_total']);
+
+        return $rows->filter(function ($row) use ($review, $merchantKey, $date) {
+            if ($review->receipt_number && $row->receipt_number
+                && $row->receipt_number === $review->receipt_number
+                && $this->merchantKey($row->receipt_merchant_name) === $merchantKey) {
+                return true;
+            }
+
+            if ($review->receipt_phash && $row->receipt_phash
+                && $this->hammingPhash((string) $review->receipt_phash, (string) $row->receipt_phash) <= 5) {
+                return true;
+            }
+
+            return $date && $row->receipt_date
+                && $row->receipt_date->toDateString() === $date
+                && (int) $row->receipt_total === (int) $review->receipt_total
+                && $this->merchantKey($row->receipt_merchant_name) === $merchantKey;
+        })->values();
     }
 }

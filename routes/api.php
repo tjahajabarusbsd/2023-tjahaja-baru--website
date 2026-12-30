@@ -141,6 +141,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/user', [UserController::class, 'getUser']);
         Route::get('/account/profile', [UserController::class, 'getAccount']);
         Route::post('/account/profile/edit', [UserController::class, 'editProfile']);
+        Route::delete('/account', [UserController::class, 'deleteAccount'])->middleware('throttle:5,60,account-delete');
         Route::post('/account/profile/ganti-password', [UserController::class, 'changePassword'])->middleware('throttle:10,1,ganti-password');
         Route::post('/account/request-ganti-nomor-hp', [UserController::class, 'requestChangeNomorHp'])->middleware('throttle:otp-send');
         Route::post('/account/verify-ganti-nomor-hp', [UserController::class, 'verifyChangeNomorHp'])->middleware('throttle:otp-verify');
@@ -163,6 +164,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/products/order', [ProductController::class, 'order']);
         Route::post('/bpr/applications', [BprCreditApplicationController::class, 'store']);
         Route::get('/bpr/applications/mine', [BprCreditApplicationController::class, 'mine']);
+        Route::post('/bpr/applications/{id}/cancel', [BprCreditApplicationController::class, 'cancel'])->whereNumber('id');
         Route::get('/order-motor', [OrderMotorController::class, 'index']);
         Route::get('/order-motor/{orderId}', [OrderMotorController::class, 'show']);
         Route::post('/order-motor/{orderId}/cancel', [OrderMotorController::class, 'cancel']);
