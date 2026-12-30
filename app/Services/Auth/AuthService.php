@@ -62,15 +62,22 @@ class AuthService
         $user->tokens()->delete();
     }
 
-    public function updateFcmToken(?UserPublic $user, string $fcmToken): void
+    public function updateFcmToken(?UserPublic $user, string $fcmToken, ?string $platform = null, ?string $userAgent = null): void
     {
         if (!$user) {
             throw new ModelNotFoundException('Authenticated user not found.');
         }
 
-        $user->forceFill([
-            'fcm_token' => $fcmToken,
-        ])->save();
+        \App\Models\UserFcmToken::register($user, $fcmToken, $platform, $userAgent);
+    }
+
+    public function removeFcmToken(?UserPublic $user, string $fcmToken): void
+    {
+        if (!$user) {
+            throw new ModelNotFoundException('Authenticated user not found.');
+        }
+
+        \App\Models\UserFcmToken::removeForUser($user, $fcmToken);
     }
 
     public function buildUserPayload(UserPublic $user, bool $includeTimestamps = false, array $extra = []): array

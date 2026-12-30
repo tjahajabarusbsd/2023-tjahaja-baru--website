@@ -133,6 +133,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:user_public')->group(function () {
         Route::post('/update-fcm-token', [AuthController::class, 'updateFcmToken']);
+        Route::post('/remove-fcm-token', [AuthController::class, 'removeFcmToken']);
 
         // Profile & Account Management
         Route::get('/user', [UserController::class, 'getUser']);

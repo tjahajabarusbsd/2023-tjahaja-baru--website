@@ -571,12 +571,8 @@ class LoyaltyLevelService
      */
     private function sendFcm(UserPublic $user, string $title, string $body, array $data): void
     {
-        if (! filled($user->fcm_token)) {
-            return;
-        }
-
         try {
-            $this->fcm->send($user->fcm_token, $title, $body, $data);
+            $this->fcm->sendToUser($user, $title, $body, $data);
         } catch (\Throwable $e) {
             Log::warning('Gagal mengirim FCM level loyalitas', [
                 'user_id' => $user->id,

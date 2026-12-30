@@ -35,7 +35,13 @@ class SendServiceReminders extends Command
             $userId !== null ? (int) $userId : null
         );
 
-        if (empty($sent)) {
+        $sentDayBefore = $reminderService->sendDayBeforeReminders(
+            $userId !== null ? (int) $userId : null
+        );
+
+        $total = count($sent) + count($sentDayBefore);
+
+        if ($total === 0) {
             $this->info('Tidak ada pengingat servis yang jatuh tempo.');
 
             return 0;
@@ -50,7 +56,15 @@ class SendServiceReminders extends Command
             ));
         }
 
-        $this->info('Total pengingat terkirim: ' . count($sent));
+        foreach ($sentDayBefore as $item) {
+            $this->info(sprintf(
+                '✅ Pengingat H-1 terkirim | booking #%s | user %s',
+                $item['booking_code'],
+                $item['user_public_id']
+            ));
+        }
+
+        $this->info('Total pengingat terkirim: ' . $total);
 
         return 0;
     }

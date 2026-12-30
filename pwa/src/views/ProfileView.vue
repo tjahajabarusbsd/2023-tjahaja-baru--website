@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Camera, CheckCircle2, Phone, Save, UserRound, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
+import PushNotificationToggle from '../components/PushNotificationToggle.vue'
 import { api } from '../lib/api'
 import { session, setSession } from '../lib/session'
 
@@ -167,6 +168,8 @@ onBeforeUnmount(() => {
     <p v-else-if="error && !profile" class="alert">{{ error }}</p>
 
     <form v-else class="profile-edit" novalidate @submit.prevent="save">
+      <PushNotificationToggle />
+
       <div class="profile-edit-avatar-wrap">
         <button class="profile-edit-avatar" type="button" aria-label="Pilih foto profil" @click="pickPhoto">
           <img v-if="avatarUrl" :src="avatarUrl" alt="Foto profil" @error="photoBroken = true" />

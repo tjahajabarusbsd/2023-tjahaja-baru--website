@@ -1,5 +1,6 @@
 import { api } from './api'
 import { setSession, clearSession, session } from './session'
+import { removePushToken } from './push'
 
 export async function loginConsumer(phone, password) {
   const response = await api('/auth/login', {
@@ -26,6 +27,13 @@ export async function loginCashier(phone, password) {
 }
 
 export async function logout() {
+  try {
+    // Lepas token Web Push perangkat ini selagi token login masih berlaku.
+    await removePushToken()
+  } catch {
+    // abaikan
+  }
+
   try {
     if (session.role === 'cashier') {
       await api('/auth/merchant-logout', { method: 'POST' })

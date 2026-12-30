@@ -198,8 +198,8 @@ class NomorRangkaCrudController extends CrudController
             $entry->nama_model = $data[0]['prod_nm'] ?? null;
             $entry->save();
 
-            app(FcmService::class)->send(
-                $entry->user->fcm_token,
+            app(FcmService::class)->sendToUser(
+                $entry->user,
                 'Verifikasi Nomor Rangka Berhasil',
                 'Nomor rangka Anda telah berhasil diverifikasi.'
             );
@@ -216,8 +216,8 @@ class NomorRangkaCrudController extends CrudController
         }
 
         if ($oldStatus === 'pending' && $newStatus === 'rejected') {
-            app(FcmService::class)->send(
-                $entry->user->fcm_token,
+            app(FcmService::class)->sendToUser(
+                $entry->user,
                 'Verifikasi Nomor Rangka Ditolak',
                 'Nomor rangka Anda gagal diverifikasi. Silakan periksa kembali dokumen yang diunggah.'
             );

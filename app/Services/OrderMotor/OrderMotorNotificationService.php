@@ -42,8 +42,7 @@ class OrderMotorNotificationService
     $this->notificationService->sendFCM(
       user: $user,
       title: $title,
-      body: $message,
-      sender: fn($token, $t, $b) => $this->fcm->send($token, $t, $b)
+      body: $message
     );
   }
 

@@ -281,19 +281,17 @@ class PointExpiryService
             return null;
         }
 
-        if (filled($user->fcm_token)) {
-            $this->fcm->send(
-                $user->fcm_token,
-                $title,
-                $description,
-                [
-                    'type' => 'point_expiry',
-                    'stage' => (string) $group['stage'],
-                    'expiry_date' => $group['expiry_date'],
-                    'points' => (string) $group['points'],
-                ]
-            );
-        }
+        $this->fcm->sendToUser(
+            $user,
+            $title,
+            $description,
+            [
+                'type' => 'point_expiry',
+                'stage' => (string) $group['stage'],
+                'expiry_date' => $group['expiry_date'],
+                'points' => (string) $group['points'],
+            ]
+        );
 
         return [
             'user_public_id' => $user->id,

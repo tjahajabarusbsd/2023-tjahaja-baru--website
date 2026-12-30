@@ -215,11 +215,17 @@ class AuthController extends Controller
     public function updateFcmToken(Request $request)
     {
         $validated = $request->validate([
-            'fcm_token' => 'required|string',
+            'fcm_token' => 'required|string|max:4096',
+            'platform' => 'nullable|in:android,web,ios',
         ]);
 
         try {
-            $this->authService->updateFcmToken($request->user(), $validated['fcm_token']);
+            $this->authService->updateFcmToken(
+                $request->user(),
+                $validated['fcm_token'],
+                $validated['platform'] ?? null,
+                $request->userAgent()
+            );
         } catch (Throwable $e) {
             Log::error('Gagal update FCM token: ' . $e->getMessage());
 
@@ -231,5 +237,26 @@ class AuthController extends Controller
         }
 
         return ApiResponse::success('FCM token berhasil diperbarui');
+    }
+
+    public function removeFcmToken(Request $request)
+    {
+        $validated = $request->validate([
+            'fcm_token' => 'required|string|max:4096',
+        ]);
+
+        try {
+            $this->authService->removeFcmToken($request->user(), $validated['fcm_token']);
+        } catch (Throwable $e) {
+            Log::error('Gagal hapus FCM token: ' . $e->getMessage());
+
+            if ($e instanceof ModelNotFoundException) {
+                return ApiResponse::error('User tidak ditemukan', 404);
+            }
+
+            return ApiResponse::error('Terjadi kesalahan server', 500);
+        }
+
+        return ApiResponse::success('FCM token berhasil dihapus');
     }
 }

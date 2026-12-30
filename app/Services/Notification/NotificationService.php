@@ -21,14 +21,14 @@ class NotificationService
     ]);
   }
 
-  public function sendFCM($user, string $title, string $body, callable $sender)
+  public function sendFCM($user, string $title, string $body, ?callable $sender = null)
   {
-    if (!$user || !$user->fcm_token)
+    if (!$user)
       return;
 
-    DB::afterCommit(function () use ($user, $title, $body, $sender) {
+    DB::afterCommit(function () use ($user, $title, $body) {
       try {
-        $sender($user->fcm_token, $title, $body);
+        app(FcmService::class)->sendToUser($user, $title, $body);
       } catch (\Throwable $e) {
         Log::error("FCM error: " . $e->getMessage());
       }

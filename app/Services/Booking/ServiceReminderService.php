@@ -28,6 +28,9 @@ class ServiceReminderService
     /** Tahap pengingat dalam menit sebelum jam booking. */
     public const STAGES = [60, 30, 15];
 
+    /** Tahap pengingat H-1 (sehari sebelum jadwal servis). */
+    public const STAGE_DAY_BEFORE = 'H-1';
+
     /**
      * Toleransi keterlambatan scheduler (menit).
      *
@@ -101,6 +104,91 @@ class ServiceReminderService
     }
 
     /**
+     * Kirim pengingat H-1 untuk booking confirmed yang jadwalnya besok.
+     * Dijalankan mulai pukul 08:00 waktu aplikasi; dedupe lewat reminder_stage 'H-1'.
+     * Mengirim notifikasi in-app + FCM (semua perangkat) + WA transaksional.
+     */
+    public function sendDayBeforeReminders(?int $userId = null): array
+    {
+        $now = Carbon::now();
+
+        if ($now->lt($now->copy()->startOfDay()->setTime(8, 0))) {
+            return [];
+        }
+
+        $tomorrow = $now->copy()->addDay()->toDateString();
+        $sent = [];
+
+        $bookings = BookingService::with(['user', 'motor', 'dealer'])
+            ->where('status', 'confirmed')
+            ->whereDate('tanggal', $tomorrow)
+            ->when($userId !== null, fn ($query) => $query->where('user_id', $userId))
+            ->get();
+
+        foreach ($bookings as $booking) {
+            if (!$booking->user) {
+                continue;
+            }
+
+            if ($this->alreadySentStage($booking, self::STAGE_DAY_BEFORE)) {
+                continue;
+            }
+
+            $title = 'Pengingat Servis Besok';
+            $description = $this->descriptionDayBefore($booking);
+
+            try {
+                DB::transaction(function () use ($booking, $title, $description) {
+                    Notification::create([
+                        'user_public_id' => $booking->user_id,
+                        'source_type' => BookingService::class,
+                        'source_id' => $booking->id,
+                        'category' => self::CATEGORY,
+                        'reminder_stage' => self::STAGE_DAY_BEFORE,
+                        'title' => $title,
+                        'description' => $description,
+                        'is_read' => false,
+                    ]);
+                });
+            } catch (QueryException $e) {
+                Log::info('Pengingat H-1 servis sudah pernah dikirim, dilewati.', [
+                    'booking_id' => $booking->id,
+                ]);
+
+                continue;
+            }
+
+            DB::afterCommit(function () use ($booking, $title, $description) {
+                $this->fcm->sendToUser(
+                    $booking->user,
+                    $title,
+                    $description,
+                    [
+                        'type' => 'service_reminder_day_before',
+                        'booking_id' => (string) $booking->id,
+                        'booking_code' => (string) $booking->booking_id,
+                        'tanggal' => (string) $booking->tanggal,
+                        'jam' => (string) $booking->jam,
+                    ]
+                );
+
+                app(BookingWhatsAppNotifier::class)->reminderH1($booking);
+            });
+
+            $sent[] = [
+                'booking_id' => $booking->id,
+                'booking_code' => $booking->booking_id,
+                'user_public_id' => $booking->user_id,
+                'reminder_stage' => self::STAGE_DAY_BEFORE,
+                'tanggal' => (string) $booking->tanggal,
+                'jam' => (string) $booking->jam,
+            ];
+        }
+
+        return $sent;
+    }
+
+    /**
      * Gabungkan kolom tanggal + jam menjadi Carbon (timezone aplikasi).
      */
     public function bookingDateTime(BookingService $booking): ?Carbon
@@ -131,11 +219,16 @@ class ServiceReminderService
      */
     public function alreadySent(BookingService $booking, int $stage): bool
     {
+        return $this->alreadySentStage($booking, (string) $stage);
+    }
+
+    public function alreadySentStage(BookingService $booking, string $stage): bool
+    {
         return Notification::query()
             ->where('source_type', BookingService::class)
             ->where('source_id', $booking->id)
             ->where('category', self::CATEGORY)
-            ->where('reminder_stage', (string) $stage)
+            ->where('reminder_stage', $stage)
             ->exists();
     }
 
@@ -178,8 +271,8 @@ class ServiceReminderService
         }
 
         DB::afterCommit(function () use ($user, $title, $description, $booking, $stage) {
-            $this->fcm->send(
-                $user->fcm_token,
+            $this->fcm->sendToUser(
+                $user,
                 $title,
                 $description,
                 [
@@ -207,5 +300,19 @@ class ServiceReminderService
         return "Servis {$motor} di {$dealer} dijadwalkan pukul "
             . $bookingAt->format('H:i')
             . " hari ini. Waktu tersisa ±{$stage} menit, mohon segera bersiap.";
+    }
+
+    protected function descriptionDayBefore(BookingService $booking): string
+    {
+        $model = $booking->motor->nama_model ?? 'motor Anda';
+        $plat = $booking->motor->nomor_plat ?? null;
+        $tempat = ($booking->type ?? 'dealer') === 'sky'
+            ? 'SKY (servis di rumah)'
+            : ($booking->dealer->name_dealer ?? 'dealer');
+
+        $motor = $plat ? "{$model} ({$plat})" : $model;
+
+        return "Pengingat: servis {$motor} di {$tempat} dijadwalkan besok {$booking->tanggal} pukul {$booking->jam}. "
+            . "Kode booking {$booking->booking_id}. Mohon datang tepat waktu.";
     }
 }

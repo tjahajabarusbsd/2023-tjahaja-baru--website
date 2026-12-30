@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { Bell, CheckCheck, ChevronRight, RefreshCw } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
+import PushNotificationToggle from '../components/PushNotificationToggle.vue'
 import { api } from '../lib/api'
 
 const notifications = ref([])
@@ -104,6 +105,8 @@ onMounted(load)
     subtitle="Aktivitas, promo, dan pengingat servis kamu."
     hide-nav
   >
+    <PushNotificationToggle />
+
     <div class="notification-actions">
       <div class="theta-segmented notification-tabs" role="tablist" aria-label="Kategori notifikasi">
         <button

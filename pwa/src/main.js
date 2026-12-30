@@ -7,6 +7,7 @@ import './store-orders.css'
 import './community.css'
 import './scan.css'
 import './receipt.css'
+import './push.css'
 import './responsive.css'
 
 createApp(App).use(router).mount('#app')

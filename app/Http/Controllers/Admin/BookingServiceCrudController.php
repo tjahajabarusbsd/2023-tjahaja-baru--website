@@ -320,13 +320,15 @@ class BookingServiceCrudController extends CrudController
                     }
                 });
 
-                if ($user && $user->fcm_token) {
-                    $afterCommitJobs[] = function () use ($user, $motor) {
-                        $this->sendFcmNotification(
-                            $user->fcm_token,
+                if ($user) {
+                    $afterCommitJobs[] = function () use ($user, $motor, $booking) {
+                        app(\App\Services\Notification\FcmService::class)->sendToUser(
+                            $user,
                             'Booking Servis Dibatalkan ❌',
                             'Booking servis untuk motor ' . ($motor ? $motor->nama_model : '-') . ' telah dibatalkan.'
                         );
+
+                        app(\App\Services\Booking\BookingWhatsAppNotifier::class)->cancelled($booking);
                     };
                 }
             }
@@ -346,13 +348,15 @@ class BookingServiceCrudController extends CrudController
                     }
                 });
 
-                if ($user && $user->fcm_token) {
-                    $afterCommitJobs[] = function () use ($user, $motor) {
-                        $this->sendFcmNotification(
-                            $user->fcm_token,
+                if ($user) {
+                    $afterCommitJobs[] = function () use ($user, $motor, $booking) {
+                        app(\App\Services\Notification\FcmService::class)->sendToUser(
+                            $user,
                             'Booking Servis Dikonfirmasi ✅',
                             'Booking servis untuk motor ' . ($motor ? $motor->nama_model : '-') . ' telah dikonfirmasi. Sampai jumpa di dealer!'
                         );
+
+                        app(\App\Services\Booking\BookingWhatsAppNotifier::class)->confirmed($booking);
                     };
                 }
             }
@@ -398,10 +402,10 @@ class BookingServiceCrudController extends CrudController
                         'is_read' => false,
                     ]);
                 });
-                if ($user && $user->fcm_token) {
+                if ($user) {
                     $afterCommitJobs[] = function () use ($user, $motor) {
-                        $this->sendFcmNotification(
-                            $user->fcm_token,
+                        app(\App\Services\Notification\FcmService::class)->sendToUser(
+                            $user,
                             'Servis Selesai ✅',
                             'Servis untuk motor ' . ($motor ? $motor->nama_model : '-') . ' telah selesai.'
                         );

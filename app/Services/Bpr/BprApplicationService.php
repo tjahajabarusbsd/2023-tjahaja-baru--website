@@ -130,12 +130,8 @@ class BprApplicationService
         ]);
 
         DB::afterCommit(function () use ($user, $title, $description) {
-            if (! $user->fcm_token) {
-                return;
-            }
-
             try {
-                app(FcmService::class)->send($user->fcm_token, $title, $description);
+                app(FcmService::class)->sendToUser($user, $title, $description);
             } catch (\Throwable $e) {
                 Log::warning('Gagal mengirim FCM status pengajuan Dana Tunai', [
                     'user_id' => $user->id,

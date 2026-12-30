@@ -71,8 +71,8 @@ class MyMotorController extends Controller
         if ($isVerified) {
             Log::info('Motor terverifikasi otomatis untuk user_id=' . $user->id);
 
-            app(FcmService::class)->send(
-                $user->fcm_token,
+            app(FcmService::class)->sendToUser(
+                $user,
                 'Verifikasi Nomor Rangka Berhasil',
                 'Nomor rangka Anda telah berhasil diverifikasi.'
             );

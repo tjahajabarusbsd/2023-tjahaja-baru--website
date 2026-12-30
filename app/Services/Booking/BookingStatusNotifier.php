@@ -55,17 +55,33 @@ class BookingStatusNotifier
       };
     });
 
-    // 🔔 FCM setelah commit
-    DB::afterCommit(function () use ($user, $newStatus, $motor) {
-      if (!$user->fcm_token) {
-        return;
-      }
-
-      app(FcmService::class)->send(
-        $user->fcm_token,
+    // 🔔 FCM + WA transaksional setelah commit
+    DB::afterCommit(function () use ($user, $booking, $newStatus, $motor) {
+      app(FcmService::class)->sendToUser(
+        $user,
         $this->title($newStatus),
-        $this->message($newStatus, $motor)
+        $this->message($newStatus, $motor),
+        [
+          'type' => 'booking_status',
+          'booking_id' => (string) $booking->id,
+          'booking_code' => (string) $booking->booking_id,
+          'status' => $newStatus,
+        ]
       );
+
+      try {
+        if (in_array($newStatus, ['confirmed', 'approved'], true)) {
+          app(BookingWhatsAppNotifier::class)->confirmed($booking);
+        } elseif ($newStatus === 'cancelled') {
+          app(BookingWhatsAppNotifier::class)->cancelled($booking);
+        }
+      } catch (\Throwable $e) {
+        Log::channel('whatsapp')->warning('WA booking status gagal', [
+          'booking_id' => $booking->id,
+          'status' => $newStatus,
+          'error' => $e->getMessage(),
+        ]);
+      }
     });
   }
 
