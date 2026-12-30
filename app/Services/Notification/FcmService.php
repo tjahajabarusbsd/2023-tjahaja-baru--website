@@ -179,9 +179,6 @@ class FcmService
           'body' => $body,
           'icon' => $this->webIconUrl(),
         ],
-        'fcm_options' => [
-          'link' => $this->webLinkUrl($data['url'] ?? null),
-        ],
       ];
     } else {
       // Android/Flutter tetap data-only supaya handler aplikasi tidak berubah.
@@ -203,7 +200,6 @@ class FcmService
       'registration-token-not-registered',
       'requested entity was not found',
       'invalid registration token',
-      'invalid argument',
     ] as $needle) {
       if (str_contains($message, $needle)) {
         return true;
@@ -213,27 +209,22 @@ class FcmService
     return false;
   }
 
+  /**
+   * URL ikon absolut wajib HTTPS untuk Web Push (FCM menolak URL non-https
+   * dan APP_URL production kadang masih http://).
+   */
   protected function webIconUrl(): string
   {
-    return rtrim((string) config('app.url'), '/') . '/app/icons/icon-192.png';
-  }
+    $base = rtrim((string) config('app.url'), '/');
 
-  protected function webLinkUrl(?string $path): string
-  {
-    $path = trim((string) $path);
+    if (!str_starts_with($base, 'https://')) {
+      $base = preg_replace('#^http://#i', 'https://', $base);
 
-    if ($path === '') {
-      $path = '/app/';
+      if (!str_starts_with((string) $base, 'https://')) {
+        $base = 'https://' . ltrim((string) $base, '/');
+      }
     }
 
-    if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-      return $path;
-    }
-
-    if (!str_starts_with($path, '/')) {
-      $path = '/' . $path;
-    }
-
-    return rtrim((string) config('app.url'), '/') . $path;
+    return $base . '/app/icons/icon-192.png';
   }
 }

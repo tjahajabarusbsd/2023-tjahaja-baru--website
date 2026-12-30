@@ -106,6 +106,18 @@ export async function getPushState() {
   const storedToken = localStorage.getItem(TOKEN_KEY)
 
   if (Notification.permission === 'granted' && storedToken) {
+    // Sinkron ulang token ke server: kalau baris user_fcm_tokens sempat
+    // terhapus (mis. token dianggap invalid), pendaftaran pulih otomatis
+    // begitu user membuka halaman Notifikasi/Profil.
+    try {
+      await api('/update-fcm-token', {
+        method: 'POST',
+        body: { fcm_token: storedToken, platform: 'web' },
+      })
+    } catch {
+      // best-effort; status tetap ditampilkan aktif
+    }
+
     return { state: 'enabled', token: storedToken }
   }
 
