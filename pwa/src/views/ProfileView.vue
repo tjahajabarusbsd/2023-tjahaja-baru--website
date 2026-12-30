@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
           <span class="profile-edit-camera"><Camera :size="15" /></span>
         </button>
         <span class="profile-edit-avatar-hint">Ketuk foto untuk mengganti</span>
-        <input ref="photoInput" class="theta-add-file-input" type="file" accept="image/jpeg,image/png" @change="onPhotoChange" />
+        <input ref="photoInput" class="profile-edit-file-input" type="file" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true" @change="onPhotoChange" />
         <button v-if="photoPreview" class="profile-edit-remove-photo" type="button" @click="clearPhoto">
           <X :size="12" /> Batalkan foto baru
         </button>
@@ -240,6 +240,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.profile-edit-file-input {
+  display: none;
+}
+
 .profile-edit-hint {
   display: block;
   margin-top: 6px;
