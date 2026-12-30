@@ -45,7 +45,8 @@ export function oilCountdown(motor, today = new Date()) {
   if (!raw) return ''
   const date = new Date(raw)
   if (Number.isNaN(date.getTime())) return ''
-  const next = new Date(date.getFullYear(), date.getMonth() + 3, date.getDate())
+  const next = oilTargetDate(motor)
+  if (!next) return ''
   const base = new Date(today.getFullYear(), today.getMonth(), today.getDate())
   const days = Math.round((next - base) / 86400000)
   if (days > 0) return `${days} hari lagi`
@@ -69,17 +70,46 @@ export function motorOdometer(motor) {
   return Number.isFinite(km) && km > 0 ? km : null
 }
 
-/** Pengingat ganti oli: milage servis terakhir + 3.000 km. */
+/** Pengingat ganti oli: milage servis terakhir + 3.000 km DAN + 3 bulan dari tanggal servis terakhir. */
 export const OIL_INTERVAL_KM = 3000
+export const OIL_INTERVAL_MONTHS = 3
 
 export function oilTargetKm(motor) {
   const km = motorOdometer(motor)
   return km === null ? null : km + OIL_INTERVAL_KM
 }
 
+export function oilTargetDate(motor) {
+  const raw = latestService(motor)?.tanggal_servis
+  if (!raw) return null
+  const date = new Date(raw)
+  if (Number.isNaN(date.getTime())) return null
+
+  // Tambah 3 bulan kalender; tanggal akhir bulan dijepit ke hari terakhir bulan tujuan
+  // (31 Jan + 3 bulan -> 30 Apr, bukan 1 Mei).
+  const targetMonth = new Date(date.getFullYear(), date.getMonth() + OIL_INTERVAL_MONTHS, 1)
+  const lastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate()
+
+  return new Date(
+    targetMonth.getFullYear(),
+    targetMonth.getMonth(),
+    Math.min(date.getDate(), lastDay),
+  )
+}
+
+export function oilDateText(motor) {
+  const next = oilTargetDate(motor)
+  if (!next) return ''
+  return next.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
 export function oilText(motor) {
+  const parts = []
   const target = oilTargetKm(motor)
-  return target === null ? '—' : `${formatKm(target)} km`
+  if (target !== null) parts.push(`${formatKm(target)} km`)
+  const dateText = oilDateText(motor)
+  if (dateText) parts.push(dateText)
+  return parts.length ? parts.join(' · ') : '—'
 }
 
 export function pajakText(motor) {
