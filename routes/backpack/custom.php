@@ -69,6 +69,8 @@ Route::group([
 
         // Verifikasi identitas (KTP + swafoto) oleh admin, dokumen privat ber-log
         Route::crud('identity-verification', 'IdentityVerificationCrudController');
+        Route::get('laporan-qr-struk', 'ReceiptReportController@index');
+        Route::get('laporan-qr-struk/export', 'ReceiptReportController@export');
         Route::get('identity-document/{verification}/{jenis}', 'IdentityVerificationCrudController@document')
             ->whereNumber('verification')
             ->where('jenis', 'ktp|selfie');

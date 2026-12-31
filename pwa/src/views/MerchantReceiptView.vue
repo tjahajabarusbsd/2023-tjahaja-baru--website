@@ -340,6 +340,10 @@ onBeforeUnmount(() => {
             <span>Point tertunda</span>
             <strong>+{{ activeReceipt.poin }} Point</strong>
           </div>
+          <div v-if="activeReceipt.voucher_applied && activeReceipt.voucher_name">
+            <span>Voucher terpakai</span>
+            <strong>{{ activeReceipt.voucher_name }}</strong>
+          </div>
         </div>
 
         <div class="rcp-panel-actions">
@@ -381,6 +385,10 @@ onBeforeUnmount(() => {
           <div>
             <span>Point aktif</span>
             <strong>+{{ activeReceipt.poin }} Point</strong>
+          </div>
+          <div v-if="activeReceipt.voucher_applied && activeReceipt.voucher_name">
+            <span>Voucher terpakai</span>
+            <strong>{{ activeReceipt.voucher_name }}</strong>
           </div>
         </div>
         <div class="rcp-panel-actions">
@@ -506,6 +514,7 @@ onBeforeUnmount(() => {
               {{ item.kode_struk ? `No. struk ${item.kode_struk}` : 'Tanpa nomor struk' }}
               · {{ formatTime(item.created_at) }}
               <template v-if="item.consumer_name"> · {{ item.consumer_name }}</template>
+              <template v-if="item.voucher_name"> · Voucher: {{ item.voucher_name }}</template>
             </span>
           </div>
           <span class="rcp-chip" :class="`is-${item.status_tone}`">{{ item.status_label }}</span>

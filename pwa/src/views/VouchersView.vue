@@ -168,8 +168,8 @@ onMounted(() => {
 
         <strong v-if="selected.kodeVoucher" class="theta-voucher-code">{{ selected.kodeVoucher }}</strong>
         <p class="theta-sheet-note">
-          Tunjukkan QR ini ke kasir untuk ditukarkan. Setelah ditukar, status voucher berubah
-          menjadi Terpakai.
+          Voucher aktif otomatis terpakai saat kamu scan QR Code Struk di unit yang sesuai.
+          Kamu juga bisa menunjukkan QR ini ke kasir untuk ditukar manual.
         </p>
         <button class="theta-primary-button" type="button" @click="selected = null">Tutup</button>
       </div>

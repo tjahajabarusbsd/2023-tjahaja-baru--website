@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Home, QrCode, ReceiptText, ScanLine, Ticket, UserRound, Users, Utensils } from 'lucide-vue-next'
+import { BarChart3, Home, QrCode, ReceiptText, Ticket, UserRound, Users, Utensils } from 'lucide-vue-next'
 import ThetaPageHeader from './ThetaPageHeader.vue'
 import MotorIcon from './MotorIcon.vue'
 
@@ -24,7 +24,7 @@ const navItems = computed(() =>
         { to: '/merchant', label: 'Voucher', icon: Ticket },
         { to: '/merchant/struk', label: 'Struk', icon: ReceiptText },
         { to: '/merchant/scan', label: 'Scan', icon: QrCode, center: true },
-        { to: '/merchant/logs', label: 'Log Scan', icon: ScanLine },
+        { to: '/merchant/laporan', label: 'Laporan', icon: BarChart3 },
         { to: '/merchant/profil', label: 'Profil', icon: UserRound },
       ]
     : [

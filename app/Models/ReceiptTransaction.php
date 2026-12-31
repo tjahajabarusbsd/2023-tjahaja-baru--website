@@ -17,6 +17,8 @@ class ReceiptTransaction extends Model
         'merchant_id',
         'user_merchant_id',
         'user_public_id',
+        'reward_claim_id',
+        'voucher_applied_at',
         'point_transaction_id',
         'kode_transaksi',
         'kode_struk',
@@ -28,6 +30,7 @@ class ReceiptTransaction extends Model
         'scanned_at',
         'confirmed_at',
         'confirmed_by',
+        'reconciled_at',
         'cancelled_at',
         'cancelled_by',
         'cancel_reason',
@@ -40,6 +43,8 @@ class ReceiptTransaction extends Model
         'qr_expires_at' => 'datetime',
         'scanned_at' => 'datetime',
         'confirmed_at' => 'datetime',
+        'voucher_applied_at' => 'datetime',
+        'reconciled_at' => 'datetime',
         'cancelled_at' => 'datetime',
         'expired_at' => 'datetime',
     ];
@@ -62,5 +67,10 @@ class ReceiptTransaction extends Model
     public function pointTransaction()
     {
         return $this->belongsTo(PointTransaction::class);
+    }
+
+    public function rewardClaim()
+    {
+        return $this->belongsTo(RewardClaim::class);
     }
 }

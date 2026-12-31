@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\v1\LoyaltyTierController;
 use App\Http\Controllers\Api\v1\MerchantController;
 use App\Http\Controllers\Api\v1\MerchantProfileController;
 use App\Http\Controllers\Api\v1\MerchantReceiptController;
+use App\Http\Controllers\Api\v1\MerchantReportController;
 use App\Http\Controllers\Api\v1\MerchantVoucherController;
 use App\Http\Controllers\Api\v1\MissionController;
 use App\Http\Controllers\Api\v1\MyMotorController;
@@ -294,6 +295,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/merchant/receipts', [MerchantReceiptController::class, 'store'])
             ->middleware('throttle:30,1,merchant-receipts-create');
         Route::get('/merchant/receipts/{id}', [MerchantReceiptController::class, 'show'])->whereNumber('id');
+        Route::get('/merchant/reports/daily', [MerchantReportController::class, 'daily']);
+        Route::post('/merchant/reports/daily/close', [MerchantReportController::class, 'close'])->middleware('throttle:20,1,merchant-report-close');
+        Route::get('/merchant/reports/daily/export', [MerchantReportController::class, 'export']);
         Route::post('/merchant/receipts/{id}/confirm', [MerchantReceiptController::class, 'confirm'])->whereNumber('id');
         Route::post('/merchant/receipts/{id}/cancel', [MerchantReceiptController::class, 'cancel'])->whereNumber('id');
 

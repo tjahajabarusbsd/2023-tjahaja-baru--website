@@ -110,6 +110,9 @@ async function scanAgain() {
         <li v-if="result.kode_struk"><span>No. struk</span><strong>{{ result.kode_struk }}</strong></li>
         <li v-if="result.total_belanja"><span>Total belanja</span><strong>{{ formatRupiah(result.total_belanja) }}</strong></li>
         <li v-if="result.points_pending"><span>Point tertunda</span><strong>+{{ result.points_pending }}</strong></li>
+        <li v-if="result.voucher_applied && result.voucher">
+          <span>Voucher terpakai</span><strong>{{ result.voucher.title }}</strong>
+        </li>
         <li v-if="result.scan_id"><span>ID Scan</span><strong class="is-code">{{ result.scan_id }}</strong></li>
         <li v-if="result.usage_count">
           <span>Pemakaian</span><strong>{{ result.usage_count }} / {{ result.max_usage || '-' }}</strong>

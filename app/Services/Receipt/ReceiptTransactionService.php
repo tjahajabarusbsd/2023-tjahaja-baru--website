@@ -8,6 +8,7 @@ use App\Models\PointTransaction;
 use App\Models\ReceiptTransaction;
 use App\Models\UserPublic;
 use App\Services\PointService;
+use App\Services\VoucherRedemptionService;
 use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -30,8 +31,10 @@ class ReceiptTransactionService
     public const QR_TTL_MINUTES = 10;
     public const TOKEN_PREFIX = 'STRUK-';
 
-    public function __construct(private readonly PointService $points)
-    {
+    public function __construct(
+        private readonly PointService $points,
+        private readonly VoucherRedemptionService $vouchers
+    ) {
     }
 
     public static function isReceiptToken(?string $code): bool
@@ -190,17 +193,45 @@ class ReceiptTransactionService
                 return ['error' => ['Point untuk struk ini tidak bisa dibuat. Hubungi admin.', 400]];
             }
 
+            // Auto-use satu voucher aktif milik konsumen yang berlaku di merchant ini.
+            $voucher = null;
+            $voucherApplied = false;
+            $voucherInfo = null;
+            $merchant = $locked->merchant ?: Merchant::find($locked->merchant_id);
+
+            if ($merchant) {
+                $voucher = $this->vouchers->findAutoVoucher($merchant, $user);
+
+                if ($voucher && $this->vouchers->applyAutoToReceipt($voucher, $locked, $merchant, $user)) {
+                    $voucherApplied = true;
+                    $voucherInfo = [
+                        'claim_id' => (string) $voucher->id,
+                        'title' => optional($voucher->reward)->title,
+                        'merchant_name' => $merchantName,
+                        'kode_voucher' => $voucher->kode_voucher,
+                        'expired_at' => optional($voucher->expires_at)->toIso8601String(),
+                    ];
+                }
+            }
+
             $locked->forceFill([
                 'status' => ReceiptTransaction::STATUS_SCANNED,
                 'user_public_id' => $user->id,
                 'scanned_at' => now(),
                 'point_transaction_id' => $award['transaction_id'],
+                'reward_claim_id' => $voucherApplied ? $voucher->id : null,
+                'voucher_applied_at' => $voucherApplied ? now() : null,
             ])->save();
+
+            $message = 'Point +' . $locked->poin . ' menunggu konfirmasi kasir.';
+            if ($voucherApplied && $voucherInfo) {
+                $message .= ' Voucher "' . $voucherInfo['title'] . '" terpakai otomatis.';
+            }
 
             return ['result' => [
                 'type' => 'receipt',
                 'title' => 'Struk tercatat',
-                'message' => 'Point +' . $locked->poin . ' menunggu konfirmasi kasir.',
+                'message' => $message,
                 'receipt_id' => (string) $locked->id,
                 'merchant_name' => $merchantName,
                 'kode_transaksi' => $locked->kode_transaksi,
@@ -209,6 +240,8 @@ class ReceiptTransactionService
                 'points_pending' => (int) $locked->poin,
                 'status' => $locked->status,
                 'status_label' => 'Menunggu konfirmasi kasir',
+                'voucher_applied' => $voucherApplied,
+                'voucher' => $voucherInfo,
                 'scanned_at' => optional($locked->scanned_at)->toIso8601String(),
             ]];
         });
@@ -281,9 +314,11 @@ class ReceiptTransactionService
                 'status' => ReceiptTransaction::STATUS_CONFIRMED,
                 'confirmed_at' => now(),
                 'confirmed_by' => $cashier->id,
+                'reconciled_at' => now(),
             ])->save();
 
             if ($receipt->user_public_id) {
+                $voucherTitle = optional(optional($receipt->rewardClaim)->reward)->title;
                 Notification::create([
                     'user_public_id' => $receipt->user_public_id,
                     'source_type' => ReceiptTransaction::class,
@@ -291,7 +326,8 @@ class ReceiptTransactionService
                     'category' => 'Belanja',
                     'title' => 'Point belanja masuk',
                     'description' => '+' . $receipt->poin . ' Point dari belanja di '
-                        . ($merchant->title ?? 'Merchant THETA') . ' sudah aktif.',
+                        . ($merchant->title ?? 'Merchant THETA') . ' sudah aktif.'
+                        . ($voucherTitle ? ' Voucher "' . $voucherTitle . '" terpakai otomatis.' : ''),
                     'is_read' => false,
                 ]);
             }
@@ -335,11 +371,18 @@ class ReceiptTransactionService
                 }
             }
 
+            if ($receipt->reward_claim_id) {
+                $consumer = $receipt->user_public_id ? UserPublic::find($receipt->user_public_id) : null;
+                $this->vouchers->revertAutoForReceipt($receipt, $merchant, $consumer);
+            }
+
             $receipt->forceFill([
                 'status' => ReceiptTransaction::STATUS_CANCELLED,
                 'cancelled_at' => now(),
                 'cancelled_by' => $cashier->id,
                 'cancel_reason' => $reason !== null ? Str::limit(trim($reason), 200, '') : null,
+                'reward_claim_id' => null,
+                'voucher_applied_at' => null,
             ])->save();
 
             if ($receipt->user_public_id) {
@@ -387,8 +430,9 @@ class ReceiptTransactionService
 
     public function formatForMerchant(ReceiptTransaction $receipt): array
     {
-        $receipt->loadMissing(['consumer']);
+        $receipt->loadMissing(['consumer', 'cashier', 'rewardClaim.reward']);
         $status = $receipt->status;
+        $voucher = $receipt->rewardClaim;
 
         return [
             'id' => (string) $receipt->id,
@@ -413,6 +457,12 @@ class ReceiptTransactionService
                 default => 'danger',
             },
             'consumer_name' => optional($receipt->consumer)->name,
+            'cashier_name' => optional($receipt->cashier)->name,
+            'voucher_applied' => (bool) $voucher,
+            'voucher_name' => optional(optional($voucher)->reward)->title,
+            'voucher_code' => $voucher?->kode_voucher,
+            'voucher_used_at' => optional($receipt->voucher_applied_at)->toIso8601String(),
+            'reconciled_at' => optional($receipt->reconciled_at)->toIso8601String(),
             'qr_expires_at' => optional($receipt->qr_expires_at)->toIso8601String(),
             'scanned_at' => optional($receipt->scanned_at)->toIso8601String(),
             'confirmed_at' => optional($receipt->confirmed_at)->toIso8601String(),

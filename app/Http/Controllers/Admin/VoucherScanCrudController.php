@@ -67,6 +67,7 @@ class VoucherScanCrudController extends CrudController
                 return match ($entry->scan_mode) {
                     'cashier' => 'Kasir',
                     'consumer_self' => 'Konsumen',
+                    'auto_receipt' => 'Otomatis (QR Struk)',
                     default => '-',
                 };
             });
@@ -122,6 +123,7 @@ class VoucherScanCrudController extends CrudController
             'inactive' => 'Tidak aktif',
             'not_found' => 'Tidak ditemukan',
             'not_owner' => 'Bukan milik akun',
+            'reverted' => 'Dibatalkan (dikembalikan)',
             default => 'Tidak Valid',
         };
     }
@@ -139,6 +141,7 @@ class VoucherScanCrudController extends CrudController
             'inactive' => 'Tidak aktif',
             'not_found' => 'Tidak ditemukan',
             'not_owner' => 'Bukan milik akun',
+            'reverted' => 'Dibatalkan (dikembalikan)',
         ];
     }
 }

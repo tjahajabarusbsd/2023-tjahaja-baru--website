@@ -132,6 +132,8 @@
         QR Code scans</a></li> --}}
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('feature-status') }}"><i
                 class="nav-icon la la-toggle-on"></i> Status Fitur</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('laporan-qr-struk') }}"><i
+                class="nav-icon las la-chart-bar"></i> Laporan QR Struk</a></li>
 @endcan
 @can('can_manage_menu_bpr')
     <li class="nav-item nav-dropdown">
