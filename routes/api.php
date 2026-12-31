@@ -278,6 +278,9 @@ Route::prefix('v1')->group(function () {
         // Rewards
         Route::get('/reward-claims', [RewardClaimController::class, 'index']);
         Route::post('/reward/{id}/claim', [RewardController::class, 'store']);
+        Route::post('/daily-deals/{id}/redeem', [DailyDealController::class, 'redeem'])
+            ->whereNumber('id')
+            ->middleware('throttle:20,1,daily-deal-redeem');
 
         Route::get('/notifications', [NotificationController::class, 'index']);
         Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);

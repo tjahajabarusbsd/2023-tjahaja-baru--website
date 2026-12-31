@@ -2,7 +2,7 @@
 
 > Dokumen lanjutan dari `docs/PERENCANAAN-KOMUNITAS.md` (Fase A klub dan Fase B acara **sudah selesai** sampai T8.2).
 > Isi: tahap yang belum dibangun — **T8.1** (Backpack audit acara & peserta), **T9** (ulasan klub), **T10** (perubahan admin), **T11** (opsional: event resmi di tab Event, KTP opsional, check-in QR, laporan dana, poin, laporkan ulasan).
-> Ditulis 24 Des 2026. Belum ada kode yang diubah untuk dokumen ini; semua tahap di §13 berstatus **Belum**.
+> Ditulis 24 Des 2026. **Status 31 Des 2026:** T8.1 sudah selesai sebelumnya; **T9 (ulasan klub), T10 (perubahan pengurus), dan QR check-in acara klub selesai diimplementasikan** (lihat §12). T11 lain (event resmi di tab Event, KTP opsional, laporan dana, poin, laporkan ulasan) tetap belum. **Perubahan keputusan:** ulasan klub sekarang mensyaratkan **check-in QR** acara klub (Draft: "ulasan hanya dari anggota yang tercatat hadir lewat check-in QR").
 
 ---
 
@@ -135,7 +135,7 @@ Nama file: `2026_12_24_100000_add_cancel_fields_to_club_activities_table.php`. `
 ### 5.1 Ulasan klub (mempertegas §5.5 dokumen utama)
 
 1. Wajib login & **anggota `active`** klub → 403 `Ulasan hanya untuk anggota klub.`
-2. Wajib punya baris `club_activity_participants` berstatus `active` pada acara klub itu yang `end_date < hari ini` → 422 `Kamu belum mengikuti acara klub ini.` Tanpa syarat QR.
+2. Wajib punya baris `club_activity_participants` berstatus `active` pada acara klub itu yang `end_date < hari ini` **dan sudah check-in QR** (`checked_in_at` terisi) → 422 `Kamu belum mengikuti acara klub ini.` / `Kamu belum check-in di acara ini.`. Check-in QR hanya dibuka pada tanggal acara (WIB), hanya peserta aktif, satu kali per peserta.
 3. `rating_overall` wajib 1–5; 4 aspek opsional 1–5 bila dikirim; `body` maks 1.000 karakter.
 4. Unik per (klub, acara, anggota) → 409 `Kamu sudah mengulas acara ini.`; boleh diubah lewat `PUT` selama **7 hari** sejak `created_at` → 422 `Ulasan hanya bisa diubah dalam 7 hari.`
 5. `status` default `approved` (langsung tampil). Admin hanya bisa menyembunyikan/menampilkan lagi (tidak menghapus baris) + `moderation_note`; penulis dapat notifikasi `Komunitas` dan melihat statusnya di detail klub.
@@ -402,3 +402,12 @@ Aksi setujui/tolak perubahan admin, sembunyikan ulasan, dan batalkan acara berja
 | T10.2 — PWA sheet & riwayat | **Belum** | |
 | T10.3 — Backpack persetujuan admin | **Belum** | |
 | T11 — Opsional | **Belum** | menunggu pilihan §11.3 |
+
+---
+
+## 12. Status implementasi (31 Des 2026)
+
+- **T9 — Ulasan klub:** selesai. `ClubReviewService`, `ClubReviewController` (`review-options`, `POST/PUT reviews`, `manage reviews`), gate anggota aktif + peserta aktif acara selesai + check-in QR, edit 7 hari, moderasi Backpack **Ulasan Klub** (`hidden/approved` + `moderation_note` + notifikasi), tab Rating Kelola, sheet `ReviewSheet.vue` di detail klub. Kolom baru `club_reviews.moderation_note`.
+- **QR check-in acara klub:** selesai. `club_activities.checkin_token` (`CLUB-` + UUID, backfill acara lama) + `club_activity_participants.checked_in_at`; QR tampil di `ActivityOwnerSheet.vue`; scan lewat `POST /qr/consumer-scan` (`type = club_checkin`); peserta pending/ditolak/non-peserta ditolak; hanya pada tanggal acara; satu kali; tanpa Point.
+- **T10 — Perubahan pengurus:** selesai. `ClubAdminChangeService`, `ClubAdminChangeController` (`GET/POST manage/.../admin-requests`), validasi Tambah/Ganti/Cabut + HP wajib punya akun Theta + maks. 3 pengurus + satu pending + ketua tidak bisa dicabut, berita acara privat signed URL 30 menit, persetujuan Backpack **Perubahan Admin** menerapkan ke `club_members` dalam transaksi + notifikasi `Komunitas`; `AdminChangeSheet.vue` + panel riwayat krem di Kelola.
+- **Belum (T11 lain):** event resmi di tab Event (`include_theta`), KTP opsional pendaftaran klub, laporan dana acara berbayar, poin kehadiran, tombol laporkan ulasan, balasan pengurus pada ulasan.

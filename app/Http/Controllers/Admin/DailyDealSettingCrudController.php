@@ -34,6 +34,6 @@ class DailyDealSettingCrudController extends CrudController
         CRUD::field('display_limit')
             ->type('number')
             ->label('Jumlah deal tampil per hari')
-            ->hint('Satu angka total untuk deal umum + khusus Silver yang tampil di Beranda. Nilai 1–20.');
+            ->hint('Jumlah deal yang tampil di Beranda per hari (1–20), dipilih acak dari semua deal aktif. Minimal 1 slot diisi teaser deal level tertinggi bila tersedia.');
     }
 }

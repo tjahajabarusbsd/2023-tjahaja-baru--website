@@ -20,6 +20,12 @@ class DailyDeal extends Model
         self::AUDIENCE_SILVER => 'Khusus Silver (Silver ke atas)',
     ];
 
+    public const MIN_LEVELS = [
+        'silver' => 'Silver ke atas',
+        'gold' => 'Gold ke atas',
+        'platinum' => 'Platinum ke atas',
+    ];
+
     protected $fillable = [
         'title',
         'description',
@@ -28,6 +34,10 @@ class DailyDeal extends Model
         'image',
         'merchant_id',
         'audience',
+        'point_cost',
+        'min_level',
+        'daily_quota',
+        'max_per_user_per_day',
         'start_date',
         'end_date',
         'aktif',
@@ -41,7 +51,19 @@ class DailyDeal extends Model
         'end_date' => 'date',
         'aktif' => 'boolean',
         'sort_order' => 'integer',
+        'point_cost' => 'integer',
+        'daily_quota' => 'integer',
+        'max_per_user_per_day' => 'integer',
     ];
+
+    public function getMinLevelLabelAttribute(): ?string
+    {
+        if (! $this->min_level) {
+            return null;
+        }
+
+        return self::MIN_LEVELS[$this->min_level] ?? ucfirst((string) $this->min_level) . ' ke atas';
+    }
 
     public function merchant()
     {

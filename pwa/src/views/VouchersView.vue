@@ -31,10 +31,24 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
 }
 
+function formatDateTime(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
 function expiryLabel(claim) {
-  const date = formatDate(claim.expiredAt)
+  const date = claim.isDailyDeal ? formatDateTime(claim.expiredAt) : formatDate(claim.expiredAt)
   if (normalize(claim.status) === 'terpakai') return date ? `Dipakai · ${date}` : 'Sudah dipakai'
   if (normalize(claim.status) === 'kadaluarsa') return date ? `Berakhir ${date}` : 'Kedaluwarsa'
+  if (claim.isDailyDeal) return date ? `Berlaku s/d ${date}` : 'Berlaku hari ini'
   return date ? `Berlaku s/d ${date}` : 'Berlaku 12 bulan'
 }
 
@@ -135,7 +149,10 @@ onMounted(() => {
           {{ initials(claim.merchantName) }}
         </span>
         <span class="theta-voucher-body">
-          <strong>{{ claim.promo || 'Voucher' }}</strong>
+          <strong>
+            {{ claim.promo || 'Voucher' }}
+            <em v-if="claim.isDailyDeal" class="theta-voucher-deal-badge">Deal Hari Ini</em>
+          </strong>
           <small>{{ claim.merchantName || 'Unit Theta' }}</small>
           <span class="theta-voucher-meta">
             <em class="theta-status-chip" :class="statusClass(claim.status)">{{ statusLabel(claim.status) }}</em>
@@ -167,7 +184,12 @@ onMounted(() => {
         </div>
 
         <strong v-if="selected.kodeVoucher" class="theta-voucher-code">{{ selected.kodeVoucher }}</strong>
-        <p class="theta-sheet-note">
+        <p v-if="selected.isDailyDeal" class="theta-sheet-note is-deal">
+          Voucher <strong>Deal Hari Ini</strong> hanya berlaku sampai 23:59 WIB hari ini. Poin hangus
+          bila tidak dipakai. Scan QR Code Struk di unit yang sesuai agar terpakai otomatis, atau
+          tunjukkan QR ini ke kasir.
+        </p>
+        <p v-else class="theta-sheet-note">
           Voucher aktif otomatis terpakai saat kamu scan QR Code Struk di unit yang sesuai.
           Kamu juga bisa menunjukkan QR ini ke kasir untuk ditukar manual.
         </p>
@@ -178,4 +200,19 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.theta-voucher-deal-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f3e8ff;
+  color: #6b21a8;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.theta-sheet-note.is-deal {
+  color: #8a4b0b;
+}
 </style>

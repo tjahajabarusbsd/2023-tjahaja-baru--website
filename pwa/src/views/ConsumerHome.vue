@@ -6,7 +6,9 @@ import {
   CalendarDays,
   ChevronRight,
   Droplets,
+  CheckCircle2,
   Gift,
+  Lock,
   Plus,
   Shirt,
   Sparkles,
@@ -38,6 +40,10 @@ const pakaiCache = Boolean(session.token)
 const user = ref(pakaiCache ? homeCache.user : null)
 const deals = ref(pakaiCache && Array.isArray(homeCache.deals) ? homeCache.deals : [])
 const selectedDeal = ref(null)
+const dealSubmitting = ref(false)
+const dealError = ref('')
+const dealSuccess = ref(false)
+const dealSuccessData = ref(null)
 const motors = ref(pakaiCache && Array.isArray(homeCache.motors) ? homeCache.motors : [])
 const motorIndex = ref(0)
 const tier = ref(pakaiCache ? homeCache.tier : '')
@@ -130,11 +136,63 @@ function dealPeriod(deal) {
 }
 
 function openDeal(deal) {
+  dealError.value = ''
+  dealSuccess.value = false
+  dealSuccessData.value = null
   selectedDeal.value = deal
 }
 
 function closeDeal() {
+  if (dealSubmitting.value) return
   selectedDeal.value = null
+  dealError.value = ''
+  dealSuccess.value = false
+  dealSuccessData.value = null
+}
+
+async function redeemDeal() {
+  const deal = selectedDeal.value
+  if (!deal || dealSubmitting.value) return
+
+  if (!loggedIn.value) {
+    router.push({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } })
+    return
+  }
+
+  if (!deal.can_redeem) return
+
+  dealSubmitting.value = true
+  dealError.value = ''
+
+  try {
+    const response = await api(`/daily-deals/${deal.id}/redeem`, {
+      method: 'POST',
+      body: {},
+      cache: false,
+    })
+    dealSuccessData.value = response.data || {}
+    dealSuccess.value = true
+
+    if (response.data?.points_balance !== undefined && user.value) {
+      user.value = { ...user.value, points: response.data.points_balance }
+    }
+
+    const updated = {
+      ...deal,
+      can_redeem: false,
+      redeem_block_reason: 'limit',
+      redeem_block_message: 'Kamu sudah menukar deal ini hari ini.',
+      my_redeemed_today: Number(deal.my_redeemed_today || 0) + 1,
+      quota_left: deal.quota_left !== null && deal.quota_left !== undefined ? Math.max(0, deal.quota_left - 1) : deal.quota_left,
+    }
+    selectedDeal.value = updated
+    deals.value = deals.value.map((item) => (item.id === updated.id ? updated : item))
+    simpanCache()
+  } catch (err) {
+    dealError.value = err?.message || 'Deal gagal ditukar.'
+  } finally {
+    dealSubmitting.value = false
+  }
 }
 
 function openQuick(path) {
@@ -459,27 +517,33 @@ onMounted(load)
       <section class="theta-deal-section">
         <div class="theta-section-head">
           <h2>Deal hari ini</h2>
-          <span>berganti tiap hari</span>
+          <span>berganti tiap hari · tukar pakai Point</span>
         </div>
         <div v-if="deals.length" class="theta-deal-row">
           <button
             v-for="deal in deals"
             :key="deal.id"
             class="theta-deal-card"
+            :class="{ 'is-locked': deal.locked }"
             type="button"
             @click="openDeal(deal)"
           >
             <div class="theta-deal-cover" :style="{ background: merchantColor(deal) }">
               <img v-if="deal.image_url" :src="deal.image_url" :alt="deal.title" loading="lazy" />
               <span v-else>{{ initialOf(deal.merchant?.title || deal.title) }}</span>
+              <em v-if="deal.min_level_label" class="theta-deal-level">
+                <Lock v-if="deal.locked" :size="10" /> {{ deal.min_level_label }}
+              </em>
             </div>
             <div class="theta-deal-copy">
-              <small>
-                {{ deal.merchant?.title || 'THETA' }}
-                <em v-if="deal.audience === 'khusus_silver'" class="theta-deal-badge">Khusus Silver</em>
-              </small>
+              <small>{{ deal.merchant?.title || 'THETA' }}</small>
               <strong>{{ deal.title }}</strong>
               <span><Gift :size="12" /> {{ deal.discount_text || 'Deal spesial' }}</span>
+              <em class="theta-deal-points">{{ deal.point_cost }} Point</em>
+              <small v-if="deal.locked" class="theta-deal-locked-text">Terkunci · lihat syarat</small>
+              <small v-else-if="deal.redeem_block_reason === 'points'" class="theta-deal-locked-text">
+                Kurang {{ deal.points_shortfall }} Point
+              </small>
             </div>
           </button>
         </div>
@@ -498,17 +562,93 @@ onMounted(load)
             <small>{{ selectedDeal.merchant?.title || 'THETA' }}</small>
             <h3>{{ selectedDeal.title }}</h3>
           </div>
-          <button type="button" class="deal-sheet-close" aria-label="Tutup" @click="closeDeal">×</button>
+          <button type="button" class="deal-sheet-close" aria-label="Tutup" :disabled="dealSubmitting" @click="closeDeal">×</button>
         </header>
-        <span v-if="selectedDeal.audience === 'khusus_silver'" class="theta-deal-badge">Khusus Silver ke atas</span>
-        <strong v-if="selectedDeal.discount_text" class="deal-sheet-discount">{{ selectedDeal.discount_text }}</strong>
-        <p v-if="selectedDeal.description">{{ selectedDeal.description }}</p>
-        <small v-if="dealPeriod(selectedDeal)" class="deal-sheet-period">Periode: {{ dealPeriod(selectedDeal) }}</small>
-        <div v-if="selectedDeal.terms" class="deal-sheet-terms">
-          <strong>Syarat &amp; ketentuan</strong>
-          <p>{{ selectedDeal.terms }}</p>
+
+        <div v-if="dealSuccess" class="deal-success">
+          <span class="deal-success-icon"><CheckCircle2 :size="28" /></span>
+          <strong>Deal berhasil ditukar</strong>
+          <p>Voucher berlaku <strong>sampai 23:59 WIB hari ini</strong>. Poin hangus bila voucher tidak dipakai.</p>
+          <div class="deal-success-code">
+            <small>Kode voucher</small>
+            <code>{{ dealSuccessData?.kode_voucher }}</code>
+          </div>
+          <p class="deal-success-note">
+            {{ dealSuccessData?.points_spent }} Point terpakai · saldo {{ Number(dealSuccessData?.points_balance || 0).toLocaleString('id-ID') }} Point
+          </p>
+          <button type="button" class="deal-sheet-done" @click="router.push('/consumer/vouchers'); closeDeal()">
+            Lihat Voucher Saya
+          </button>
+          <button type="button" class="deal-sheet-secondary" @click="closeDeal">Tutup</button>
         </div>
-        <button type="button" class="deal-sheet-done" @click="closeDeal">Tutup</button>
+
+        <template v-else>
+          <div class="deal-sheet-badges">
+            <span v-if="selectedDeal.min_level_label" class="theta-deal-badge" :class="{ 'is-locked': selectedDeal.locked }">
+              <Lock v-if="selectedDeal.locked" :size="10" /> {{ selectedDeal.min_level_label }}
+            </span>
+            <span v-if="selectedDeal.can_redeem" class="theta-deal-badge is-ok">Bisa ditukar</span>
+          </div>
+
+          <div class="deal-sheet-price">
+            <span>Harga tukar</span>
+            <strong>{{ selectedDeal.point_cost }} Point</strong>
+          </div>
+          <strong v-if="selectedDeal.discount_text" class="deal-sheet-discount">{{ selectedDeal.discount_text }}</strong>
+          <p v-if="selectedDeal.description">{{ selectedDeal.description }}</p>
+
+          <p v-if="loggedIn" class="deal-sheet-balance">
+            Saldo kamu: <strong>{{ pointsText }} Point</strong>
+            <template v-if="selectedDeal.points_shortfall > 0">
+              · <span class="deal-shortfall">kurang {{ Number(selectedDeal.points_shortfall).toLocaleString('id-ID') }} Point</span>
+            </template>
+          </p>
+
+          <div v-if="selectedDeal.locked" class="deal-locked-box">
+            <strong><Lock :size="14" /> Deal ini {{ selectedDeal.min_level_label }}</strong>
+            <p v-if="selectedDeal.level_requirement">{{ selectedDeal.level_requirement }}</p>
+            <p v-if="selectedDeal.points_to_level > 0">
+              Kumpulkan <strong>{{ Number(selectedDeal.points_to_level).toLocaleString('id-ID') }} Point</strong> lagi dalam 12 bulan untuk mencapai level tersebut.
+            </p>
+            <p v-if="!loggedIn">Masuk dulu untuk mulai mengumpulkan Point dan membuka deal ini.</p>
+          </div>
+
+          <p v-if="selectedDeal.daily_quota !== null && selectedDeal.daily_quota !== undefined" class="deal-quota">
+            Kuota hari ini: tersisa {{ selectedDeal.quota_left }} dari {{ selectedDeal.daily_quota }}
+          </p>
+
+          <p v-if="selectedDeal.redeem_block_message" class="deal-block-note">{{ selectedDeal.redeem_block_message }}</p>
+          <p v-if="dealError" class="alert">{{ dealError }}</p>
+
+          <small v-if="dealPeriod(selectedDeal)" class="deal-sheet-period">Periode: {{ dealPeriod(selectedDeal) }}</small>
+          <div v-if="selectedDeal.terms" class="deal-sheet-terms">
+            <strong>Syarat &amp; ketentuan</strong>
+            <p>{{ selectedDeal.terms }}</p>
+          </div>
+
+          <p v-if="loggedIn && !selectedDeal.locked" class="deal-expiry-note">
+            Voucher berlaku <strong>sampai 23:59 WIB hari ini</strong>. Poin hangus bila voucher tidak dipakai sebelum kedaluwarsa.
+          </p>
+
+          <button
+            v-if="!loggedIn"
+            type="button"
+            class="deal-sheet-done"
+            @click="router.push({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } })"
+          >
+            Masuk untuk menukar
+          </button>
+          <button
+            v-else-if="selectedDeal.can_redeem"
+            type="button"
+            class="deal-sheet-done"
+            :disabled="dealSubmitting"
+            @click="redeemDeal"
+          >
+            {{ dealSubmitting ? 'Memproses...' : `Tukar ${selectedDeal.point_cost} Point` }}
+          </button>
+          <button v-else type="button" class="deal-sheet-secondary" @click="closeDeal">Tutup</button>
+        </template>
       </section>
     </div>
   </AppShell>
@@ -611,5 +751,198 @@ onMounted(load)
   background: #002E8A;
   color: #ffffff;
   font-weight: 700;
+}
+.deal-sheet-done:disabled {
+  opacity: 0.6;
+}
+.deal-sheet-secondary {
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+}
+.deal-sheet-badges {
+  margin-top: 8px;
+}
+.theta-deal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: #002e8a;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+}
+.theta-deal-badge.is-locked {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+.theta-deal-badge.is-ok {
+  background: #e6f5ec;
+  color: #1e7a4c;
+}
+.theta-deal-card.is-locked {
+  opacity: 0.92;
+}
+.theta-deal-cover {
+  position: relative;
+}
+.theta-deal-level {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 8px);
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font-style: normal;
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.theta-deal-points {
+  display: inline-block;
+  margin-top: 2px;
+  color: #002e8a;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+}
+.theta-deal-locked-text {
+  display: block;
+  margin-top: 1px;
+  color: #8a4b0b;
+  font-size: 9px;
+}
+.deal-sheet-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eef2fb;
+}
+.deal-sheet-price span {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+.deal-sheet-price strong {
+  color: #002e8a;
+  font-size: 18px;
+}
+.deal-sheet-balance {
+  margin: 8px 0 0 !important;
+  font-size: 12.5px !important;
+  color: #334155 !important;
+}
+.deal-shortfall {
+  color: #b45309;
+  font-weight: 700;
+}
+.deal-locked-box {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #e9d5ff;
+  border-radius: 12px;
+  background: #faf5ff;
+}
+.deal-locked-box strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #6b21a8;
+  font-size: 12.5px;
+}
+.deal-locked-box p {
+  margin: 6px 0 0;
+  color: #5b4a75;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.deal-quota {
+  margin: 8px 0 0 !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+}
+.deal-block-note {
+  margin: 10px 0 0 !important;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff7ea;
+  color: #8a4b0b !important;
+  font-size: 12px !important;
+  font-weight: 600;
+}
+.deal-expiry-note {
+  margin: 10px 0 0 !important;
+  color: #64748b !important;
+  font-size: 11.5px !important;
+  line-height: 1.5;
+}
+.deal-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  text-align: center;
+}
+.deal-success-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e6f5ec;
+  color: #1e7a4c;
+}
+.deal-success strong {
+  font-size: 17px;
+}
+.deal-success p {
+  margin: 0;
+  color: #475569;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.deal-success-code {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px dashed #94a3b8;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.deal-success-code small {
+  display: block;
+  color: #64748b;
+  font-size: 10px;
+}
+.deal-success-code code {
+  display: block;
+  margin-top: 4px;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.deal-success-note {
+  font-size: 11px !important;
+  color: #64748b !important;
 }
 </style>

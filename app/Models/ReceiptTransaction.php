@@ -18,6 +18,7 @@ class ReceiptTransaction extends Model
         'user_merchant_id',
         'user_public_id',
         'reward_claim_id',
+        'daily_deal_redemption_id',
         'voucher_applied_at',
         'point_transaction_id',
         'kode_transaksi',
@@ -72,5 +73,10 @@ class ReceiptTransaction extends Model
     public function rewardClaim()
     {
         return $this->belongsTo(RewardClaim::class);
+    }
+
+    public function dailyDealRedemption()
+    {
+        return $this->belongsTo(DailyDealRedemption::class);
     }
 }

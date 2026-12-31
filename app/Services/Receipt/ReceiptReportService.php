@@ -31,7 +31,7 @@ class ReceiptReportService
     {
         [$start, $end] = $this->dayBounds($date);
 
-        $transactions = ReceiptTransaction::with(['consumer', 'cashier', 'rewardClaim.reward'])
+        $transactions = ReceiptTransaction::with(['consumer', 'cashier', 'rewardClaim.reward', 'dailyDealRedemption.dailyDeal'])
             ->where('merchant_id', $merchant->id)
             ->whereBetween('created_at', [$start, $end])
             ->orderByDesc('created_at')
@@ -48,14 +48,16 @@ class ReceiptReportService
         $pointsPending = (int) $scanned->sum('poin');
 
         $autoVouchers = $transactions
-            ->filter(fn (ReceiptTransaction $row) => $row->reward_claim_id
+            ->filter(fn (ReceiptTransaction $row) => ($row->reward_claim_id || $row->daily_deal_redemption_id)
                 && in_array($row->status, [ReceiptTransaction::STATUS_SCANNED, ReceiptTransaction::STATUS_CONFIRMED], true))
             ->map(function (ReceiptTransaction $row) {
                 return [
                     'type' => 'auto',
-                    'type_label' => 'Otomatis (QR Struk)',
-                    'voucher_name' => optional(optional($row->rewardClaim)->reward)->title,
-                    'voucher_code' => optional($row->rewardClaim)->kode_voucher,
+                    'type_label' => $row->daily_deal_redemption_id ? 'Otomatis (Deal Hari Ini)' : 'Otomatis (QR Struk)',
+                    'voucher_name' => optional(optional($row->rewardClaim)->reward)->title
+                        ?: optional(optional($row->dailyDealRedemption)->dailyDeal)->title,
+                    'voucher_code' => optional($row->rewardClaim)->kode_voucher
+                        ?: optional($row->dailyDealRedemption)->kode_voucher,
                     'consumer_name' => optional($row->consumer)->name,
                     'receipt_code' => $row->kode_transaksi,
                     'kode_struk' => $row->kode_struk,
@@ -65,7 +67,7 @@ class ReceiptReportService
             })
             ->values();
 
-        $manualVouchers = VoucherScanLog::with(['rewardClaim.reward', 'rewardClaim.userProfile.userPublic'])
+        $manualVouchers = VoucherScanLog::with(['rewardClaim.reward', 'rewardClaim.userProfile.userPublic', 'dailyDealRedemption.dailyDeal', 'dailyDealRedemption.userPublic'])
             ->where('scanned_by_merchant_id', $merchant->id)
             ->whereBetween('scan_time', [$start, $end])
             ->where('result_status', 'valid')
@@ -76,9 +78,12 @@ class ReceiptReportService
                 return [
                     'type' => 'manual',
                     'type_label' => 'Scan manual kasir',
-                    'voucher_name' => optional(optional($log->rewardClaim)->reward)->title,
-                    'voucher_code' => optional($log->rewardClaim)->kode_voucher,
-                    'consumer_name' => optional(optional(optional($log->rewardClaim)->userProfile)->userPublic)->name,
+                    'voucher_name' => optional(optional($log->rewardClaim)->reward)->title
+                        ?: optional(optional($log->dailyDealRedemption)->dailyDeal)->title,
+                    'voucher_code' => optional($log->rewardClaim)->kode_voucher
+                        ?: optional($log->dailyDealRedemption)->kode_voucher,
+                    'consumer_name' => optional(optional(optional($log->rewardClaim)->userProfile)->userPublic)->name
+                        ?: optional(optional($log->dailyDealRedemption)->userPublic)->name,
                     'receipt_code' => null,
                     'kode_struk' => null,
                     'used_at' => optional($log->scan_time)->toIso8601String(),
@@ -228,7 +233,7 @@ class ReceiptReportService
         $start = Carbon::parse($from)->startOfDay();
         $end = Carbon::parse($to)->endOfDay();
 
-        $query = ReceiptTransaction::with(['merchant', 'consumer', 'cashier', 'rewardClaim.reward'])
+        $query = ReceiptTransaction::with(['merchant', 'consumer', 'cashier', 'rewardClaim.reward', 'dailyDealRedemption.dailyDeal'])
             ->whereBetween('created_at', [$start, $end])
             ->when($merchantId, fn ($q) => $q->where('merchant_id', $merchantId))
             ->orderByDesc('created_at')
@@ -238,7 +243,7 @@ class ReceiptReportService
 
         $confirmed = $transactions->where('status', ReceiptTransaction::STATUS_CONFIRMED);
         $pointsActive = (int) $confirmed->sum('poin');
-        $autoVouchers = $transactions->filter(fn (ReceiptTransaction $row) => $row->reward_claim_id
+        $autoVouchers = $transactions->filter(fn (ReceiptTransaction $row) => ($row->reward_claim_id || $row->daily_deal_redemption_id)
             && in_array($row->status, [ReceiptTransaction::STATUS_SCANNED, ReceiptTransaction::STATUS_CONFIRMED], true));
 
         $manualVouchers = VoucherScanLog::query()
@@ -260,7 +265,7 @@ class ReceiptReportService
                     'confirmed_count' => $rows->where('status', ReceiptTransaction::STATUS_CONFIRMED)->count(),
                     'confirmed_total' => (int) $rows->where('status', ReceiptTransaction::STATUS_CONFIRMED)->sum('total_belanja'),
                     'points_active' => (int) $rows->where('status', ReceiptTransaction::STATUS_CONFIRMED)->sum('poin'),
-                    'voucher_auto_count' => $rows->filter(fn (ReceiptTransaction $row) => $row->reward_claim_id
+                    'voucher_auto_count' => $rows->filter(fn (ReceiptTransaction $row) => ($row->reward_claim_id || $row->daily_deal_redemption_id)
                         && in_array($row->status, [ReceiptTransaction::STATUS_SCANNED, ReceiptTransaction::STATUS_CONFIRMED], true))->count(),
                 ];
             })

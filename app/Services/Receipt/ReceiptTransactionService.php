@@ -194,23 +194,42 @@ class ReceiptTransactionService
             }
 
             // Auto-use satu voucher aktif milik konsumen yang berlaku di merchant ini.
-            $voucher = null;
+            // Prioritas: voucher Deal Hari Ini (kedaluwarsa 23:59 WIB), lalu voucher Reward.
             $voucherApplied = false;
             $voucherInfo = null;
+            $appliedRewardClaimId = null;
+            $appliedDailyDealId = null;
             $merchant = $locked->merchant ?: Merchant::find($locked->merchant_id);
 
             if ($merchant) {
-                $voucher = $this->vouchers->findAutoVoucher($merchant, $user);
+                $dealVoucher = $this->vouchers->findAutoDailyDeal($merchant, $user);
 
-                if ($voucher && $this->vouchers->applyAutoToReceipt($voucher, $locked, $merchant, $user)) {
+                if ($dealVoucher && $this->vouchers->applyAutoDealToReceipt($dealVoucher, $locked, $merchant, $user)) {
                     $voucherApplied = true;
+                    $appliedDailyDealId = $dealVoucher->id;
                     $voucherInfo = [
-                        'claim_id' => (string) $voucher->id,
-                        'title' => optional($voucher->reward)->title,
+                        'claim_id' => (string) $dealVoucher->id,
+                        'title' => optional($dealVoucher->dailyDeal)->title,
                         'merchant_name' => $merchantName,
-                        'kode_voucher' => $voucher->kode_voucher,
-                        'expired_at' => optional($voucher->expires_at)->toIso8601String(),
+                        'kode_voucher' => $dealVoucher->kode_voucher,
+                        'expired_at' => optional($dealVoucher->expires_at)->toIso8601String(),
+                        'source' => 'daily_deal',
                     ];
+                } else {
+                    $voucher = $this->vouchers->findAutoVoucher($merchant, $user);
+
+                    if ($voucher && $this->vouchers->applyAutoToReceipt($voucher, $locked, $merchant, $user)) {
+                        $voucherApplied = true;
+                        $appliedRewardClaimId = $voucher->id;
+                        $voucherInfo = [
+                            'claim_id' => (string) $voucher->id,
+                            'title' => optional($voucher->reward)->title,
+                            'merchant_name' => $merchantName,
+                            'kode_voucher' => $voucher->kode_voucher,
+                            'expired_at' => optional($voucher->expires_at)->toIso8601String(),
+                            'source' => 'reward',
+                        ];
+                    }
                 }
             }
 
@@ -219,7 +238,8 @@ class ReceiptTransactionService
                 'user_public_id' => $user->id,
                 'scanned_at' => now(),
                 'point_transaction_id' => $award['transaction_id'],
-                'reward_claim_id' => $voucherApplied ? $voucher->id : null,
+                'reward_claim_id' => $appliedRewardClaimId,
+                'daily_deal_redemption_id' => $appliedDailyDealId,
                 'voucher_applied_at' => $voucherApplied ? now() : null,
             ])->save();
 
@@ -318,7 +338,9 @@ class ReceiptTransactionService
             ])->save();
 
             if ($receipt->user_public_id) {
-                $voucherTitle = optional(optional($receipt->rewardClaim)->reward)->title;
+                $receipt->loadMissing(['rewardClaim.reward', 'dailyDealRedemption.dailyDeal']);
+                $voucherTitle = optional(optional($receipt->rewardClaim)->reward)->title
+                    ?: optional(optional($receipt->dailyDealRedemption)->dailyDeal)->title;
                 Notification::create([
                     'user_public_id' => $receipt->user_public_id,
                     'source_type' => ReceiptTransaction::class,
@@ -371,7 +393,7 @@ class ReceiptTransactionService
                 }
             }
 
-            if ($receipt->reward_claim_id) {
+            if ($receipt->reward_claim_id || $receipt->daily_deal_redemption_id) {
                 $consumer = $receipt->user_public_id ? UserPublic::find($receipt->user_public_id) : null;
                 $this->vouchers->revertAutoForReceipt($receipt, $merchant, $consumer);
             }
@@ -382,6 +404,7 @@ class ReceiptTransactionService
                 'cancelled_by' => $cashier->id,
                 'cancel_reason' => $reason !== null ? Str::limit(trim($reason), 200, '') : null,
                 'reward_claim_id' => null,
+                'daily_deal_redemption_id' => null,
                 'voucher_applied_at' => null,
             ])->save();
 
@@ -430,9 +453,14 @@ class ReceiptTransactionService
 
     public function formatForMerchant(ReceiptTransaction $receipt): array
     {
-        $receipt->loadMissing(['consumer', 'cashier', 'rewardClaim.reward']);
+        $receipt->loadMissing(['consumer', 'cashier', 'rewardClaim.reward', 'dailyDealRedemption.dailyDeal']);
         $status = $receipt->status;
         $voucher = $receipt->rewardClaim;
+        $dealVoucher = $receipt->dailyDealRedemption;
+        $voucherName = optional(optional($voucher)->reward)->title
+            ?: optional(optional($dealVoucher)->dailyDeal)->title;
+        $voucherCode = $voucher?->kode_voucher ?: $dealVoucher?->kode_voucher;
+        $voucherSource = $dealVoucher ? 'daily_deal' : ($voucher ? 'reward' : null);
 
         return [
             'id' => (string) $receipt->id,
@@ -458,9 +486,10 @@ class ReceiptTransactionService
             },
             'consumer_name' => optional($receipt->consumer)->name,
             'cashier_name' => optional($receipt->cashier)->name,
-            'voucher_applied' => (bool) $voucher,
-            'voucher_name' => optional(optional($voucher)->reward)->title,
-            'voucher_code' => $voucher?->kode_voucher,
+            'voucher_applied' => (bool) ($voucher || $dealVoucher),
+            'voucher_name' => $voucherName,
+            'voucher_code' => $voucherCode,
+            'voucher_source' => $voucherSource,
             'voucher_used_at' => optional($receipt->voucher_applied_at)->toIso8601String(),
             'reconciled_at' => optional($receipt->reconciled_at)->toIso8601String(),
             'qr_expires_at' => optional($receipt->qr_expires_at)->toIso8601String(),

@@ -58,6 +58,7 @@ Route::group([
         Route::crud('merchant-password-log', 'MerchantPasswordLogCrudController');
         Route::crud('reward', 'RewardCrudController');
         Route::crud('daily-deal', 'DailyDealCrudController');
+        Route::crud('daily-deal-redemption', 'DailyDealRedemptionCrudController');
         Route::crud('daily-deal-setting', 'DailyDealSettingCrudController');
         // Route::crud('qrcode', 'QrcodeCrudController');
 

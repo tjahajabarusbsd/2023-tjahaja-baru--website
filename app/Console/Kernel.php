@@ -44,6 +44,11 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping()
             ->onOneServer();
 
+        // Tandai voucher Deal Hari Ini yang sudah lewat 23:59 WIB sebagai kedaluwarsa.
+        $schedule->call(function () {
+            app(\App\Services\Loyalty\DailyDealService::class)->expireOverdue();
+        })->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
         // Hanguskan sisa lot Point yang sudah melewati 12 bulan.
         $schedule->command('points:expire')
             ->dailyAt('00:15')

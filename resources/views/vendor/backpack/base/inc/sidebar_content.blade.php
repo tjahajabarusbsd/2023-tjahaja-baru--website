@@ -83,6 +83,9 @@
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal') }}"><i
                 class="nav-icon la la-tags"></i>
             Deal Harian</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal-redemption') }}"><i
+                class="nav-icon las la-history"></i>
+            Penukaran Deal Harian</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ backpack_url('daily-deal-setting') }}"><i
                 class="nav-icon la la-sliders-h"></i>
             Pengaturan Deal</a></li>

@@ -14,7 +14,12 @@ class VoucherScanLogController extends Controller
         $merchantId = $request->user()->merchant_id;
 
         // Ambil query builder
-        $query = VoucherScanLog::with(['rewardClaim.reward', 'rewardClaim.userProfile.userPublic'])
+        $query = VoucherScanLog::with([
+                'rewardClaim.reward',
+                'rewardClaim.userProfile.userPublic',
+                'dailyDealRedemption.dailyDeal',
+                'dailyDealRedemption.userPublic',
+            ])
             ->where('scanned_by_merchant_id', $merchantId)
             ->where('scan_mode', VoucherRedemptionService::MODE_CASHIER);
 
@@ -36,16 +41,25 @@ class VoucherScanLogController extends Controller
         $query->orderByDesc('scan_time')->orderByDesc('id');
 
         $formatLog = function (VoucherScanLog $log) {
+            $deal = $log->dailyDealRedemption;
+            $title = optional(optional($log->rewardClaim)->reward)->title
+                ?: optional(optional($deal)->dailyDeal)->title
+                ?: '-';
+            $customer = optional(optional(optional($log->rewardClaim)->userProfile)->userPublic)->name
+                ?: optional(optional($deal)->userPublic)->name;
+
             return [
                 'id' => (string) $log->id,
-                'title' => optional(optional($log->rewardClaim)->reward)->title ?? '-',
-                'customer_name' => optional(optional(optional($log->rewardClaim)->userProfile)->userPublic)->name,
+                'title' => $title,
+                'customer_name' => $customer,
                 'date_time' => $log->scan_time
                     ? $log->scan_time->format('d M Y H:i')
                     : null,
                 'scan_time' => $log->scan_time?->toIso8601String(),
                 'result_status' => $log->result_status,
                 'status' => $this->statusLabel($log->result_status),
+                'source' => $deal ? 'daily_deal' : 'reward',
+                'source_label' => $deal ? 'Deal Hari Ini' : 'Tukar Point',
             ];
         };
 

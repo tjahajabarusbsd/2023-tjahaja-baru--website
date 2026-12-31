@@ -13,6 +13,7 @@ class VoucherScanLog extends Model
 
     protected $fillable = [
         'reward_claim_id',
+        'daily_deal_redemption_id',
         'receipt_transaction_id',
         'scanned_by_merchant_id',
         'scanned_by_user_id',
@@ -38,5 +39,10 @@ class VoucherScanLog extends Model
     public function receiptTransaction()
     {
         return $this->belongsTo(ReceiptTransaction::class);
+    }
+
+    public function dailyDealRedemption()
+    {
+        return $this->belongsTo(DailyDealRedemption::class);
     }
 }
