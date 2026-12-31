@@ -59,6 +59,31 @@ class OrderMotorCrudController extends CrudController
             'model' => "App\Models\UserPublic",
         ]);
         CRUD::column('model');
+        CRUD::addColumn([
+            'name' => 'referral',
+            'label' => 'Referral',
+            'type' => 'closure',
+            'escaped' => false,
+            'function' => function ($entry) {
+                $referral = $this->referralForOrder($entry);
+
+                if (! $referral) {
+                    return '<span class="text-muted">-</span>';
+                }
+
+                $statusLabels = [
+                    'pending' => 'Menunggu STU',
+                    'qualified' => 'Terkonfirmasi STU',
+                    'rewarded' => 'Sudah diberi Point',
+                    'void' => 'Batal',
+                ];
+                $status = $statusLabels[$referral->status] ?? $referral->status;
+                $name = optional($referral->referrer)->name ?? '-';
+
+                return '<strong>' . e($referral->code) . '</strong><br>'
+                    . '<small>' . e($name) . ' · ' . e($status) . '</small>';
+            },
+        ]);
         CRUD::column('status');
 
         CRUD::denyAccess(['show']);
@@ -111,6 +136,16 @@ class OrderMotorCrudController extends CrudController
             'name' => 'tipe_pembayaran',
             'type' => 'custom_html',
             'value' => '<p style="margin-bottom:0"><strong>Tipe Pembayaran: </strong>' . $this->crud->getCurrentEntry()->tipe_pembayaran . '</p>',
+        ]);
+        $referral = $this->referralForOrder($this->crud->getCurrentEntry());
+        $referralHtml = $referral
+            ? '<strong>' . e($referral->code) . '</strong> — ' . e(optional($referral->referrer)->name ?? '-')
+                . ' <small>(' . e($referral->status) . ')</small>'
+            : '-';
+        CRUD::addField([
+            'name' => 'referral_info',
+            'type' => 'custom_html',
+            'value' => '<p style="margin-bottom:0"><strong>Referral: </strong>' . $referralHtml . '</p>',
         ]);
         CRUD::field('status')->type('enum')->options([
             'pending' => 'Pending',
@@ -169,6 +204,19 @@ class OrderMotorCrudController extends CrudController
             });
 
         return $response;
+    }
+
+    private function referralForOrder($order): ?\App\Models\Referral
+    {
+        if (! $order || ! $order->user_public_id) {
+            return null;
+        }
+
+        return \App\Models\Referral::with('referrer')
+            ->where('referee_id', $order->user_public_id)
+            ->where('type', \App\Models\Referral::TYPE_STU)
+            ->latest('id')
+            ->first();
     }
 
     private function sendFcmNotification($token, $title, $body)

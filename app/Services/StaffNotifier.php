@@ -6,6 +6,7 @@ use App\Models\BookingService;
 use App\Models\BprCreditApplication;
 use App\Models\MokasAd;
 use App\Models\OrderMotor;
+use App\Models\Referral;
 use App\Models\UserPublic;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -58,12 +59,36 @@ class StaffNotifier
             'Motor: ' . trim(($order->model ?? '-') . ' ' . ($order->warna ?? '')),
             'Pembayaran: ' . ($order->tipe_pembayaran === 'kredit' ? 'Kredit' : 'Cash'),
             'Waktu: ' . $this->formatDateTime($order->created_at),
+            $this->orderMotorReferralLine($order),
         ];
 
         $this->send(self::CHANNEL_SALES, $this->compose($lines), [
             'type' => 'order_motor',
             'id' => $order->id,
         ]);
+    }
+
+    /**
+     * Baris referral untuk pesan WA order motor (Jalur A).
+     * Tampilkan kode + nama pengundang bila teman memakai kode referral dan
+     * referral STU masih aktif (pending/qualified); selain itu "-".
+     */
+    private function orderMotorReferralLine(OrderMotor $order): string
+    {
+        $referral = Referral::with('referrer')
+            ->where('referee_id', $order->user_public_id)
+            ->where('type', Referral::TYPE_STU)
+            ->whereIn('status', [Referral::STATUS_PENDING, Referral::STATUS_QUALIFIED])
+            ->latest('id')
+            ->first();
+
+        if (! $referral) {
+            return 'Referral: -';
+        }
+
+        $name = optional($referral->referrer)->name;
+
+        return 'Referral: ' . $referral->code . ($name ? ' (' . $name . ')' : '');
     }
 
     public function mokasAdCreated(MokasAd $ad, ?UserPublic $user = null): void
