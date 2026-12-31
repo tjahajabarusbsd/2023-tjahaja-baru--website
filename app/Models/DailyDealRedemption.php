@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class DailyDealRedemption extends Model
 {
+    use CrudTrait;
+
     public const STATUS_ACTIVE = 'aktif';
     public const STATUS_USED = 'terpakai';
     public const STATUS_EXPIRED = 'kedaluwarsa';

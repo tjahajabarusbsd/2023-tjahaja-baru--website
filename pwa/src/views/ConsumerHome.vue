@@ -135,6 +135,19 @@ function dealPeriod(deal) {
   return start || end || ''
 }
 
+function formatDealDateTime(value) {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '-'
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date) + ' WIB'
+}
+
 function openDeal(deal) {
   dealError.value = ''
   dealSuccess.value = false
@@ -568,7 +581,7 @@ onMounted(load)
         <div v-if="dealSuccess" class="deal-success">
           <span class="deal-success-icon"><CheckCircle2 :size="28" /></span>
           <strong>Deal berhasil ditukar</strong>
-          <p>Voucher berlaku <strong>sampai 23:59 WIB hari ini</strong>. Poin hangus bila voucher tidak dipakai.</p>
+          <p>Voucher berlaku <strong>sampai {{ formatDealDateTime(dealSuccessData?.expires_at) }}</strong>. Poin hangus bila voucher tidak dipakai.</p>
           <div class="deal-success-code">
             <small>Kode voucher</small>
             <code>{{ dealSuccessData?.kode_voucher }}</code>
@@ -627,7 +640,8 @@ onMounted(load)
           </div>
 
           <p v-if="loggedIn && !selectedDeal.locked" class="deal-expiry-note">
-            Voucher berlaku <strong>sampai 23:59 WIB hari ini</strong>. Poin hangus bila voucher tidak dipakai sebelum kedaluwarsa.
+            Setelah ditukar, voucher berlaku sampai <strong>{{ formatDealDateTime(selectedDeal.voucher_valid_until) }}</strong>
+            (7 hari setelah akhir periode). Poin hangus bila tidak dipakai sebelum kedaluwarsa.
           </p>
 
           <button

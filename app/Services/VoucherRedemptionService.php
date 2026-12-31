@@ -246,7 +246,8 @@ class VoucherRedemptionService
                 $query->whereNull('daily_deal_redemptions.expires_at')
                     ->orWhere('daily_deal_redemptions.expires_at', '>', now());
             })
-            ->where('daily_deals.aktif', true)
+            // Jangan filter daily_deals.aktif: voucher yang sudah terbit tetap sah
+            // sampai expires_at meski periode deal sudah berakhir / deal dinonaktifkan.
             ->where('daily_deals.merchant_id', $merchant->id)
             ->orderBy('daily_deal_redemptions.expires_at')
             ->orderBy('daily_deal_redemptions.id')

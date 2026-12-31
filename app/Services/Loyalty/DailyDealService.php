@@ -23,10 +23,14 @@ use RuntimeException;
  *   >= 2); sisanya acak. Bila merchant yang tersedia cukup banyak, maksimal
  *   1 deal per merchant per hari.
  * - Tukar Point memakai PointService::spend; voucher terpisah dari RewardClaim
- *   dan berlaku sampai akhir hari (23:59 WIB). Poin hangus bila tidak dipakai.
+ *   dan berlaku sampai 7 hari setelah batas akhir periode deal (23:59:59 WIB).
+ *   Poin hangus bila tidak dipakai.
  */
 class DailyDealService
 {
+    /** Masa berlaku voucher setelah batas akhir periode deal (hari). */
+    public const VOUCHER_GRACE_DAYS = 7;
+
     public const DEFAULT_DISPLAY_LIMIT = 3;
     public const MIN_DISPLAY_LIMIT = 1;
     public const MAX_DISPLAY_LIMIT = 20;
@@ -45,7 +49,7 @@ class DailyDealService
         return max(self::MIN_DISPLAY_LIMIT, min(self::MAX_DISPLAY_LIMIT, $limit));
     }
 
-    /** Tandai voucher Deal Hari Ini yang sudah lewat 23:59 sebagai kedaluwarsa. */
+    /** Tandai voucher Deal Hari Ini yang sudah lewat masa berlakunya sebagai kedaluwarsa. */
     public function expireOverdue(): int
     {
         return DailyDealRedemption::query()
@@ -322,6 +326,10 @@ class DailyDealService
                 'start_date' => optional($deal->start_date)->toDateString(),
                 'end_date' => optional($deal->end_date)->toDateString(),
             ],
+            'voucher_valid_days' => self::VOUCHER_GRACE_DAYS,
+            'voucher_valid_until' => $deal->end_date
+                ? $deal->end_date->copy()->addDays(self::VOUCHER_GRACE_DAYS)->endOfDay()->toIso8601String()
+                : null,
             'point_cost' => $pointCost,
             'min_level' => $minLevel,
             'min_level_label' => $deal->min_level_label,
@@ -430,7 +438,10 @@ class DailyDealService
                 $code = 'DLY-' . strtoupper(Str::random(8));
             } while (DailyDealRedemption::where('kode_voucher', $code)->exists());
 
-            $expiresAt = $today->copy()->endOfDay();
+            // Voucher berlaku sampai 7 hari setelah batas akhir periode deal, 23:59:59 WIB.
+            $expiresAt = ($deal->end_date ? $deal->end_date->copy() : $today->copy())
+                ->addDays(self::VOUCHER_GRACE_DAYS)
+                ->endOfDay();
 
             $redemption = DailyDealRedemption::create([
                 'daily_deal_id' => $deal->id,
@@ -469,8 +480,11 @@ class DailyDealService
             ];
         });
 
+        $validUntil = DailyDealRedemption::find($result['redemption_id'])?->expires_at;
+        $validUntilText = $validUntil ? $validUntil->format('d/m/Y H:i') . ' WIB' : '7 hari setelah akhir periode';
+
         return [
-            'message' => 'Deal berhasil ditukar. Voucher berlaku sampai 23:59 WIB hari ini; Poin hangus bila tidak dipakai.',
+            'message' => 'Deal berhasil ditukar. Voucher berlaku sampai ' . $validUntilText . '; Poin hangus bila tidak dipakai.',
             'redemption' => $result,
         ];
     }

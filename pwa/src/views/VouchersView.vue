@@ -185,9 +185,9 @@ onMounted(() => {
 
         <strong v-if="selected.kodeVoucher" class="theta-voucher-code">{{ selected.kodeVoucher }}</strong>
         <p v-if="selected.isDailyDeal" class="theta-sheet-note is-deal">
-          Voucher <strong>Deal Hari Ini</strong> hanya berlaku sampai 23:59 WIB hari ini. Poin hangus
-          bila tidak dipakai. Scan QR Code Struk di unit yang sesuai agar terpakai otomatis, atau
-          tunjukkan QR ini ke kasir.
+          Voucher <strong>Deal Hari Ini</strong> berlaku sampai {{ formatDateTime(selected.expiredAt) }} WIB
+          (7 hari setelah akhir periode promo). Poin hangus bila tidak dipakai. Scan QR Code Struk di
+          unit yang sesuai agar terpakai otomatis, atau tunjukkan QR ini ke kasir.
         </p>
         <p v-else class="theta-sheet-note">
           Voucher aktif otomatis terpakai saat kamu scan QR Code Struk di unit yang sesuai.
