@@ -1419,3 +1419,233 @@
     font-size: 12px;
     line-height: 1.5;
 }
+
+
+/* ---------- Ulasan klub, QR check-in, perubahan pengurus (T9/T10) ---------- */
+.kom-review-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+.kom-review-notice {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #e9f7ef;
+    color: #175e3b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.kom-review-hidden {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: #6b7280;
+    font-size: 11px;
+}
+
+.kom-review-date {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 10.5px;
+}
+
+.kom-star-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 4px 0 12px;
+}
+
+.kom-star-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.kom-star-label {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.kom-star-label small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.kom-stars {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+}
+
+.kom-star-btn {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #c7cfdb;
+    cursor: pointer;
+}
+
+.kom-star-btn.is-active {
+    color: #e0a100;
+}
+
+.kom-review-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 10px;
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.kom-review-field input[type="text"],
+.kom-review-field input[type="tel"],
+.kom-review-field select,
+.kom-review-field textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #cfd8e3;
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--text);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 400;
+}
+
+.kom-review-field small {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 400;
+    text-align: right;
+}
+
+.kom-review-activity {
+    margin-bottom: 10px;
+}
+
+.kom-check-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 4px 0 12px;
+    color: var(--text);
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+.kom-check-line input {
+    margin-top: 2px;
+    accent-color: var(--navy);
+}
+
+.kom-chip.is-disabled {
+    opacity: 0.45;
+}
+
+.kom-checkin-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid #dbe4f0;
+    border-radius: 14px;
+    background: #f7f9fd;
+    text-align: center;
+}
+
+.kom-checkin-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    text-align: left;
+    color: var(--navy);
+}
+
+.kom-checkin-head div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.kom-checkin-head strong {
+    font-size: 12px;
+}
+
+.kom-checkin-head span {
+    color: var(--muted);
+    font-size: 10.5px;
+    line-height: 1.4;
+}
+
+.kom-qr {
+    display: grid;
+    place-items: center;
+    padding: 10px;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.kom-qr svg {
+    display: block;
+}
+
+.kom-checkin-meta {
+    margin: 0;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.kom-admin-history {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px 0;
+}
+
+.kom-admin-history-row {
+    padding: 10px;
+    border: 1px solid #f0e2c2;
+    border-radius: 12px;
+    background: #fffaf0;
+}
+
+.kom-admin-history-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.kom-admin-history-head strong {
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.kom-admin-history-row .kom-row-meta {
+    display: block;
+    margin: 2px 0 0;
+}

@@ -123,6 +123,12 @@
             <li class="nav-item"><a class="nav-link" href="{{ backpack_url('community-activity') }}"><i
                         class="nav-icon las la-calendar-check"></i>
                     Acara &amp; Peserta</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('community-review') }}"><i
+                        class="nav-icon las la-star"></i>
+                    Ulasan Klub</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ backpack_url('community-admin-request') }}"><i
+                        class="nav-icon las la-user-shield"></i>
+                    Perubahan Admin</a></li>
         </ul>
     </li>
 @endcan

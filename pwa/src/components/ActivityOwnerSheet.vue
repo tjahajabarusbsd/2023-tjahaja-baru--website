@@ -1,7 +1,8 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { X } from 'lucide-vue-next'
+import { CheckCircle2, QrCode, X } from 'lucide-vue-next'
+import QrcodeVue from 'qrcode.vue'
 import { api } from '../lib/api'
 import { stateClass } from '../lib/community'
 
@@ -131,6 +132,22 @@ function participantClass(status) {
           </div>
         </div>
 
+        <div v-if="data.checkin && data.status === 'published'" class="kom-checkin-box">
+          <div class="kom-checkin-head">
+            <QrCode :size="18" />
+            <div>
+              <strong>QR Check-in Peserta</strong>
+              <span v-if="data.checkin.is_open">Check-in sedang dibuka — tunjukkan QR ini ke peserta.</span>
+              <span v-else>QR bisa ditunjukkan pada tanggal acara ({{ data.card.start_label }} s.d. {{ data.card.end_label }}).</span>
+            </div>
+          </div>
+          <div v-if="data.checkin.enabled && data.checkin.token" class="kom-qr">
+            <QrcodeVue :value="data.checkin.token" :size="190" level="M" render-as="svg" />
+          </div>
+          <p class="kom-checkin-meta">{{ data.checkin.checked_in_count }} / {{ data.checkin.active_count }} peserta sudah check-in.</p>
+          <p class="kom-note" style="margin: 0">{{ data.checkin.window_text }} Peserta scan lewat menu Scan di aplikasi THETA.</p>
+        </div>
+
         <p v-if="notice" class="kom-note" style="color: var(--success); margin: 0">{{ notice }}</p>
         <p v-if="data.status === 'cancelled'" class="kom-note" style="color: var(--danger); margin: 0">
           Acara ini sudah dibatalkan.
@@ -143,10 +160,14 @@ function participantClass(status) {
             <div v-for="person in data.participants" :key="person.id" class="kom-row">
               <span class="kom-row-main">
                 <span class="kom-row-name">{{ person.name }}</span>
-                <span class="kom-row-meta">{{ person.created_label }}</span>
+                <span class="kom-row-meta">
+                  {{ person.created_label }}
+                  <template v-if="person.checked_in"> · check-in {{ person.checked_in_label }}</template>
+                </span>
               </span>
-              <span class="kom-badge kom-status-badge" :class="participantClass(person.status)">
-                {{ person.status_label }}
+              <span class="kom-badge kom-status-badge" :class="person.checked_in ? 'is-member' : participantClass(person.status)">
+                <template v-if="person.checked_in">Hadir ✓</template>
+                <template v-else>{{ person.status_label }}</template>
               </span>
             </div>
           </div>

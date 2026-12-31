@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import JoinClubSheet from '../components/JoinClubSheet.vue'
+import ReviewSheet from '../components/ReviewSheet.vue'
 import { api } from '../lib/api'
 import { session } from '../lib/session'
 import { badgeClass, stateClass } from '../lib/community'
@@ -14,11 +15,15 @@ const club = ref(null)
 const loading = ref(true)
 const error = ref('')
 const sheetOpen = ref(false)
+const reviewSheetOpen = ref(false)
+const reviewSheetId = ref(null)
+const reviewNotice = ref('')
 
 const loggedIn = computed(() => Boolean(session.token))
 
 const clubId = computed(() => route.params.id)
 const subtitle = computed(() => (club.value ? club.value.meta_text : ''))
+const editableReview = computed(() => (club.value?.reviews_preview || []).find((item) => item.is_mine && item.editable) || null)
 
 // Gate fokus motor: tampilkan alasan bila motor terverifikasi pengguna belum
 // cocok — hanya saat tombol masih `Gabung` (anggota/pengunggu tidak terdampak).
@@ -29,12 +34,14 @@ const focusBlocked = computed(() => Boolean(
   && club.value.btn_state === 'join',
 ))
 
-async function load() {
+async function load(silent = false) {
   if (!clubId.value) return
 
-  loading.value = true
+  if (!silent) {
+    loading.value = true
+    club.value = null
+  }
   error.value = ''
-  club.value = null
 
   try {
     const res = await api(`/community/clubs/${clubId.value}`)
@@ -47,10 +54,24 @@ async function load() {
 }
 
 // Hash router memakai ulang komponen ini saat id berubah di tempat.
-onMounted(load)
+onMounted(() => load())
 watch(clubId, (value) => {
   if (value) load()
 })
+
+function openReview(review = null) {
+  if (!loggedIn.value) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  reviewSheetId.value = review?.id ? Number(review.id) : null
+  reviewSheetOpen.value = true
+}
+
+async function onReviewSubmitted() {
+  reviewNotice.value = 'Ulasan terkirim. Terima kasih sudah berbagi pengalaman.'
+  await load(true)
+}
 
 function openJoin() {
   if (!club.value) return
@@ -149,6 +170,10 @@ function onJoined(data) {
           </div>
           <p v-if="review.context" class="kom-review-context">{{ review.context }}</p>
           <p v-if="review.body" class="kom-review-body">{{ review.body }}</p>
+          <div v-if="review.is_mine && review.status === 'hidden'" class="kom-review-hidden">
+            <span class="kom-badge is-muted">Disembunyikan</span>
+            <span v-if="review.moderation_note">Catatan admin: {{ review.moderation_note }}</span>
+          </div>
         </div>
       </div>
 
@@ -183,13 +208,38 @@ function onJoined(data) {
 
       <!-- Tombol "Tulis ulasan" menyusul di T9. -->
 
-      <p class="kom-note">Ulasan hanya dari anggota yang mengikuti acara klub.</p>
+      <p v-if="reviewNotice" class="kom-review-notice">{{ reviewNotice }}</p>
+
+      <div v-if="club.can_review || club.my_review_editable" class="kom-review-actions">
+        <button v-if="club.can_review" type="button" class="kom-submit" @click="openReview()">
+          Tulis ulasan
+        </button>
+        <button
+          v-if="club.my_review_editable"
+          type="button"
+          class="kom-submit"
+          :class="{ 'kom-submit-outline': club.can_review }"
+          @click="openReview(editableReview)"
+        >
+          Ubah ulasan
+        </button>
+      </div>
+
+      <p class="kom-note">Ulasan hanya dari anggota yang sudah check-in QR di acara klub.</p>
 
       <JoinClubSheet
         :club="club"
         :open="sheetOpen"
         @close="sheetOpen = false"
         @joined="onJoined"
+      />
+
+      <ReviewSheet
+        :club="club"
+        :open="reviewSheetOpen"
+        :review-id="reviewSheetId"
+        @close="reviewSheetOpen = false"
+        @submitted="onReviewSubmitted"
       />
     </template>
   </AppShell>

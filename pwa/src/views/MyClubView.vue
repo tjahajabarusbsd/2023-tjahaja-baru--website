@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import ActivityOwnerSheet from '../components/ActivityOwnerSheet.vue'
+import AdminChangeSheet from '../components/AdminChangeSheet.vue'
 import { api } from '../lib/api'
 import { badgeClass } from '../lib/community'
 
@@ -23,6 +24,13 @@ const requestsLoading = ref(false)
 const actingId = ref(null)
 const actionError = ref('')
 
+const reviews = ref([])
+const reviewsLoading = ref(false)
+const adminData = ref(null)
+const adminLoading = ref(false)
+const adminSheetOpen = ref(false)
+const adminNotice = ref('')
+
 const submissions = ref([])
 const submissionsLoading = ref(false)
 const confirmWithdraw = ref(null)
@@ -30,6 +38,9 @@ const withdrawing = ref(false)
 const notice = ref('')
 
 const activeClub = computed(() => clubs.value.find((club) => club.id === activeId.value) || null)
+const adminOfficers = computed(() => adminData.value?.officers || activeClub.value?.admins || [])
+const adminOfficerTotal = computed(() => Number(adminData.value?.officer_total ?? adminOfficers.value.length))
+const adminHistory = computed(() => adminData.value?.history || [])
 
 const tabs = computed(() => [
   { id: 'anggota', label: 'Anggota', value: String(activeClub.value?.members_count ?? 0) },
@@ -75,6 +86,44 @@ async function loadMembers() {
   }
 }
 
+async function loadReviews() {
+  if (!activeClub.value) return
+  reviewsLoading.value = true
+  try {
+    const res = await api(`/community/manage/clubs/${activeClub.value.id}/reviews`, { cache: false })
+    reviews.value = res.data?.items || []
+  } catch (err) {
+    actionError.value = err?.message || 'Gagal memuat ulasan.'
+    reviews.value = []
+  } finally {
+    reviewsLoading.value = false
+  }
+}
+
+async function loadAdminData() {
+  if (!activeClub.value) return
+  adminLoading.value = true
+  try {
+    const res = await api(`/community/manage/clubs/${activeClub.value.id}/admin-requests`, { cache: false })
+    adminData.value = res.data || null
+  } catch (err) {
+    adminData.value = null
+  } finally {
+    adminLoading.value = false
+  }
+}
+
+function onAdminSubmitted() {
+  adminNotice.value = 'Pengajuan perubahan admin terkirim dan menunggu persetujuan Tjahaja Baru.'
+  loadAdminData()
+}
+
+function adminStatusClass(status) {
+  if (status === 'approved') return 'is-verified'
+  if (status === 'rejected') return 'is-muted'
+  return 'is-pending'
+}
+
 async function loadRequests() {
   if (!activeClub.value) return
 
@@ -96,6 +145,7 @@ function refreshTab() {
 
   if (tab.value === 'anggota') loadMembers()
   if (tab.value === 'menunggu') loadRequests()
+  if (tab.value === 'rating') loadReviews()
 }
 
 function goCreateActivity(kind = 'tour') {
@@ -193,12 +243,16 @@ watch(search, () => {
 watch(tab, refreshTab)
 watch(activeId, () => {
   search.value = ''
+  adminData.value = null
+  adminNotice.value = ''
   refreshTab()
+  loadAdminData()
 })
 
 onMounted(async () => {
   await Promise.all([loadClubs(), loadSubmissions()])
   refreshTab()
+  loadAdminData()
 })
 
 /** "Bergabung 3 Mar 2026 · NMAX · hadir 4 acara" */
@@ -432,8 +486,22 @@ function memberMeta(member) {
           </div>
         </div>
 
-        <p class="kom-empty-line" style="margin-top: 10px">
-          Belum ada ulasan. Ulasan muncul setelah anggota mengikuti acara klub.
+        <div v-if="reviewsLoading" class="theta-loading">Memuat ulasan...</div>
+
+        <div v-else-if="reviews.length" class="kom-reviews" style="margin-top: 10px">
+          <div v-for="review in reviews" :key="review.id" class="kom-review">
+            <div class="kom-review-head">
+              <strong>{{ review.author }}</strong>
+              <span class="kom-review-star">★ {{ review.rating }}</span>
+            </div>
+            <p v-if="review.context" class="kom-review-context">{{ review.context }}</p>
+            <p v-if="review.body" class="kom-review-body">{{ review.body }}</p>
+            <small class="kom-review-date">{{ review.created_label }}</small>
+          </div>
+        </div>
+
+        <p v-else class="kom-empty-line" style="margin-top: 10px">
+          Belum ada ulasan. Ulasan muncul setelah anggota check-in QR di acara klub.
         </p>
 
         <p class="kom-note" style="margin-bottom: 0">
@@ -467,16 +535,46 @@ function memberMeta(member) {
 
       <div class="kom-block">
         <span class="kom-section-label">ADMIN KLUB (DITUNJUK TJAHAJA BARU, MAKS. 3)</span>
-        <div class="kom-rows">
-          <div v-for="admin in activeClub.admins" :key="admin.role" class="kom-row">
+        <div v-if="adminLoading && !adminOfficers.length" class="theta-loading">Memuat pengurus...</div>
+        <div v-else class="kom-rows">
+          <div v-for="admin in adminOfficers" :key="admin.role" class="kom-row">
             <span class="kom-row-main">
               <span class="kom-row-meta">{{ admin.role_label }}</span>
+              <span class="kom-row-name">{{ admin.name }}</span>
             </span>
-            <span class="kom-row-name">{{ admin.name }}</span>
+          </div>
+          <p v-if="!adminOfficers.length" class="kom-empty-line">Belum ada pengurus aktif.</p>
+        </div>
+
+        <p v-if="adminNotice" class="kom-note" style="color: var(--success)">{{ adminNotice }}</p>
+
+        <button type="button" class="kom-submit kom-submit-outline" @click="adminSheetOpen = true">
+          Ajukan perubahan admin ke Tjahaja Baru
+        </button>
+
+        <div v-if="adminHistory.length" class="kom-admin-history">
+          <span class="kom-section-label" style="margin-top: 10px">RIWAYAT PENGAJUAN</span>
+          <div v-for="row in adminHistory" :key="row.id" class="kom-admin-history-row">
+            <div class="kom-admin-history-head">
+              <strong>{{ row.action_label }} {{ row.role_label }}
+                <template v-if="row.new_name"> · {{ row.new_name }}</template>
+              </strong>
+              <span class="kom-badge" :class="adminStatusClass(row.status)">{{ row.status_label }}</span>
+            </div>
+            <p class="kom-row-meta">
+              <template v-if="row.current_name">Saat ini: {{ row.current_name }} · </template>
+              Diajukan {{ row.created_label }}
+            </p>
+            <p class="kom-row-meta">Alasan: {{ row.reason }}</p>
+            <p v-if="row.decision_note" class="kom-row-meta">Catatan Tjahaja Baru: {{ row.decision_note }}</p>
+            <a v-if="row.doc_url" :href="row.doc_url" target="_blank" rel="noopener" class="kom-btn-link">
+              Lihat berita acara
+            </a>
           </div>
         </div>
+
         <p class="kom-note" style="margin-bottom: 0">
-          Perubahan pengurus diajukan ke Tjahaja Baru lewat pengajuan resmi (menyusul).
+          Perubahan pengurus diajukan ke Tjahaja Baru dan berlaku setelah disetujui.
         </p>
       </div>
 
@@ -499,6 +597,16 @@ function memberMeta(member) {
       :open="Boolean(ownerActivity)"
       @close="ownerActivity = null"
       @changed="onOwnerChanged"
+    />
+
+    <AdminChangeSheet
+      v-if="activeClub"
+      :club="activeClub"
+      :officers="adminOfficers"
+      :officer-total="adminOfficerTotal"
+      :open="adminSheetOpen"
+      @close="adminSheetOpen = false"
+      @submitted="onAdminSubmitted"
     />
   </AppShell>
 </template>

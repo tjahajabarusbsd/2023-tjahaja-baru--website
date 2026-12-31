@@ -36,6 +36,7 @@ class ClubReview extends Model
         'rating_punctuality',
         'body',
         'status',
+        'moderation_note',
         'moderated_by',
         'moderated_at',
         'terms_version',

@@ -39,6 +39,17 @@ class ConsumerScanController extends Controller
             }
         }
 
+        // QR check-in acara klub (prefix CLUB-).
+        if (\App\Models\ClubActivity::isClubCheckinCode($code)) {
+            try {
+                $result = app(\App\Services\Community\ClubActivityService::class)->checkin($user, $code);
+
+                return ApiResponse::success($result['message'], $result);
+            } catch (\RuntimeException $e) {
+                return ApiResponse::error($e->getMessage(), $e->getCode() ?: 400, ['type' => 'club_checkin']);
+            }
+        }
+
         $isEvent = EventCheckinService::isEventCode($code);
         $isPromo = ! $isEvent && Qrcode::where('kode', $code)->exists();
 

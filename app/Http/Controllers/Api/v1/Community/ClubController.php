@@ -11,6 +11,7 @@ use App\Models\ClubMember;
 use App\Models\ClubReview;
 use App\Models\UserPublic;
 use App\Services\Community\ClubRegistrationService;
+use App\Services\Community\ClubReviewService;
 use App\Services\Community\CommunityService;
 use App\Services\Community\MotorFocusGate;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +33,7 @@ class ClubController extends Controller
         private CommunityService $service,
         private ClubRegistrationService $registration,
         private MotorFocusGate $focusGate,
+        private ClubReviewService $reviewService,
     ) {
     }
 
@@ -74,7 +76,7 @@ class ClubController extends Controller
             return ApiResponse::error('Klub tidak ditemukan', 404);
         }
 
-        $reviews = $this->service->reviews($club);
+        $reviews = $this->service->reviews($club, $user);
 
         $payload = $this->formatCard($club, $user) + [
             'status_label' => $club->status_label,
@@ -82,8 +84,10 @@ class ClubController extends Controller
             'aspects' => $this->formatAspects($club),
             'reviews_preview' => $reviews['rows']
                 ->take(5)
-                ->map(fn (ClubReview $review) => $this->formatReview($review, $user))
+                ->map(fn (ClubReview $review) => $this->reviewService->formatReview($review, $user))
                 ->values(),
+            'can_review' => $this->reviewService->canReview($club, $user),
+            'my_review_editable' => $this->reviewService->myReviewEditable($club, $user),
             'my_membership' => $this->formatMembership(
                 $this->service->membership($club, $user)
             ),
@@ -106,12 +110,12 @@ class ClubController extends Controller
             return ApiResponse::error('Klub tidak ditemukan', 404);
         }
 
-        $result = $this->service->reviews($club);
+        $result = $this->service->reviews($club, $user);
         [$page, $perPage, $items] = $this->paginate($result['rows'], $request);
 
         return ApiResponse::success('Ulasan klub berhasil diambil', [
             'items' => collect($items)
-                ->map(fn (ClubReview $review) => $this->formatReview($review, $user))
+                ->map(fn (ClubReview $review) => $this->reviewService->formatReview($review, $user))
                 ->values(),
             'meta' => [
                 'total' => $result['total'],
@@ -364,17 +368,7 @@ class ClubController extends Controller
 
     private function formatReview(ClubReview $review, ?UserPublic $user): array
     {
-        return [
-            'id' => $review->id,
-            'author' => $review->author_first_name,
-            'rating' => (int) $review->rating_overall,
-            'context' => $review->context_label,
-            'body' => $review->body,
-            'created_label' => $review->created_at
-                ? $review->created_at->copy()->locale('id')->isoFormat('D MMM YYYY')
-                : null,
-            'is_mine' => $user && (int) $review->user_public_id === (int) $user->id,
-        ];
+        return $this->reviewService->formatReview($review, $user);
     }
 
     /* ---------------------------------------------------------------------

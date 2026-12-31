@@ -21,6 +21,7 @@ function formatRupiah(value) {
 const resultTitle = computed(() => {
   if (!result.value) return ''
   if (result.value.type === 'event_checkin') return 'Check-in event berhasil'
+  if (result.value.type === 'club_checkin') return 'Check-in acara klub berhasil'
   if (result.value.type === 'link') return 'QR berisi tautan'
   if (result.value.type === 'receipt') return result.value.title || 'Struk tercatat'
   if (result.value.type === 'voucher') {
@@ -31,6 +32,9 @@ const resultTitle = computed(() => {
 
 const resultDescription = computed(() => {
   if (!result.value) return ''
+  if (result.value.type === 'club_checkin') {
+    return result.value.message || 'Kehadiranmu di acara klub sudah tercatat.'
+  }
   if (result.value.type === 'event_checkin') {
     return result.value.points_capped
       ? 'Kehadiran tercatat, tetapi batas Point aktivitas harian sudah tercapai.'
@@ -85,7 +89,7 @@ async function scanAgain() {
   <AppShell
     role="consumer"
     title="Scan QR"
-    subtitle="Satu scan untuk QR promo, check-in event, dan voucher THETA."
+    subtitle="Satu scan untuk QR promo, check-in event/klub, dan voucher THETA."
     hide-nav
   >
     <p v-if="loading" class="alert alert-warning">Memproses kode...</p>
@@ -105,7 +109,13 @@ async function scanAgain() {
       <ul class="scan-result-list">
         <li v-if="result.merchant_name"><span>Merchant</span><strong>{{ result.merchant_name }}</strong></li>
         <li v-if="result.event_name"><span>Event</span><strong>{{ result.event_name }}</strong></li>
+        <li v-if="result.activity_title"><span>Acara klub</span><strong>{{ result.activity_title }}</strong></li>
+        <li v-if="result.club_name"><span>Klub</span><strong>{{ result.club_name }}</strong></li>
         <li v-if="result.location"><span>Lokasi</span><strong>{{ result.location }}</strong></li>
+        <li v-if="result.checked_in_at"><span>Waktu check-in</span><strong>{{ result.checked_in_at }}</strong></li>
+        <li v-if="result.type === 'club_checkin' && result.total_checkins !== undefined">
+          <span>Peserta hadir</span><strong>{{ result.total_checkins }} / {{ result.participants_count || '-' }}</strong>
+        </li>
         <li v-if="result.kode_transaksi"><span>Kode transaksi</span><strong class="is-code">{{ result.kode_transaksi }}</strong></li>
         <li v-if="result.kode_struk"><span>No. struk</span><strong>{{ result.kode_struk }}</strong></li>
         <li v-if="result.total_belanja"><span>Total belanja</span><strong>{{ formatRupiah(result.total_belanja) }}</strong></li>

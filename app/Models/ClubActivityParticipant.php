@@ -35,6 +35,7 @@ class ClubActivityParticipant extends Model
         'reviewed_by',
         'reviewed_by_admin',
         'reviewed_at',
+        'checked_in_at',
         'reject_reason',
         'terms_version',
     ];
@@ -42,6 +43,7 @@ class ClubActivityParticipant extends Model
     protected $casts = [
         'proof_uploaded_at' => 'datetime',
         'reviewed_at' => 'datetime',
+        'checked_in_at' => 'datetime',
     ];
 
     public function activity(): BelongsTo

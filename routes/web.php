@@ -152,6 +152,19 @@ Route::get('/community/proof/{participant}', function (int $participant) {
     return $disk->response($row->proof_path);
 })->whereNumber('participant')->middleware('signed')->name('community.proof');
 
+// Berita acara perubahan pengurus klub (disk privat, hanya lewat URL bertanda tangan).
+Route::get('/community/admin-change-doc/{adminChange}', function (int $adminChange) {
+    $row = \App\Models\ClubAdminChangeRequest::find($adminChange);
+
+    abort_unless($row && $row->berita_acara_path, 404);
+
+    $disk = \Illuminate\Support\Facades\Storage::disk((string) config('community.proof_disk', 'local'));
+
+    abort_unless($disk->exists($row->berita_acara_path), 404);
+
+    return $disk->response($row->berita_acara_path);
+})->whereNumber('adminChange')->middleware('signed')->name('community.admin-change-document');
+
 // Frontend dibangun dari folder `pwa/` ke `public/app`.
 Route::get('/app/{any?}', function () {
     $index = public_path('app/index.html');

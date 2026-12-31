@@ -253,6 +253,7 @@ class ClubActivityController extends Controller
                 'refund_policy' => $activity->refund_policy,
             ],
             'participants' => $this->service->participants($activity),
+            'checkin' => $this->service->checkinPayload($activity),
             'participants_count' => (int) $activity->participants_count,
             'participants_text' => $activity->participants_text,
             'can_edit' => $canManage,

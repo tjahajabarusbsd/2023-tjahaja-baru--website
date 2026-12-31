@@ -6,14 +6,17 @@ use App\Models\Club;
 use App\Models\ClubActivity;
 use App\Models\ClubActivityParticipant;
 use App\Models\ClubMember;
+use App\Models\FeatureStatus;
 use App\Models\Notification;
 use App\Models\UserPublic;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /**
  * Acara klub: touring dan event (T8).
@@ -87,6 +90,7 @@ class ClubActivityService
             'meet_time' => $data['meet_time'],
             'quota' => (int) $data['quota'],
             'status' => 'published',
+            'checkin_token' => ClubActivity::generateCheckinToken(),
             'participants_count' => 0,
             'created_by' => $user->id,
         ], $this->payload($data));
@@ -189,11 +193,139 @@ class ClubActivityService
                 'status' => $participant->status,
                 'status_label' => ClubActivityParticipant::STATUS[$participant->status] ?? $participant->status,
                 'has_proof' => (bool) $participant->proof_path,
+                'checked_in' => (bool) $participant->checked_in_at,
+                'checked_in_at' => optional($participant->checked_in_at)->toIso8601String(),
+                'checked_in_label' => $participant->checked_in_at
+                    ? $participant->checked_in_at->copy()->locale('id')->isoFormat('D MMM YYYY HH:mm')
+                    : null,
                 'created_label' => $participant->created_at
                     ? $participant->created_at->copy()->locale('id')->isoFormat('D MMM YYYY')
                     : null,
             ])
             ->values();
+    }
+
+    /** Data QR check-in untuk layar Kelola acara pengurus. */
+    public function checkinPayload(ClubActivity $activity): array
+    {
+        [$from, $to] = $activity->checkinWindow();
+
+        return [
+            'token' => $activity->status === 'published' ? $activity->checkin_token : null,
+            'enabled' => $activity->status === 'published' && (bool) $activity->checkin_token,
+            'is_open' => $activity->checkinOpen(),
+            'open_at' => $from ? $from->toIso8601String() : null,
+            'close_at' => $to ? $to->toIso8601String() : null,
+            'window_text' => $activity->start_date && $activity->end_date
+                ? 'Check-in hanya bisa dilakukan pada ' . $activity->start_label
+                    . ' s.d. ' . $activity->end_label . '.'
+                : 'Check-in hanya bisa dilakukan pada tanggal acara.',
+            'checked_in_count' => $activity->participants()
+                ->where('status', ClubActivityParticipant::STATUS_ACTIVE)
+                ->whereNotNull('checked_in_at')
+                ->count(),
+            'active_count' => (int) $activity->participants_count,
+        ];
+    }
+
+    /**
+     * Check-in QR acara klub oleh peserta aktif yang sudah disetujui.
+     * Tidak memberi Point (keputusan komunitas), hanya mencatat kehadiran.
+     *
+     * @throws RuntimeException pesan siap tampil + kode HTTP
+     */
+    public function checkin(UserPublic $user, string $code): array
+    {
+        $this->ensureFeatureActive();
+        $code = trim($code);
+
+        [$activity, $participant] = DB::transaction(function () use ($user, $code) {
+            $activity = ClubActivity::query()
+                ->where('checkin_token', $code)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $activity) {
+                throw new RuntimeException('QR check-in klub tidak valid.', 404);
+            }
+
+            if ($activity->status !== 'published') {
+                throw new RuntimeException('Acara sudah dibatalkan penyelenggara.', 422);
+            }
+
+            [$from, $to] = $activity->checkinWindow();
+
+            if (! $from || ! $to) {
+                throw new RuntimeException('Tanggal acara belum diatur.', 422);
+            }
+
+            if (now()->lt($from)) {
+                throw new RuntimeException('Check-in belum dibuka.', 422);
+            }
+
+            if (now()->gt($to)) {
+                throw new RuntimeException('Check-in sudah ditutup.', 422);
+            }
+
+            $participant = ClubActivityParticipant::query()
+                ->where('club_activity_id', $activity->id)
+                ->where('user_public_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $participant) {
+                throw new RuntimeException('Kamu bukan peserta acara ini.', 403);
+            }
+
+            if ($participant->status === 'pending') {
+                throw new RuntimeException('Pendaftaranmu belum disetujui admin klub.', 422);
+            }
+
+            if ($participant->status !== ClubActivityParticipant::STATUS_ACTIVE) {
+                throw new RuntimeException('Kamu bukan peserta aktif acara ini.', 403);
+            }
+
+            if ($participant->checked_in_at) {
+                throw new RuntimeException('Kamu sudah check-in di acara ini.', 409);
+            }
+
+            $participant->forceFill(['checked_in_at' => now()])->save();
+
+            return [$activity, $participant];
+        });
+
+        $activity->refresh();
+        $title = $activity->route_title ?: 'Acara klub';
+
+        return [
+            'type' => 'club_checkin',
+            'title' => 'Check-in acara klub berhasil',
+            'message' => 'Kehadiranmu di ' . $title . ' sudah tercatat.',
+            'activity_id' => (string) $activity->id,
+            'activity_title' => $title,
+            'club_name' => optional($activity->club)->name,
+            'location' => $activity->location,
+            'checked_in_at' => $participant->checked_in_at->format('d/m/Y H:i'),
+            'total_checkins' => $activity->participants()
+                ->where('status', ClubActivityParticipant::STATUS_ACTIVE)
+                ->whereNotNull('checked_in_at')
+                ->count(),
+            'participants_count' => (int) $activity->participants_count,
+            'participants_text' => $activity->participants_text,
+        ];
+    }
+
+    private function ensureFeatureActive(): void
+    {
+        if (! Schema::hasTable('feature_statuses')) {
+            return;
+        }
+
+        $status = FeatureStatus::where('key', 'theta_komunitas')->first();
+
+        if ($status && ! $status->is_active) {
+            throw new RuntimeException($status->maintenance_message ?? 'Fitur komunitas sedang maintenance', 503);
+        }
     }
 
     /**

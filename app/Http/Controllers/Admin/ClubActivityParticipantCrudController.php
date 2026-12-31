@@ -113,6 +113,14 @@ class ClubActivityParticipantCrudController extends CrudController
             'visibleInTable' => false,
             'function' => fn ($entry) => $entry->reject_reason ?: '-',
         ]);
+        CRUD::addColumn([
+            'name' => 'checkin',
+            'type' => 'closure',
+            'label' => 'Check-in QR',
+            'function' => fn ($entry) => $entry->checked_in_at
+                ? $entry->checked_in_at->translatedFormat('d M Y H:i')
+                : 'Belum check-in',
+        ]);
         CRUD::column('created_at')->type('datetime')->label('Mendaftar');
         CRUD::addColumn([
             'name' => 'aksi',

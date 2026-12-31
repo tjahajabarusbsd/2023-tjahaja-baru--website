@@ -27,6 +27,8 @@ use App\Http\Controllers\Api\v1\CulinaryController;
 use App\Http\Controllers\Api\v1\CulinaryReviewController;
 use App\Http\Controllers\Api\v1\Community\ClubController as CommunityClubController;
 use App\Http\Controllers\Api\v1\Community\ClubActivityController as CommunityClubActivityController;
+use App\Http\Controllers\Api\v1\Community\ClubAdminChangeController as CommunityClubAdminChangeController;
+use App\Http\Controllers\Api\v1\Community\ClubReviewController as CommunityClubReviewController;
 use App\Http\Controllers\Api\v1\Community\ClubMembershipController as CommunityClubMembershipController;
 use App\Http\Controllers\Api\v1\Community\ClubManageController as CommunityClubManageController;
 use App\Http\Controllers\Api\v1\DealerController;
@@ -209,6 +211,14 @@ Route::prefix('v1')->group(function () {
         Route::post('/community/clubs/{id}/join', [CommunityClubMembershipController::class, 'join'])
             ->whereNumber('id')
             ->middleware(['feature:theta_komunitas', 'throttle:20,1,community-join']);
+        Route::get('/community/clubs/{id}/review-options', [CommunityClubReviewController::class, 'options'])
+            ->whereNumber('id');
+        Route::post('/community/clubs/{id}/reviews', [CommunityClubReviewController::class, 'store'])
+            ->whereNumber('id')
+            ->middleware(['feature:theta_komunitas', 'throttle:10,1,community-review']);
+        Route::put('/community/clubs/{id}/reviews/{review}', [CommunityClubReviewController::class, 'update'])
+            ->whereNumber(['id', 'review'])
+            ->middleware(['feature:theta_komunitas', 'throttle:10,1,community-review']);
 
         // Komunitas: acara (touring/event)
         Route::get('/community/activity-options', [CommunityClubActivityController::class, 'options']);
@@ -241,6 +251,13 @@ Route::prefix('v1')->group(function () {
                 ->whereNumber(['id', 'participant']);
             Route::post('/community/manage/clubs/{id}/participants/{participant}/reject', [CommunityClubManageController::class, 'rejectParticipant'])
                 ->whereNumber(['id', 'participant']);
+            Route::get('/community/manage/clubs/{id}/reviews', [CommunityClubReviewController::class, 'manageIndex'])
+                ->whereNumber('id');
+            Route::get('/community/manage/clubs/{id}/admin-requests', [CommunityClubAdminChangeController::class, 'index'])
+                ->whereNumber('id');
+            Route::post('/community/manage/clubs/{id}/admin-requests', [CommunityClubAdminChangeController::class, 'store'])
+                ->whereNumber('id')
+                ->middleware(['feature:theta_komunitas', 'throttle:10,1,community-admin-request']);
         });
 
         // Booking Servis

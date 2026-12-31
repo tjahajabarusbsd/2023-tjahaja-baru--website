@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Acara klub: touring (kind = tour) dan event (kind = event).
@@ -36,6 +37,27 @@ class ClubActivity extends Model
         'cancelled' => 'Dibatalkan',
     ];
 
+    public const CHECKIN_TOKEN_PREFIX = 'CLUB-';
+
+    protected static function booted(): void
+    {
+        static::creating(function (ClubActivity $activity) {
+            if (empty($activity->checkin_token)) {
+                $activity->checkin_token = self::generateCheckinToken();
+            }
+        });
+    }
+
+    public static function generateCheckinToken(): string
+    {
+        return self::CHECKIN_TOKEN_PREFIX . Str::uuid()->toString();
+    }
+
+    public static function isClubCheckinCode(?string $code): bool
+    {
+        return str_starts_with(trim((string) $code), self::CHECKIN_TOKEN_PREFIX);
+    }
+
     protected $fillable = [
         'club_id',
         'kind',
@@ -56,6 +78,7 @@ class ClubActivity extends Model
         'fee_usage',
         'refund_policy',
         'status',
+        'checkin_token',
         'cancel_reason',
         'cancelled_at',
         'cancelled_by',
@@ -150,6 +173,34 @@ class ClubActivity extends Model
     public function isDone(): bool
     {
         return $this->end_date && $this->end_date->isPast();
+    }
+
+    /** Jendela check-in QR: tanggal mulai 00.00 s.d. tanggal selesai 23.59. */
+    public function checkinWindow(): array
+    {
+        if (! $this->start_date || ! $this->end_date) {
+            return [null, null];
+        }
+
+        return [
+            $this->start_date->copy()->startOfDay(),
+            $this->end_date->copy()->endOfDay(),
+        ];
+    }
+
+    public function checkinOpen(): bool
+    {
+        if ($this->status !== 'published') {
+            return false;
+        }
+
+        [$from, $to] = $this->checkinWindow();
+
+        if (! $from || ! $to) {
+            return false;
+        }
+
+        return now()->between($from, $to);
     }
 
     public function needsPayment(): bool

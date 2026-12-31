@@ -62,10 +62,20 @@ class CommunityService
      *
      * @return array{rows: Collection, total: int}
      */
-    public function reviews(Club $club): array
+    public function reviews(Club $club, ?UserPublic $user = null): array
     {
         $query = $club->reviews()
-            ->where('status', ClubReview::STATUS_APPROVED)
+            ->where(function ($outer) use ($user) {
+                $outer->where('status', ClubReview::STATUS_APPROVED);
+
+                if ($user) {
+                    // Penulis tetap bisa melihat ulasannya sendiri walau disembunyikan.
+                    $outer->orWhere(function ($mine) use ($user) {
+                        $mine->where('user_public_id', $user->id)
+                            ->where('status', 'hidden');
+                    });
+                }
+            })
             ->with(['user', 'activity'])
             ->latest();
 
