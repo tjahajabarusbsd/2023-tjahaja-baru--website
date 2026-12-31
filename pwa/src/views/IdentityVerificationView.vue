@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { AlertCircle, CheckCircle2, Clock, ImagePlus, ShieldCheck, X } from 'lucide-vue-next'
 import AppShell from '../components/AppShell.vue'
 import { api } from '../lib/api'
 import { compressImageFile } from '../lib/image'
+import { backTo } from '../lib/nav'
 
 const router = useRouter()
 const loading = ref(true)
@@ -38,6 +39,13 @@ const formValid = computed(() => (
   && Boolean(files.selfie)
   && form.setuju_data
 ))
+
+function kembaliKeAkun() {
+  // Kembali ke halaman asal bila memang Akun; kalau tidak, ganti entri
+  // sekarang dengan /account supaya tombol back tidak memutar
+  // Akun <-> Verifikasi identitas.
+  backTo(router, '/account')
+}
 
 const statusTitle = computed(() => {
   if (status.value === 'pending') return 'Menunggu verifikasi admin'
@@ -159,7 +167,31 @@ async function hapusDokumen() {
   }
 }
 
-onMounted(load)
+async function refreshStatus() {
+  if (loading.value || saving.value) return
+  try {
+    const response = await api('/identity', { cache: false })
+    identity.value = response.data || null
+  } catch (err) {
+    // Abaikan gagal jaringan saat refresh latar; pesan error utama dari load().
+  }
+}
+
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible') refreshStatus()
+}
+
+onMounted(() => {
+  load()
+  // Admin bisa menyetujui/menolak kapan saja; segarkan saat tab kembali aktif.
+  window.addEventListener('focus', refreshStatus)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('focus', refreshStatus)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+})
 </script>
 
 <template>
@@ -219,9 +251,14 @@ onMounted(load)
           {{ deleting ? 'Menghapus...' : 'Hapus dokumen saya' }}
         </button>
 
-        <RouterLink v-if="status === 'pending'" class="theta-outline-button identity-home-link" to="/account">
+        <button
+          v-if="status === 'pending'"
+          class="theta-outline-button identity-home-link"
+          type="button"
+          @click="kembaliKeAkun"
+        >
           Kembali ke Akun
-        </RouterLink>
+        </button>
       </section>
 
       <form v-if="canSubmit" class="identity-form" novalidate @submit.prevent="kirim">

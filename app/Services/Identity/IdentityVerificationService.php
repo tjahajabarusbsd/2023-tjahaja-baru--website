@@ -62,10 +62,41 @@ class IdentityVerificationService
         $latest = $this->latestFor($user);
         $profile = UserPublicProfile::where('user_public_id', $user->id)->first();
 
-        $status = $profile?->identity_status ?: ($latest?->status ?? self::STATUS_BELUM);
+        $profileStatus = $profile?->identity_status;
+        $latestStatus = $latest?->status;
 
-        if (! in_array($status, [self::STATUS_BELUM, self::STATUS_PENDING, self::STATUS_VERIFIED, self::STATUS_REJECTED], true)) {
-            $status = $latest?->status ?? self::STATUS_BELUM;
+        // Status verified bersifat final. Sumber kebenaran utama adalah baris
+        // pengajuan; bila cache profil tertinggal (mis. proses lanjutan admin
+        // sempat gagal), pakai status terverifikasi dan perbaiki cache profil.
+        if ($latestStatus === self::STATUS_VERIFIED || $profileStatus === self::STATUS_VERIFIED) {
+            $status = self::STATUS_VERIFIED;
+
+            if (! $profile || $profileStatus !== self::STATUS_VERIFIED) {
+                try {
+                    $profile = UserPublicProfile::firstOrCreate(
+                        ['user_public_id' => $user->id],
+                        ['identity_status' => self::STATUS_VERIFIED]
+                    );
+                    $profile->forceFill([
+                        'identity_status' => self::STATUS_VERIFIED,
+                        'identity_verified_at' => $profile->identity_verified_at
+                            ?: ($latest?->reviewed_at ?: now()),
+                        'identity_consent_at' => $profile->identity_consent_at
+                            ?: $latest?->consent_at,
+                    ])->save();
+                } catch (Throwable $e) {
+                    Log::warning('Sinkronisasi cache status verifikasi identitas gagal', [
+                        'user_public_id' => $user->id,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
+            }
+        } else {
+            $status = $profileStatus ?: ($latestStatus ?? self::STATUS_BELUM);
+
+            if (! in_array($status, [self::STATUS_BELUM, self::STATUS_PENDING, self::STATUS_REJECTED], true)) {
+                $status = $latestStatus ?? self::STATUS_BELUM;
+            }
         }
 
         $labels = [
@@ -224,7 +255,11 @@ class IdentityVerificationService
      */
     public function approve(UserIdentityVerification $verification, ?User $admin = null): array
     {
-        $result = DB::transaction(function () use ($verification, $admin) {
+        // 1) Inti persetujuan: status pengajuan + cache profil WAJIB tersimpan
+        //    dalam satu transaksi. Efek samping (Point, notifikasi, referral)
+        //    dijalankan setelah commit agar kegagalan efek samping tidak
+        //    membatalkan status verified.
+        $verification = DB::transaction(function () use ($verification, $admin) {
             /** @var UserIdentityVerification $locked */
             $locked = UserIdentityVerification::whereKey($verification->id)->lockForUpdate()->firstOrFail();
             $user = $locked->user;
@@ -259,28 +294,46 @@ class IdentityVerificationService
                 'identity_consent_at' => $profile->identity_consent_at ?: $locked->consent_at,
             ])->save();
 
-            $points = (int) config('identity.points_verified', 200);
-            $award = ['awarded' => 0];
+            return $locked;
+        });
 
-            if ($points > 0) {
-                $award = $this->points->award(
+        $user = $verification->user;
+
+        if (! $user) {
+            return $this->statusFor($verification->user);
+        }
+
+        // 2) Point 200 sekali (idempotent). Gagal di sini tidak membatalkan verified.
+        $points = (int) config('identity.points_verified', 200);
+
+        if ($points > 0) {
+            try {
+                $this->points->award(
                     $user->fresh(),
                     $points,
                     PointService::RULE_IDENTITY_VERIFIED,
                     [
-                        'source' => $locked,
+                        'source' => $verification,
                         'idempotency_key' => 'identity:' . $user->id,
                         'count_toward_cap' => false,
                         'title' => 'Verifikasi identitas',
                         'note' => 'KTP dan swafoto terverifikasi',
                     ]
                 );
+            } catch (Throwable $e) {
+                Log::error('Pemberian Point verifikasi identitas gagal', [
+                    'verification_id' => $verification->id,
+                    'user_public_id' => $user->id,
+                    'message' => $e->getMessage(),
+                ]);
             }
+        }
 
-            // Notifikasi in-app sekali saat transisi ke verified.
+        // 3) Notifikasi in-app + FCM sekali saat transisi verified.
+        try {
             $alreadyNotified = Notification::where('user_public_id', $user->id)
                 ->where('source_type', UserIdentityVerification::class)
-                ->where('source_id', $locked->id)
+                ->where('source_id', $verification->id)
                 ->where('category', 'Verifikasi Identitas')
                 ->where('title', 'Identitas terverifikasi')
                 ->exists();
@@ -289,39 +342,39 @@ class IdentityVerificationService
                 Notification::create([
                     'user_public_id' => $user->id,
                     'source_type' => UserIdentityVerification::class,
-                    'source_id' => $locked->id,
+                    'source_id' => $verification->id,
                     'category' => 'Verifikasi Identitas',
                     'title' => 'Identitas terverifikasi',
                     'description' => 'Verifikasi identitas Anda disetujui admin THETA.'
                         . ($points > 0 ? ' +' . $points . ' Point.' : ''),
                     'is_read' => false,
                 ]);
+
+                $this->sendUserNotification(
+                    $user,
+                    'Identitas terverifikasi',
+                    'Verifikasi identitas Anda disetujui admin THETA.'
+                );
             }
-
-            return ['verification' => $locked, 'award' => $award, 'notified' => $alreadyNotified];
-        });
-
-        if (! $result['notified'] && $result['verification']->user) {
-            $this->sendUserNotification(
-                $result['verification']->user,
-                'Identitas terverifikasi',
-                'Verifikasi identitas Anda disetujui admin THETA.'
-            );
+        } catch (Throwable $e) {
+            Log::warning('Notifikasi verifikasi identitas gagal', [
+                'verification_id' => $verification->id,
+                'message' => $e->getMessage(),
+            ]);
         }
 
-        if ($result['verification']->user) {
-            try {
-                app(\App\Services\Referral\ReferralService::class)
-                    ->rewardPendingStuForReferrer($result['verification']->user->fresh());
-            } catch (Throwable $e) {
-                Log::warning('Reward referral STU setelah verifikasi gagal', [
-                    'user_public_id' => $result['verification']->user_public_id,
-                    'message' => $e->getMessage(),
-                ]);
-            }
+        // 4) Referral STU yang menunggu verifikasi pengundang.
+        try {
+            app(\App\Services\Referral\ReferralService::class)
+                ->rewardPendingStuForReferrer($user->fresh());
+        } catch (Throwable $e) {
+            Log::warning('Reward referral STU setelah verifikasi gagal', [
+                'user_public_id' => $user->id,
+                'message' => $e->getMessage(),
+            ]);
         }
 
-        return $this->statusFor($result['verification']->user);
+        return $this->statusFor($user->fresh());
     }
 
     /**

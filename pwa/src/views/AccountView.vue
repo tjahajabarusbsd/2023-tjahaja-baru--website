@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   BadgeCheck,
@@ -61,6 +61,17 @@ const identityText = computed(() => {
 })
 const identityCtaLabel = computed(() => (identityStatus.value === 'rejected' ? 'Unggah ulang' : identityStatus.value === 'pending' ? 'Lihat status' : 'Verifikasi sekarang'))
 
+function refreshIdentity() {
+  if (!loggedIn.value || session.role === 'cashier') return
+  api('/identity', { cache: false })
+    .then((res) => { identity.value = res.data || null })
+    .catch(() => {})
+}
+
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible') refreshIdentity()
+}
+
 async function load() {
   if (!loggedIn.value || session.role === 'cashier') return
   loading.value = true
@@ -95,7 +106,17 @@ function openSoon(title, headline) {
   router.push({ path: '/consumer/soon', query: { title, headline } })
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  // Status verifikasi bisa berubah dari panel admin; segarkan saat tab kembali aktif.
+  window.addEventListener('focus', refreshIdentity)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('focus', refreshIdentity)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+})
 </script>
 
 <template>
