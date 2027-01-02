@@ -44,10 +44,11 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping()
             ->onOneServer();
 
-        // Tandai voucher Deal Hari Ini yang sudah lewat 23:59 WIB sebagai kedaluwarsa.
+        // Tandai voucher Deal Hari Ini yang sudah lewat expires_at sebagai kedaluwarsa.
+        // Closure wajib diberi name() sebelum withoutOverlapping() (Laravel melempar LogicException).
         $schedule->call(function () {
             app(\App\Services\Loyalty\DailyDealService::class)->expireOverdue();
-        })->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+        })->name('daily-deal-expire')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 
         // Hanguskan sisa lot Point yang sudah melewati 12 bulan.
         $schedule->command('points:expire')
