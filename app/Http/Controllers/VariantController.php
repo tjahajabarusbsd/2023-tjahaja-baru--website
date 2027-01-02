@@ -25,7 +25,8 @@ class VariantController extends Controller
         $variantsByName = Variant::where('group_id', $group->id)
             ->where('is_active', true)
             ->get()
-            ->groupBy('name');
+            ->groupBy('name')
+            ->sortByDesc(fn($items) => (int) preg_replace('/\D+/', '', $items->first()->price ?? ''));
         abort_if($variantsByName->isEmpty(), 404);
 
         $variantNames = $variantsByName->keys();
