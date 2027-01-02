@@ -40,10 +40,6 @@ class CulinaryReviewService
             if (! $place) {
                 throw new \RuntimeException('Tempat kuliner tidak ditemukan.', 404);
             }
-
-            if ($place->created_by_user_id && (int) $place->created_by_user_id === (int) $user->id) {
-                throw new \RuntimeException('Anda tidak bisa mengulas tempat yang Anda daftarkan sendiri.', 403);
-            }
         }
 
         $placeRatings = $this->normalizePlaceRatings($data['place_ratings'] ?? null);
